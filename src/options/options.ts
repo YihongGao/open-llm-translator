@@ -28,6 +28,7 @@ import {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+$<HTMLSpanElement>("version").textContent = `v${chrome.runtime.getManifest().version}`;
 const website = $<HTMLAnchorElement>("website");
 $<HTMLAnchorElement>("privacy").href = PRIVACY_URL;
 const localize = () => {

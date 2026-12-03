@@ -132,6 +132,15 @@
   "optionsTitle": {
     "message": "Open LLM Translator 設定"
   },
+  "optionsSectionTranslation": {
+    "message": "翻譯"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API key"
+  },
+  "optionsSectionInterface": {
+    "message": "介面"
+  },
   "optionsModelHint": {
     "message": "只需要填所選 model 那一家的 API key。"
   },

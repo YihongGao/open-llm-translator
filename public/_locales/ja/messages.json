@@ -132,6 +132,15 @@
   "optionsTitle": {
     "message": "Open LLM Translator の設定"
   },
+  "optionsSectionTranslation": {
+    "message": "翻訳"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API キー"
+  },
+  "optionsSectionInterface": {
+    "message": "表示"
+  },
   "optionsModelHint": {
     "message": "選択したモデルのプロバイダーの API キーだけ入力すれば使えます。"
   },

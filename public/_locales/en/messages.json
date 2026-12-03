@@ -143,6 +143,18 @@
     "message": "Open LLM Translator Settings",
     "description": "Page title and heading"
   },
+  "optionsSectionTranslation": {
+    "message": "Translation",
+    "description": "Heading of a settings card on the options page"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API keys",
+    "description": "Heading of a settings card on the options page"
+  },
+  "optionsSectionInterface": {
+    "message": "Interface",
+    "description": "Heading of a settings card on the options page"
+  },
   "optionsModelHint": {
     "message": "You only need the API key for the provider of the selected model."
   },
