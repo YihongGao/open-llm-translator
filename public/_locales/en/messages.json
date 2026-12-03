@@ -475,5 +475,13 @@
   },
   "ytRetryHint": {
     "message": "After fixing it, turn bilingual subtitles off and on again to retry."
+  },
+  "linkWebsite": {
+    "message": "Website",
+    "description": "Link to the extension website"
+  },
+  "linkPrivacy": {
+    "message": "Privacy policy",
+    "description": "Link to the privacy policy page"
   }
 }

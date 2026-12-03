@@ -6,6 +6,8 @@
 
 使用您自己的 Anthropic（Claude）、OpenAI（GPT）或 Google（Gemini）API key。不用註冊帳號、不用訂閱，中間也沒有任何伺服器：瀏覽器直接連到服務商。
 
+**官網**：[yihonggao.github.io/open-llm-translator](https://yihonggao.github.io/open-llm-translator/zh-tw/)
+
 ![文章的雙語翻譯](docs/store-assets/screenshot-2-article.png)
 
 ## 功能

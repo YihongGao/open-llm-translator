@@ -458,5 +458,11 @@
   },
   "ytRetryHint": {
     "message": "修正後、対訳字幕をいったんオフにしてからオンにすると再試行できます。"
+  },
+  "linkWebsite": {
+    "message": "公式サイト"
+  },
+  "linkPrivacy": {
+    "message": "プライバシーポリシー"
   }
 }

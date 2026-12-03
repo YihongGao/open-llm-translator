@@ -458,5 +458,11 @@
   },
   "ytRetryHint": {
     "message": "修复后，关闭再重新开启双语字幕即可重试。"
+  },
+  "linkWebsite": {
+    "message": "官网"
+  },
+  "linkPrivacy": {
+    "message": "隐私政策"
   }
 }

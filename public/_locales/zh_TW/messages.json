@@ -458,5 +458,11 @@
   },
   "ytRetryHint": {
     "message": "修正後，關閉再開啟雙語字幕即可重試。"
+  },
+  "linkWebsite": {
+    "message": "官網"
+  },
+  "linkPrivacy": {
+    "message": "隱私權政策"
   }
 }

@@ -6,6 +6,8 @@ A Chrome extension that translates web pages with the large language model (LLM)
 
 Bring your own API key for Anthropic (Claude), OpenAI (GPT) or Google (Gemini). There is no account, no subscription and no server in between: your browser talks to the provider directly.
 
+**Website**: [yihonggao.github.io/open-llm-translator](https://yihonggao.github.io/open-llm-translator/en/)
+
 ![Bilingual translation of an article](docs/store-assets/screenshot-2-article.png)
 
 ## Features

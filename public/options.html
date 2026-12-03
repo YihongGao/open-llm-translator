@@ -35,8 +35,17 @@
       .hint a {
         color: LinkText;
       }
+      footer {
+        margin-top: 24px;
+        text-align: center;
+        font-size: 0.85em;
+      }
+      footer a {
+        color: LinkText;
+      }
       @media (prefers-color-scheme: dark) {
-        .hint a {
+        .hint a,
+        footer a {
           color: #8ab4f8;
         }
       }
@@ -145,6 +154,12 @@
     <p class="hint" style="margin-top: 32px" data-i18n="optionsUsage">
       How to use: click the extension icon to open the menu, or press the shortcut (default Alt/Option+A) to toggle translation. You can change shortcuts at chrome://extensions/shortcuts.
     </p>
+
+    <footer>
+      <a id="website" target="_blank" rel="noopener noreferrer" data-i18n="linkWebsite">Website</a>
+      ·
+      <a id="privacy" target="_blank" rel="noopener noreferrer" data-i18n="linkPrivacy">Privacy policy</a>
+    </footer>
 
     <script src="options.js"></script>
   </body>

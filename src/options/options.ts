@@ -2,6 +2,7 @@ import {
   UI_LOCALES,
   UI_LOCALE_LABELS,
   browserLanguage,
+  currentLocale,
   localeFor,
   localizePage,
   parseUiLanguage,
@@ -9,6 +10,7 @@ import {
   t,
 } from "../shared/i18n";
 import type { TestConnectionResult } from "../shared/messages";
+import { PRIVACY_URL, siteUrl } from "../shared/site";
 import {
   PROVIDERS,
   clearApiKey,
@@ -26,7 +28,14 @@ import {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-localizePage();
+const website = $<HTMLAnchorElement>("website");
+$<HTMLAnchorElement>("privacy").href = PRIVACY_URL;
+const localize = () => {
+  localizePage();
+  website.href = siteUrl(currentLocale());
+};
+
+localize();
 
 const form = $<HTMLFormElement>("form");
 const model = $<HTMLSelectElement>("model");
@@ -72,7 +81,7 @@ function fillGeneratedText(): void {
 
 /** Re-renders the page in the current UI language, in place: typed key fields and selections are untouched. */
 function relocalize(): void {
-  localizePage();
+  localize();
   fillGeneratedText();
 }
 

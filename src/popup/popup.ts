@@ -1,6 +1,6 @@
 // Toolbar popup: quick settings + translate/restore for the current tab.
 
-import { localizePage, setUiLanguage, t } from "../shared/i18n";
+import { currentLocale, localizePage, setUiLanguage, t } from "../shared/i18n";
 import {
   TARGET_LANGUAGES,
   apiKeyFor,
@@ -10,6 +10,7 @@ import {
   providerOf,
   saveSettings,
 } from "../shared/settings";
+import { siteUrl } from "../shared/site";
 import { getTabState, isRestrictedUrl, setTabLanguage, toggleTab } from "../shared/tab-control";
 import { isYouTubeWatchUrl } from "../shared/youtube-bridge";
 
@@ -23,7 +24,13 @@ const subsBtn = $<HTMLButtonElement>("subs");
 const note = $<HTMLParagraphElement>("note");
 const warnText = $<HTMLSpanElement>("warnText");
 
-localizePage();
+const website = $<HTMLAnchorElement>("website");
+const localize = () => {
+  localizePage();
+  website.href = siteUrl(currentLocale());
+};
+
+localize();
 for (const l of TARGET_LANGUAGES) targetLang.add(new Option(l.label, l.tag));
 fillModelSelect(model);
 $<HTMLSpanElement>("version").textContent = `v${chrome.runtime.getManifest().version}`;
@@ -58,7 +65,7 @@ async function init(): Promise<void> {
   // The first paint above used the browser's language; apply the user's choice (a no-op for "auto").
   if (settings.uiLanguage !== "auto") {
     setUiLanguage(settings.uiLanguage);
-    localizePage();
+    localize();
     fillModelSelect(model);
   }
   targetLang.value = settings.targetLang;
