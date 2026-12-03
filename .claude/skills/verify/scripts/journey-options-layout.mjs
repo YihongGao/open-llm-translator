@@ -101,7 +101,9 @@ try {
   );
   await opt.emulateMedia({ colorScheme: "dark" });
   const darkIcons = await iconInfo();
-  check("dark mode: each icon is filled with its label's colour", darkIcons.every((i) => i.fill === i.color && i.color !== icons[0].color), darkIcons);
+  const brandFills = (list) => list[0].fill === "rgb(217, 119, 87)" && list[2].fill === "rgb(142, 117, 178)";
+  check("light mode: Claude and Gemini keep their brand colours", brandFills(icons), icons);
+  check("dark mode: Claude and Gemini keep their brand colours, OpenAI follows its label's colour", brandFills(darkIcons) && darkIcons[1].fill === darkIcons[1].color && darkIcons[1].color !== icons[1].color, darkIcons);
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 1280, height: 900 });
   await fullShot(opt, "options-r3-zh-TW-light.png");
