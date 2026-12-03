@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { t } from "../../shared/i18n";
 import { SegmentLineParser, buildSystemPrompt, buildUserMessage } from "../protocol";
-import type { ErrorInfo, ProviderEvent, ProviderRequest, TranslationProvider } from "./types";
+import { errorText, type ErrorInfo, type ErrorSite, type ProviderEvent, type ProviderRequest, type TranslationProvider } from "./types";
 
 // Server-side refusal fallback: on a safety decline the API re-runs the request
 // on a fallback model within the same call. Claude Haiku 5.5 has no server-side
@@ -93,13 +93,13 @@ export async function countSystemPromptTokens(
 }
 
 /** Maps SDK errors to a short user-facing message. */
-export function describeAnthropicError(err: unknown): ErrorInfo {
+export function describeAnthropicError(err: unknown, site: ErrorSite = "page"): ErrorInfo {
   if (err instanceof Anthropic.AuthenticationError)
-    return { message: t("errKeyInvalid", "Anthropic"), settings: true };
+    return { message: errorText(site, "errKeyInvalid", "Anthropic"), settings: true };
   if (err instanceof Anthropic.PermissionDeniedError)
     return { message: t("errAnthropicForbidden"), settings: true };
   if (err instanceof Anthropic.NotFoundError)
-    return { message: t("errAnthropicModelNotFound"), settings: true };
+    return { message: errorText(site, "errAnthropicModelNotFound"), settings: true };
   if (err instanceof Anthropic.RateLimitError) return { message: t("errAnthropicRateLimit"), settings: false };
   if (err instanceof Anthropic.BadRequestError) return { message: t("errAnthropicBadRequest", err.message), settings: false };
   if (err instanceof Anthropic.APIError && err.status !== undefined)

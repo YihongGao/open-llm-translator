@@ -132,11 +132,23 @@
   "optionsTitle": {
     "message": "Open LLM Translator 設定"
   },
+  "optionsSectionTranslation": {
+    "message": "翻譯"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API key"
+  },
+  "optionsSectionInterface": {
+    "message": "介面"
+  },
   "optionsModelHint": {
     "message": "只需要填所選 model 那一家的 API key。"
   },
   "optionsClear": {
     "message": "清除"
+  },
+  "optionsGetKey": {
+    "message": "取得 key"
   },
   "optionsClearAria": {
     "message": "清除 $key$",
@@ -146,11 +158,20 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API key 只存在這台電腦的 chrome.storage.local，不會經由 Chrome Sync 同步。儲存後不會再顯示完整的 key，也無法從這裡複製；要更換請直接貼上新的 key，欄位留空則保留原本的 key。"
-  },
   "optionsLimitsLead": {
-    "message": "建議為這個擴充功能另建專用的 API key，並在服務商那邊設定用量上限："
+    "message": "建議另建本擴充功能專用的 key，並設定用量上限："
+  },
+  "optionsKeyStorageLead": {
+    "message": "API key 只存在您這個瀏覽器，不會傳給開發者。"
+  },
+  "optionsKeyFactProvider": {
+    "message": "只在翻譯時，經由 HTTPS 送到您選的服務商（Anthropic、OpenAI 或 Google）。"
+  },
+  "optionsKeyFactLocal": {
+    "message": "不會透過 Chrome Sync 同步到其他裝置，網頁也讀不到。"
+  },
+  "optionsKeyFactHidden": {
+    "message": "儲存後不會再完整顯示，也無法從這裡複製；移除擴充功能時會一併刪除。"
   },
   "optionsListSeparator": {
     "message": "、"
@@ -158,8 +179,20 @@
   "optionsLimitsEnd": {
     "message": "。"
   },
-  "optionsDataNotice": {
-    "message": "翻譯時，畫面上要翻譯的段落文字、頁面標題和網址（只含網域與路徑，不含查詢字串）會用您的 API key 送到所選 model 的服務商（Anthropic、OpenAI 或 Google），依該服務商的 API 條款處理。譯文會快取在這台電腦，不會送到其他地方。"
+  "optionsDataLead": {
+    "message": "本擴充功能沒有自己的伺服器，開發者不會收到、也不會收集您的任何資料。"
+  },
+  "optionsDataFactWhen": {
+    "message": "只有您開始翻譯的分頁會送出資料。"
+  },
+  "optionsDataFactWhat": {
+    "message": "送出的內容：要翻譯的段落、頁面標題、網址（只含網域與路徑）；YouTube 雙語字幕則送出字幕文字。"
+  },
+  "optionsDataFactWhere": {
+    "message": "只送到您選的服務商，使用您自己的 API key，依該服務商的 API 條款處理。"
+  },
+  "optionsDataFactCache": {
+    "message": "譯文快取在這台電腦，不會送到其他地方。"
   },
   "optionsTargetLang": {
     "message": "目標語言"
@@ -176,8 +209,26 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "立即生效。已在翻譯的分頁會在下次切換翻譯或出現錯誤時更新。chrome://extensions 和 Chrome 線上應用程式商店中的擴充功能說明，以及 chrome://extensions/shortcuts 的快捷鍵說明，一律跟隨瀏覽器的語言。"
+  "optionsShortcuts": {
+    "message": "鍵盤快捷鍵"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsChangeShortcuts": {
+    "message": "變更快捷鍵"
+  },
+  "optionsShortcutsHint": {
+    "message": "也可以點工具列上的圖示開啟選單。"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "API key 儲存方式"
+  },
+  "optionsDataTitle": {
+    "message": "資料安全"
+  },
+  "optionsLearnMore": {
+    "message": "了解更多"
   },
   "optionsSave": {
     "message": "儲存"
@@ -185,13 +236,13 @@
   "optionsTest": {
     "message": "測試連線"
   },
-  "optionsUsage": {
-    "message": "使用方式：點擴充功能圖示開啟選單，或直接按快捷鍵（預設 Alt/Option+A）切換翻譯。快捷鍵可在 chrome://extensions/shortcuts 修改。"
-  },
   "optionsActiveKeyLabel": {
     "message": "（目前使用）"
   },
   "optionsSaved": {
+    "message": "已儲存"
+  },
+  "optionsTargetLangSaved": {
     "message": "已儲存（已開啟的頁面需重新切換翻譯才會套用新語言）"
   },
   "optionsConfirmDeleteKey": {
@@ -215,6 +266,14 @@
   },
   "optionsTestOk": {
     "message": "成功：$sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "成功：$sample$　這組 key 還沒儲存，請按「儲存」。",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -248,6 +307,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ API key 無效（401），請檢查上方的 key",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ API key 沒有此 model 的權限（403）：$detail$",
     "placeholders": {
@@ -261,6 +328,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ 找不到 model（404），請到設定頁確認 model",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ 找不到 model（404），請檢查上方的 model",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -330,6 +405,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "找不到 model（404），請到設定頁確認 model"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "找不到 model（404），請檢查上方的 model"
   },
   "errAnthropicRateLimit": {
     "message": "超過速率限制（429），稍後再試"

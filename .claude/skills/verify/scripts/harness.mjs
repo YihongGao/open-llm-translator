@@ -95,12 +95,14 @@ function anthropicStream(body) {
  * OpenAI and Gemini are never mocked: their requests are aborted and logged,
  * so select an Anthropic model unless you run with mock: false.
  */
-async function installMock(ctx, mode, calls) {
-  if (mode === false) return;
+async function installMock(ctx, initial, calls) {
+  const state = { mode: initial };
+  if (initial === false) return state;
   await ctx.route(/^https:\/\/api\.anthropic\.com\//, async (route) => {
     const req = route.request();
     const body = JSON.parse(req.postData() ?? "{}");
     calls.push({ provider: "anthropic", url: req.url(), body });
+    const mode = state.mode;
     if (mode === "401" || mode === "429") {
       const type = mode === "401" ? "authentication_error" : "rate_limit_error";
       await route.fulfill({
@@ -116,6 +118,7 @@ async function installMock(ctx, mode, calls) {
     calls.push({ provider: "unmocked", url: route.request().url() });
     await route.abort("blockedbyclient");
   });
+  return state;
 }
 
 // ---------------------------------------------------------------------------
@@ -275,7 +278,7 @@ export async function launch({ name, mock = "ok", settings = {}, headed = !!proc
     });
 
     const calls = [];
-    await installMock(ctx, mock, calls);
+    const mockState = await installMock(ctx, mock, calls);
     const stored = { anthropicApiKey: mock === false ? "" : "sk-ant-verify-mock", model: "claude-haiku-5-5", targetLang: "zh-TW", ...settings };
     // A null setting means "not stored": the extension's own default applies (targetLang follows the UI language).
     for (const [k, v] of Object.entries(stored)) if (v === null) delete stored[k];
@@ -290,6 +293,8 @@ export async function launch({ name, mock = "ok", settings = {}, headed = !!proc
 
     const run = {
       ctx, sw, extId, artifacts, fixtureBase: base, calls, mock, helper,
+      /** Switches the Anthropic mock between "ok", "401" and "429" mid-journey (no effect with mock: false). */
+      setMock: (mode) => void (mockState.mode = mode),
       fixture: (file = "article.html") => base + file,
       /** Opens url in a new tab and makes it the active tab. */
       async newPage(url) {

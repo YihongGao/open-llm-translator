@@ -132,11 +132,23 @@
   "optionsTitle": {
     "message": "Open LLM Translator の設定"
   },
+  "optionsSectionTranslation": {
+    "message": "翻訳"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API キー"
+  },
+  "optionsSectionInterface": {
+    "message": "表示"
+  },
   "optionsModelHint": {
     "message": "選択したモデルのプロバイダーの API キーだけ入力すれば使えます。"
   },
   "optionsClear": {
     "message": "削除"
+  },
+  "optionsGetKey": {
+    "message": "キーを取得"
   },
   "optionsClearAria": {
     "message": "$key$ を削除",
@@ -146,11 +158,20 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API キーはこのパソコンの chrome.storage.local にのみ保存され、Chrome 同期では同期されません。保存後はキー全体が再表示されることはなく、ここからコピーすることもできません。キーを変更するには新しいキーを貼り付けてください。空欄のままにすると、保存済みのキーが維持されます。"
-  },
   "optionsLimitsLead": {
-    "message": "この拡張機能専用の API キーを作成し、プロバイダー側で利用上限を設定することをおすすめします："
+    "message": "この拡張機能専用のキーを作成し、利用上限を設定することをおすすめします："
+  },
+  "optionsKeyStorageLead": {
+    "message": "API キーはこのブラウザにのみ保存され、開発者に送信されることはありません。"
+  },
+  "optionsKeyFactProvider": {
+    "message": "翻訳時にのみ、選択したプロバイダー（Anthropic、OpenAI、Google）へ HTTPS で送信されます。"
+  },
+  "optionsKeyFactLocal": {
+    "message": "Chrome 同期で他のデバイスに同期されることはなく、ウェブページからも読み取れません。"
+  },
+  "optionsKeyFactHidden": {
+    "message": "保存後はキー全体が表示されることはなく、ここからコピーすることもできません。拡張機能を削除すると一緒に削除されます。"
   },
   "optionsListSeparator": {
     "message": "、"
@@ -158,8 +179,20 @@
   "optionsLimitsEnd": {
     "message": "。"
   },
-  "optionsDataNotice": {
-    "message": "翻訳時には、翻訳対象の文章、ページのタイトル、URL（ドメインとパスのみで、クエリ文字列は含みません）が、ご自身の API キーを使って、選択したモデルのプロバイダー（Anthropic、OpenAI、Google のいずれか）に送信され、各プロバイダーの API 規約に従って処理されます。翻訳結果はこのパソコンにキャッシュされ、他の場所には送信されません。"
+  "optionsDataLead": {
+    "message": "この拡張機能には独自のサーバーがありません。開発者があなたのデータを受け取ったり収集したりすることは一切ありません。"
+  },
+  "optionsDataFactWhen": {
+    "message": "翻訳を開始したタブからのみデータが送信されます。"
+  },
+  "optionsDataFactWhat": {
+    "message": "送信される内容：翻訳する段落、ページタイトル、URL（ドメインとパスのみ）。YouTube の対訳字幕では字幕テキスト。"
+  },
+  "optionsDataFactWhere": {
+    "message": "送信先は選択したプロバイダーのみで、あなた自身の API キーを使い、そのプロバイダーの API 規約に従って処理されます。"
+  },
+  "optionsDataFactCache": {
+    "message": "翻訳結果はこのパソコンにキャッシュされ、ほかには送信されません。"
   },
   "optionsTargetLang": {
     "message": "翻訳先の言語"
@@ -176,8 +209,26 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "すぐに反映されます。すでに翻訳中のタブは、次に切り替えたとき、またはエラーが出たときに切り替わります。chrome://extensions と Chrome ウェブストアでの拡張機能の説明、および chrome://extensions/shortcuts のショートカットの説明は、常にブラウザの言語で表示されます。"
+  "optionsShortcuts": {
+    "message": "キーボードショートカット"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsChangeShortcuts": {
+    "message": "ショートカットを変更"
+  },
+  "optionsShortcutsHint": {
+    "message": "ツールバーのアイコンをクリックして、メニューを開くこともできます。"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "API キーの保存方法"
+  },
+  "optionsDataTitle": {
+    "message": "データの安全性"
+  },
+  "optionsLearnMore": {
+    "message": "詳しく見る"
   },
   "optionsSave": {
     "message": "保存"
@@ -185,13 +236,13 @@
   "optionsTest": {
     "message": "接続をテスト"
   },
-  "optionsUsage": {
-    "message": "使い方：拡張機能のアイコンをクリックしてメニューを開くか、ショートカットキー（デフォルトは Alt/Option+A）で翻訳を切り替えます。ショートカットは chrome://extensions/shortcuts で変更できます。"
-  },
   "optionsActiveKeyLabel": {
     "message": "（使用中）"
   },
   "optionsSaved": {
+    "message": "保存しました"
+  },
+  "optionsTargetLangSaved": {
     "message": "保存しました（すでに開いているページでは、翻訳をいったんオフにしてからオンにすると新しい言語が反映されます）"
   },
   "optionsConfirmDeleteKey": {
@@ -215,6 +266,14 @@
   },
   "optionsTestOk": {
     "message": "成功：$sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "成功：$sample$　このキーはまだ保存されていません。「保存」を押してください。",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -248,6 +307,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ の API キーが無効です（401）。上のキーを確認してください",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ の API キーにはこのモデルへのアクセス権がありません（403）：$detail$",
     "placeholders": {
@@ -261,6 +328,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ でモデルが見つかりません（404）。設定ページでモデルを確認してください",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ でモデルが見つかりません（404）。上のモデルを確認してください",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -330,6 +405,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "モデルが見つかりません（404）。設定ページでモデルを確認してください"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "モデルが見つかりません（404）。上のモデルを確認してください"
   },
   "errAnthropicRateLimit": {
     "message": "レート制限を超えました（429）。しばらくしてからもう一度お試しください"

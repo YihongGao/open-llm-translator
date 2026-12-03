@@ -90,8 +90,9 @@ Stable handles:
   - `llmt-toast` shadow root: `.msg`, `.detail`, `.action`, `.close`
 - Options page (a normal tab at `chrome-extension://<extId>/options.html`, so use Playwright locators):
   - Inputs and selects: `#model`, `#anthropicApiKey`, `#openaiApiKey`, `#geminiApiKey`, `#targetLang`
-  - Buttons: role button `儲存`, role button `測試連線`, and one per provider named `清除 Anthropic API key` / `清除 OpenAI API key` / `清除 Gemini API key` (disabled when no key is stored; click opens a `confirm` dialog, so register `page.once("dialog", ...)` first). Journey: `journey-options-clear-key.mjs`
-  - Status: `#status`
+  - Buttons (in the API keys card): role button `儲存` (saves typed keys only), role button `測試連線` (tests with the typed, unsaved key if any; never writes storage), and one per provider named `清除 Anthropic API key` / `清除 OpenAI API key` / `清除 Gemini API key` (disabled when no key is stored; click opens a `confirm` dialog, so register `page.once("dialog", ...)` first). Journey: `journey-options-clear-key.mjs`
+  - Status: `#status`; `#modelNote` and `#targetLangNote` are the inline "Saved." notes (model and target language save on change)
+  - Layout (three cards, `#version`, `.actions` row in the API keys card, dark mode, 480px): `journey-options-layout.mjs`
 - Fixture: `fixtures/article.html`, served at `run.fixture()`. Element ids are the probes:
   - `title`, `intro`, `link-only`, `li-1`, `li-2`: should translate.
   - `btn`, `code`, `no-translate`: must not translate.

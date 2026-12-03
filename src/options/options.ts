@@ -10,7 +10,7 @@ import {
   t,
 } from "../shared/i18n";
 import type { TestConnectionResult } from "../shared/messages";
-import { PRIVACY_URL, siteUrl } from "../shared/site";
+import { PRIVACY_URL, keySecurityDocUrl, siteUrl } from "../shared/site";
 import {
   PROVIDERS,
   clearApiKey,
@@ -28,11 +28,15 @@ import {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+$<HTMLSpanElement>("version").textContent = `v${chrome.runtime.getManifest().version}`;
 const website = $<HTMLAnchorElement>("website");
 $<HTMLAnchorElement>("privacy").href = PRIVACY_URL;
+$<HTMLAnchorElement>("privacyNote").href = PRIVACY_URL;
+const learnMore = $<HTMLAnchorElement>("learnMore");
 const localize = () => {
   localizePage();
   website.href = siteUrl(currentLocale());
+  learnMore.href = keySecurityDocUrl(currentLocale());
 };
 
 localize();
@@ -42,6 +46,8 @@ const model = $<HTMLSelectElement>("model");
 const targetLang = $<HTMLSelectElement>("targetLang");
 const uiLanguage = $<HTMLSelectElement>("uiLanguage");
 const status = $<HTMLSpanElement>("status");
+const modelNote = $<HTMLParagraphElement>("modelNote");
+const targetLangNote = $<HTMLParagraphElement>("targetLangNote");
 const testBtn = $<HTMLButtonElement>("test");
 /**
  * One write-only password field per provider, id = its settings key. A saved
@@ -52,10 +58,43 @@ const keyInputs = PROVIDERS.map((p) => {
   const input = $<HTMLInputElement>(p.keySetting);
   const label = document.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`)!;
   const clearBtn = document.querySelector<HTMLButtonElement>(`.clear-key[data-for="${p.keySetting}"]`)!;
-  return { provider: p, input, label, example: input.placeholder, clearBtn };
+  const warning = $<HTMLParagraphElement>(`${p.keySetting}Warn`);
+  const getKey = document.querySelector<HTMLAnchorElement>(`.get-key[data-for="${p.keySetting}"]`)!;
+  return { provider: p, input, label, example: input.placeholder, clearBtn, warning, getKey };
 });
 
 for (const l of TARGET_LANGUAGES) targetLang.add(new Option(l.label, l.tag));
+
+const SHORTCUT_COMMANDS = [
+  { name: "toggle-translation", label: "cmdTogglePage" },
+  { name: "toggle-subtitles", label: "cmdToggleSubtitles" },
+] as const;
+const shortcutList = $<HTMLUListElement>("shortcutList");
+
+/** Lists each command with the key Chrome has bound to it now; the user changes them on chrome://extensions/shortcuts. */
+async function renderShortcuts(): Promise<void> {
+  const commands = await chrome.commands.getAll();
+  shortcutList.replaceChildren(
+    ...SHORTCUT_COMMANDS.map(({ name, label }) => {
+      const key = commands.find((c) => c.name === name)?.shortcut;
+      const kbd = document.createElement("kbd");
+      kbd.textContent = key || t("optionsShortcutNotSet");
+      kbd.classList.toggle("unset", !key);
+      const item = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = t(label);
+      item.append(text, kbd);
+      return item;
+    }),
+  );
+}
+
+$<HTMLButtonElement>("changeShortcuts").addEventListener("click", () => {
+  void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void renderShortcuts();
+});
 
 /** Last settings read from or written to storage; what the key placeholders mirror. */
 let stored: Settings | undefined;
@@ -71,12 +110,15 @@ function fillGeneratedText(): void {
     ...UI_LOCALES.map((l) => new Option(UI_LOCALE_LABELS[l], l)),
   );
   uiLanguage.value = chosen;
-  for (const { label, clearBtn } of keyInputs) {
+  for (const { label, clearBtn, getKey } of keyInputs) {
     // The label reads "Anthropic API key", the same in every UI language.
     clearBtn.setAttribute("aria-label", t("optionsClearAria", label.textContent ?? ""));
+    getKey.setAttribute("aria-label", `${t("optionsGetKey")} (${label.textContent ?? ""})`);
     label.dataset.activeLabel = t("optionsActiveKeyLabel");
   }
   if (stored) showStoredKeys(stored);
+  showKeyWarning();
+  void renderShortcuts();
 }
 
 /** Re-renders the page in the current UI language, in place: typed key fields and selections are untouched. */
@@ -87,7 +129,7 @@ function relocalize(): void {
 
 fillGeneratedText();
 
-function show(message: string, kind: "ok" | "err" | "" = ""): void {
+function show(message: string, kind: "ok" | "err" | "warn" | "" = ""): void {
   status.textContent = message;
   status.className = kind;
 }
@@ -99,27 +141,66 @@ function markActiveKey(): void {
     document.querySelector(`label[for="${input.id}"]`)?.classList.toggle("active", provider.id === active);
 }
 
+/** The provider of the selected model when no key is stored for it and none is typed. */
+function missingKeyProvider() {
+  const active = providerOf(model.value);
+  const entry = keyInputs.find((k) => k.provider.id === active.id)!;
+  return stored && !stored[active.keySetting] && !entry.input.value.trim() ? active : undefined;
+}
+
+/** Warns under the key row of the selected model's provider while that provider has no key. */
+function showKeyWarning(): void {
+  const missing = missingKeyProvider();
+  for (const { provider, input, warning } of keyInputs) {
+    const on = provider.id === missing?.id;
+    warning.hidden = !on;
+    warning.textContent = on ? t("popupWarnNoKeyFor", providerLabel(provider)) : "";
+    if (on) {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", warning.id);
+    } else {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+  }
+}
+
 /** Placeholders and clear buttons mirror what is stored, not what is typed. */
 function showStoredKeys(stored: Settings): void {
   for (const { provider, input, example, clearBtn } of keyInputs) {
     input.placeholder = keyFieldHint(stored[provider.keySetting], example);
     clearBtn.disabled = !stored[provider.keySetting];
   }
+  showKeyWarning();
+}
+
+/** The key typed for the selected model's provider, trimmed; empty when the field is empty. */
+function typedKeyForModel(): string {
+  const active = providerOf(model.value);
+  return keyInputs.find((k) => k.provider.id === active.id)!.input.value.trim();
+}
+
+function showNote(note: HTMLElement, message: string): void {
+  targetLangNote.textContent = "";
+  modelNote.textContent = "";
+  note.textContent = message;
+  note.className = "save-note ok";
 }
 
 async function save(): Promise<void> {
   const typed = Object.fromEntries(keyInputs.map(({ provider, input }) => [provider.keySetting, input.value])) as Record<KeySetting, string>;
-  await saveSettings({ model: model.value, targetLang: targetLang.value, ...typedKeyPatch(typed) });
+  await saveSettings(typedKeyPatch(typed));
   for (const { input } of keyInputs) input.value = "";
   stored = await loadSettings();
   showStoredKeys(stored);
 }
 
-void loadSettings().then((s) => {
+/** Shows settings read from storage in the selects and the stored-key placeholders; typed key fields stay as typed. */
+function applyStored(s: Settings): void {
   stored = s;
-  uiLanguage.value = s.uiLanguage;
-  // The first paint used the browser's language; apply the user's choice (a no-op for "auto").
-  if (s.uiLanguage !== "auto") {
+  if (uiLanguage.value !== s.uiLanguage) {
+    uiLanguage.value = s.uiLanguage;
+    // The first paint used the browser's language; apply the user's choice (a no-op for "auto").
     setUiLanguage(s.uiLanguage);
     relocalize();
   }
@@ -127,10 +208,16 @@ void loadSettings().then((s) => {
   targetLang.value = s.targetLang;
   markActiveKey();
   showStoredKeys(s);
+}
+
+void loadSettings().then(applyStored);
+
+// A change made elsewhere (the toolbar menu, another options tab) shows up here without a reload.
+chrome.storage.onChanged.addListener((_changes, area) => {
+  if (area === "local") void loadSettings().then(applyStored);
 });
 
-// Applies and saves at once, like the toolbar menu's selects. Only this setting is written:
-// unsaved model, language and key edits stay as typed.
+// These selects apply and save at once, like the toolbar menu's. Only the changed setting is written.
 uiLanguage.addEventListener("change", () => {
   const value = parseUiLanguage(uiLanguage.value);
   setUiLanguage(value);
@@ -139,11 +226,30 @@ uiLanguage.addEventListener("change", () => {
   void saveSettings({ uiLanguage: value });
 });
 
-model.addEventListener("change", markActiveKey);
+model.addEventListener("change", () => {
+  markActiveKey();
+  showKeyWarning();
+  void saveSettings({ model: model.value }).then(() => showNote(modelNote, t("optionsSaved")));
+});
+
+targetLang.addEventListener("change", () => {
+  void saveSettings({ targetLang: targetLang.value }).then(() => showNote(targetLangNote, t("optionsTargetLangSaved")));
+});
+
+for (const { input } of keyInputs) input.addEventListener("input", showKeyWarning);
+
+for (const type of ["input", "change"])
+  form.addEventListener(type, (e) => {
+    if (e.target !== uiLanguage) show("");
+  });
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  void save().then(() => show(t("optionsSaved"), "ok"));
+  void save().then(() => {
+    const missing = missingKeyProvider();
+    if (missing) show(t("popupWarnNoKeyFor", providerLabel(missing)), "warn");
+    else show(t("optionsSaved"), "ok");
+  });
 });
 
 for (const { provider, input, example, clearBtn } of keyInputs) {
@@ -154,6 +260,7 @@ for (const { provider, input, example, clearBtn } of keyInputs) {
       input.value = "";
       input.placeholder = example;
       clearBtn.disabled = true;
+      showKeyWarning();
       show(t("optionsKeyDeleted", providerLabel(provider)), "ok");
     });
   });
@@ -163,9 +270,9 @@ testBtn.addEventListener("click", async () => {
   testBtn.disabled = true;
   show(t("optionsTesting"));
   try {
-    await save();
-    const res = (await chrome.runtime.sendMessage({ type: "llmt-test-connection" })) as TestConnectionResult;
-    if (res.ok) show(t("optionsTestOk", res.sample), "ok");
+    const key = typedKeyForModel();
+    const res = (await chrome.runtime.sendMessage({ type: "llmt-test-connection", ...(key && { key }) })) as TestConnectionResult;
+    if (res.ok) show(t(key ? "optionsTestOkUnsaved" : "optionsTestOk", res.sample), "ok");
     else show(t("optionsTestFail", res.message), "err");
   } catch (err) {
     show(t("optionsTestFail", err instanceof Error ? err.message : String(err)), "err");

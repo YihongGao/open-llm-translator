@@ -6,13 +6,13 @@ import { AnthropicProvider, describeAnthropicError, isAbort as isAnthropicAbort 
 import { GeminiProvider } from "./gemini";
 import { describeHttpError } from "./http";
 import { OpenAIProvider } from "./openai";
-import type { ErrorInfo, TranslationProvider } from "./types";
+import type { ErrorInfo, ErrorSite, TranslationProvider } from "./types";
 
 export interface ProviderSetup {
   provider: TranslationProvider;
   /** Only Anthropic needs an explicit cache breakpoint warmed before fan-out. */
   explicitPromptCache: boolean;
-  describeError(err: unknown): ErrorInfo;
+  describeError(err: unknown, site?: ErrorSite): ErrorInfo;
 }
 
 /** Undefined when the model's provider has no API key configured. */
@@ -31,13 +31,13 @@ export function createProvider(settings: Settings): ProviderSetup | undefined {
       return {
         provider: new OpenAIProvider(key, settings.model),
         explicitPromptCache: false,
-        describeError: (err) => describeHttpError("OpenAI", err),
+        describeError: (err, site) => describeHttpError("OpenAI", err, site),
       };
     case "gemini":
       return {
         provider: new GeminiProvider(key, settings.model),
         explicitPromptCache: false,
-        describeError: (err) => describeHttpError("Gemini", err),
+        describeError: (err, site) => describeHttpError("Gemini", err, site),
       };
   }
 }

@@ -12,7 +12,7 @@ Your key is saved in the extension's own storage, [`chrome.storage.local`](https
 - It is **not synced**: the extension does not use `chrome.storage.sync`, so the key never goes to your Google account or your other devices.
 - You can **delete it at any time** with the **Clear** button next to each key on the options page. Removing the extension also deletes it. Clearing browsing data does not.
 
-Only the extension's own background service worker and pages can read the key. It is sent only to the provider you selected (`api.anthropic.com`, `api.openai.com` or `generativelanguage.googleapis.com`), over HTTPS. Once saved, it is never shown again: the options page shows only its last four characters, so it cannot be copied from there.
+Only the extension's own background service worker and pages can read the key. It is sent only to the provider you selected (`api.anthropic.com`, `api.openai.com` or `generativelanguage.googleapis.com`), over HTTPS. Once saved, it is never shown again: the options page shows only its last four characters, so it cannot be copied from there. **Test connection** sends a key you typed but have not saved to the service worker once, in memory, for that test only. Nothing is written to storage until you press **Save**.
 
 ## What protects it
 

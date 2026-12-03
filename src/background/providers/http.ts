@@ -2,7 +2,7 @@
 // HTTP errors with a user-facing description, and a server-sent events reader.
 
 import { t } from "../../shared/i18n";
-import type { ErrorInfo } from "./types";
+import { errorText, type ErrorInfo, type ErrorSite } from "./types";
 
 /** Non-2xx response, or an error event inside a 200 stream (status 0). */
 export class ProviderHttpError extends Error {
@@ -31,12 +31,12 @@ export async function ensureOk(provider: string, res: Response): Promise<void> {
 }
 
 /** Maps fetch-based provider errors to a short user-facing message. */
-export function describeHttpError(provider: string, err: unknown): ErrorInfo {
+export function describeHttpError(provider: string, err: unknown, site: ErrorSite = "page"): ErrorInfo {
   if (err instanceof ProviderHttpError) {
     const s = err.status;
-    if (s === 401) return { message: t("errKeyInvalid", provider), settings: true };
+    if (s === 401) return { message: errorText(site, "errKeyInvalid", provider), settings: true };
     if (s === 403) return { message: t("errForbidden", provider, err.message), settings: true };
-    if (s === 404) return { message: t("errModelNotFound", provider), settings: true };
+    if (s === 404) return { message: errorText(site, "errModelNotFound", provider), settings: true };
     if (s === 429) return { message: t("errRateLimit", provider), settings: false };
     if (s === 400) return { message: t("errBadRequest", provider, err.message), settings: false };
     if (s === 0) return { message: t("errStreamInterrupted", provider, err.message), settings: false };
