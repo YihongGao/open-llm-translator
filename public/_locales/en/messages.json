@@ -143,11 +143,27 @@
     "message": "Open LLM Translator Settings",
     "description": "Page title and heading"
   },
+  "optionsSectionTranslation": {
+    "message": "Translation",
+    "description": "Heading of a settings card on the options page"
+  },
+  "optionsSectionApiKeys": {
+    "message": "API keys",
+    "description": "Heading of a settings card on the options page"
+  },
+  "optionsSectionInterface": {
+    "message": "Interface",
+    "description": "Heading of a settings card on the options page"
+  },
   "optionsModelHint": {
     "message": "You only need the API key for the provider of the selected model."
   },
   "optionsClear": {
     "message": "Clear"
+  },
+  "optionsGetKey": {
+    "message": "Get a key",
+    "description": "Link next to a key field that opens the provider's page for creating an API key"
   },
   "optionsClearAria": {
     "message": "Clear $key$",
@@ -158,12 +174,25 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API keys are stored only in chrome.storage.local on this computer and are not synced through Chrome Sync. A saved key is never shown in full again and can't be copied from here. To replace a key, paste a new one; leave a field empty to keep the existing key."
-  },
   "optionsLimitsLead": {
-    "message": "We recommend creating a dedicated API key for this extension and setting a spending limit with the provider:",
+    "message": "Tip: create a dedicated key for this extension and set a spending limit:",
     "description": "Followed by links to the three providers' limit pages"
+  },
+  "optionsKeyStorageLead": {
+    "message": "Your API key stays in this browser. It is never sent to the developer.",
+    "description": "One-line reassurance under the title of the key storage note, visible while collapsed"
+  },
+  "optionsKeyFactProvider": {
+    "message": "It is sent only to the provider you choose (Anthropic, OpenAI or Google), over HTTPS, when translating.",
+    "description": "Fact in the key storage note"
+  },
+  "optionsKeyFactLocal": {
+    "message": "It is not synced to your other devices through Chrome Sync, and web pages cannot read it.",
+    "description": "Fact in the key storage note"
+  },
+  "optionsKeyFactHidden": {
+    "message": "Once saved, it is never shown in full and cannot be copied from here. Removing the extension deletes it.",
+    "description": "Fact in the key storage note"
   },
   "optionsListSeparator": {
     "message": ", ",
@@ -173,8 +202,25 @@
     "message": ".",
     "description": "After the last provider link"
   },
-  "optionsDataNotice": {
-    "message": "When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else."
+  "optionsDataLead": {
+    "message": "This extension has no server of its own. The developer never receives or collects any of your data.",
+    "description": "First, emphasized sentence in the Data security note: the developer receives no user data"
+  },
+  "optionsDataFactWhen": {
+    "message": "Only tabs where you start a translation send anything.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactWhat": {
+    "message": "What is sent: the paragraphs being translated, the page title, and the URL (domain and path only). For YouTube subtitles, the caption text.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactWhere": {
+    "message": "It goes only to the provider you choose, with your own API key, under that provider's API terms.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactCache": {
+    "message": "Translations are cached on this computer and go nowhere else.",
+    "description": "Fact in the Data security note"
   },
   "optionsTargetLang": {
     "message": "Target language"
@@ -191,8 +237,33 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "Applies right away. A tab that is already translated switches the next time it is toggled or shows an error. The extension's description on chrome://extensions and in the Chrome Web Store, and the shortcut descriptions on chrome://extensions/shortcuts, always follow the browser's language."
+  "optionsShortcuts": {
+    "message": "Keyboard shortcuts",
+    "description": "Row label in the Interface card, above the list of keyboard commands"
+  },
+  "optionsShortcutNotSet": {
+    "message": "Not set",
+    "description": "Shown next to a keyboard command that has no shortcut assigned"
+  },
+  "optionsChangeShortcuts": {
+    "message": "Change shortcuts",
+    "description": "Button that opens Chrome's extension shortcuts page"
+  },
+  "optionsShortcutsHint": {
+    "message": "Or click the toolbar icon to open the menu.",
+    "description": "Under the keyboard shortcuts row"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "How your API key is stored",
+    "description": "Summary of a collapsible note in the API keys card"
+  },
+  "optionsDataTitle": {
+    "message": "Data security",
+    "description": "Summary of a collapsible note in the API keys card"
+  },
+  "optionsLearnMore": {
+    "message": "Learn more",
+    "description": "Link to the API key security document"
   },
   "optionsSave": {
     "message": "Save"
@@ -200,14 +271,14 @@
   "optionsTest": {
     "message": "Test connection"
   },
-  "optionsUsage": {
-    "message": "How to use: click the extension icon to open the menu, or press the shortcut (default Alt/Option+A) to toggle translation. You can change shortcuts at chrome://extensions/shortcuts."
-  },
   "optionsActiveKeyLabel": {
     "message": " (in use)",
     "description": "Appended to the key field label of the provider the selected model uses"
   },
   "optionsSaved": {
+    "message": "Saved."
+  },
+  "optionsTargetLangSaved": {
     "message": "Saved. Pages that are already open need translation toggled off and on again to use the new language."
   },
   "optionsConfirmDeleteKey": {
@@ -231,6 +302,14 @@
   },
   "optionsTestOk": {
     "message": "Success: $sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "Success: $sample$ The key is not saved yet: press Save.",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -264,6 +343,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ API key is invalid (401). Check the key above.",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ API key has no access to this model (403): $detail$",
     "placeholders": {
@@ -277,6 +364,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ can't find the model (404). Check the model on the settings page",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ can't find the model (404). Check the model above.",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -346,6 +441,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "Model not found (404). Check the model on the settings page"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "Model not found (404). Check the model above"
   },
   "errAnthropicRateLimit": {
     "message": "Rate limit exceeded (429). Try again later"
@@ -475,5 +573,13 @@
   },
   "ytRetryHint": {
     "message": "After fixing it, turn bilingual subtitles off and on again to retry."
+  },
+  "linkWebsite": {
+    "message": "Website",
+    "description": "Link to the extension website"
+  },
+  "linkPrivacy": {
+    "message": "Privacy policy",
+    "description": "Link to the privacy policy page"
   }
 }

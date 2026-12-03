@@ -11,7 +11,7 @@ import {
   type TranslateRequest,
 } from "../shared/messages";
 import { setUiLanguage, t } from "../shared/i18n";
-import { TARGET_LANGUAGES, loadSettings } from "../shared/settings";
+import { TARGET_LANGUAGES, loadSettings, providerOf } from "../shared/settings";
 import { toggleTab } from "../shared/tab-control";
 import { isYouTubeUrl } from "../shared/youtube-bridge";
 import { cacheGetMany, cacheKey, cachePut } from "./cache";
@@ -210,19 +210,24 @@ chrome.commands.onCommand.addListener((command, tab) => {
 // Options page "Test connection".
 
 chrome.runtime.onMessage.addListener(
-  (msg: TestConnectionMessage | OpenOptionsMessage, _sender, sendResponse) => {
+  (msg: TestConnectionMessage | OpenOptionsMessage, sender, sendResponse) => {
     if (msg?.type === "llmt-open-options") {
       void chrome.runtime.openOptionsPage();
       return false;
     }
     if (msg?.type !== "llmt-test-connection") return false;
-    void testConnection().then(sendResponse);
+    // Content scripts reach this listener too, and the typed key travels with the message.
+    if (!sender.url?.startsWith(chrome.runtime.getURL("options.html"))) return false;
+    const key = typeof msg.key === "string" ? msg.key.trim() : "";
+    void testConnection(key).then(sendResponse);
     return true; // async response
   },
 );
 
-async function testConnection(): Promise<TestConnectionResult> {
-  const settings = await loadSettings();
+/** Tests the stored settings; a typed key replaces the selected provider's stored key in memory only. */
+async function testConnection(typedKey: string): Promise<TestConnectionResult> {
+  const stored = await loadSettings();
+  const settings = typedKey ? { ...stored, [providerOf(stored.model).keySetting]: typedKey } : stored;
   setUiLanguage(settings.uiLanguage);
   const setup = createProvider(settings);
   if (!setup) return { ok: false, message: missingKeyMessage(settings) };
@@ -239,6 +244,6 @@ async function testConnection(): Promise<TestConnectionResult> {
     }
     return { ok: false, message: t("errNoTranslationParsed") };
   } catch (err) {
-    return { ok: false, message: redactSecrets(setup.describeError(err).message) };
+    return { ok: false, message: redactSecrets(setup.describeError(err, "options").message) };
   }
 }

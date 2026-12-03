@@ -12,7 +12,7 @@
 - **不會同步**：擴充功能不使用 `chrome.storage.sync`，key 不會傳到您的 Google 帳號或其他裝置。
 - **隨時可以刪除**：設定頁每個 key 旁邊都有「清除」按鈕。移除擴充功能時也會一併刪除。清除瀏覽資料則不會刪掉它。
 
-只有擴充功能自己的背景程式（service worker）和頁面讀得到 key，而且只會透過 HTTPS 送到您選擇的服務商（`api.anthropic.com`、`api.openai.com` 或 `generativelanguage.googleapis.com`）。儲存之後就不會再顯示：選項頁只顯示最後 4 個字元，無法從那裡複製。
+只有擴充功能自己的背景程式（service worker）和頁面讀得到 key，而且只會透過 HTTPS 送到您選擇的服務商（`api.anthropic.com`、`api.openai.com` 或 `generativelanguage.googleapis.com`）。儲存之後就不會再顯示：選項頁只顯示最後 4 個字元，無法從那裡複製。「測試連線」會把您輸入但還沒儲存的 key 只為這次測試傳給 service worker，只存在記憶體裡；按下「儲存」之前不會寫進儲存空間。
 
 ## 哪些情況擋得住
 

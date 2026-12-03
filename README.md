@@ -6,6 +6,8 @@ A Chrome extension that translates web pages with the large language model (LLM)
 
 Bring your own API key for Anthropic (Claude), OpenAI (GPT) or Google (Gemini). There is no account, no subscription and no server in between: your browser talks to the provider directly.
 
+**Website**: [yihonggao.github.io/open-llm-translator](https://yihonggao.github.io/open-llm-translator/en/)
+
 ![Bilingual translation of an article](docs/store-assets/screenshot-2-article.png)
 
 ## Features
@@ -48,7 +50,7 @@ gh attestation verify open-llm-translator-<version>.zip --repo YihongGao/open-ll
    - Google Gemini: [aistudio.google.com](https://aistudio.google.com/apikey)
 
    Worried about your key being stolen? Web pages, other extensions and the developer cannot read it, and it never leaves your computer except to go to the provider. See [How your API key is protected](docs/api-key-security.md) for what is and is not covered. As an extra safeguard, create a key just for this extension and set a spending limit with the provider ([Anthropic](https://console.anthropic.com/settings/limits), [OpenAI](https://platform.openai.com/settings/organization/limits), [Google](https://aistudio.google.com/spend)), so even a leaked key cannot cost much.
-2. Right-click the extension icon and choose **Options**. Pick a model, paste the key for that provider, and click **Test connection**.
+2. Right-click the extension icon and choose **Options**. Pick a model, paste the key for that provider, click **Test connection** to check it, then click **Save**.
 3. On any page, click the extension icon and press **Translate this page**, or press `Alt+A` (`Option+A` on macOS). Press it again to show only the original.
 4. On a YouTube video, the menu also offers **Turn on bilingual subtitles**, shortcut `Alt+S` (`Option+S` on macOS). Subtitles and page translation are separate switches, so you can translate only the subtitles or only the comments. Subtitles stay on when you move to another video in the same tab; after a page reload, turn them on again.
 
