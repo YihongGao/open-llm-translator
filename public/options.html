@@ -226,8 +226,7 @@
         padding-top: 12px;
         border-top: 1px solid var(--border);
       }
-      .hint,
-      .callout {
+      .hint {
         text-wrap: pretty;
         line-break: strict;
       }
@@ -235,15 +234,104 @@
       footer a {
         color: var(--link);
       }
-      .callout {
-        margin: 14px 0 0;
-        padding: 10px 14px;
-        border-left: 3px solid var(--accent);
-        border-radius: 0 8px 8px 0;
-        background: var(--info-bg);
+      .notes {
+        margin-top: 10px;
+        border-top: 1px solid var(--border);
+      }
+      .note + .note {
+        border-top: 1px solid var(--border);
+      }
+      .note summary {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 2px;
         color: var(--fg);
+        font-weight: 500;
+        cursor: pointer;
+        list-style: none;
+        border-radius: 6px;
+      }
+      .note summary::-webkit-details-marker {
+        display: none;
+      }
+      .note summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .note summary span {
+        flex: 1;
+      }
+      .note-icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: var(--muted);
+      }
+      .chevron {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        fill: var(--muted);
+      }
+      .note[open] .chevron {
+        transform: rotate(180deg);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .chevron {
+          transition: transform 0.15s ease;
+        }
+      }
+      .note-body {
+        padding: 0 2px 12px 28px;
+      }
+      .note-body .hint {
+        margin: 0 0 8px;
+      }
+      .note-body .hint:last-child {
+        margin-bottom: 0;
+      }
+      .row-label {
+        display: block;
+        padding-top: 7px;
+        font-weight: 600;
+      }
+      .shortcuts {
+        margin: 0 0 10px;
+        padding: 0;
+        list-style: none;
+      }
+      .shortcuts li {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 6px 0;
+      }
+      .shortcuts li + li {
+        border-top: 1px solid var(--border);
+      }
+      kbd {
+        padding: 2px 8px;
+        border: 1px solid var(--control-border);
+        border-radius: 6px;
+        background: var(--field);
+        color: var(--fg);
+        font: inherit;
         font-size: 12.5px;
-        line-height: 1.6;
+        white-space: nowrap;
+      }
+      kbd.unset {
+        border-style: dashed;
+        color: var(--muted);
+      }
+      .secondary {
+        border: 1px solid var(--control-border);
+        background: transparent;
+        color: var(--fg);
+      }
+      .secondary:hover {
+        border-color: var(--fg);
       }
       .actions {
         display: flex;
@@ -314,7 +402,8 @@
         .row {
           grid-template-columns: minmax(0, 1fr);
         }
-        label {
+        label,
+        .row-label {
           padding-top: 0;
         }
         label.active::after {
@@ -388,16 +477,28 @@
               <a class="get-key" data-for="geminiApiKey" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" data-i18n="optionsGetKey">Get a key</a>
             </div>
           </div>
-          <p class="hint" data-i18n="optionsKeyStorageHint">API keys are stored only in chrome.storage.local on this computer and are not synced through Chrome Sync. A saved key is never shown in full again and can't be copied from here. To replace a key, paste a new one; leave a field empty to keep the existing key.</p>
-          <p class="hint">
-            <span data-i18n="optionsLimitsLead">We recommend creating a dedicated API key for this extension and setting a spending limit with the provider:</span>
-            <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener noreferrer">Anthropic</a><span data-i18n="optionsListSeparator">, </span>
-            <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener noreferrer">OpenAI</a><span data-i18n="optionsListSeparator">, </span>
-            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google</a><span data-i18n="optionsLimitsEnd">.</span>
-          </p>
-          <p class="callout" id="dataNotice" data-i18n="optionsDataNotice">
-            When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else.
-          </p>
+          <div class="notes">
+            <details class="note">
+              <summary><svg class="note-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3Zm3 4a1.5 1.5 0 0 1 .75 2.8V18h-1.5v-1.2A1.5 1.5 0 0 1 12 14Z"/></svg><span data-i18n="optionsKeyStorageTitle">How your API key is stored</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.4 9 4.6 4.6L16.6 9 18 10.4l-6 6-6-6Z"/></svg></summary>
+              <div class="note-body">
+                <p class="hint" data-i18n="optionsKeyStorageHint">API keys are stored only in chrome.storage.local on this computer and are not synced through Chrome Sync. A saved key is never shown in full again and can't be copied from here. To replace a key, paste a new one; leave a field empty to keep the existing key.</p>
+                <p class="hint">
+                  <span data-i18n="optionsLimitsLead">We recommend creating a dedicated API key for this extension and setting a spending limit with the provider:</span>
+                  <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener noreferrer">Anthropic</a><span data-i18n="optionsListSeparator">, </span>
+                  <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener noreferrer">OpenAI</a><span data-i18n="optionsListSeparator">, </span>
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google</a><span data-i18n="optionsLimitsEnd">.</span>
+                </p>
+                <p class="hint"><a id="learnMore" target="_blank" rel="noopener noreferrer" data-i18n="optionsLearnMore">Learn more</a></p>
+              </div>
+            </details>
+            <details class="note">
+              <summary><svg class="note-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4Z"/></svg><span data-i18n="optionsDataTitle">Data security</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.4 9 4.6 4.6L16.6 9 18 10.4l-6 6-6-6Z"/></svg></summary>
+              <div class="note-body">
+                <p class="hint" id="dataNotice" data-i18n="optionsDataNotice">When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else.</p>
+                <p class="hint"><a id="privacyNote" target="_blank" rel="noopener noreferrer" data-i18n="linkPrivacy">Privacy policy</a></p>
+              </div>
+            </details>
+          </div>
           <div class="actions">
             <button type="submit" id="save" data-i18n="optionsSave">Save</button>
             <button type="button" id="test" data-i18n="optionsTest">Test connection</button>
@@ -411,12 +512,16 @@
             <label for="uiLanguage" data-i18n="optionsUiLanguage">UI language</label>
             <div>
               <select id="uiLanguage"></select>
-              <p class="hint" data-i18n="optionsUiLangHint">Applies right away. A tab that is already translated switches the next time it is toggled or shows an error. The extension's description on chrome://extensions and in the Chrome Web Store, and the shortcut descriptions on chrome://extensions/shortcuts, always follow the browser's language.</p>
             </div>
           </div>
-          <p class="hint" data-i18n="optionsUsage">
-            How to use: click the extension icon to open the menu, or press the shortcut (default Alt/Option+A) to toggle translation. You can change shortcuts at chrome://extensions/shortcuts.
-          </p>
+          <div class="row">
+            <span class="row-label" data-i18n="optionsShortcuts">Keyboard shortcuts</span>
+            <div>
+              <ul class="shortcuts" id="shortcutList"></ul>
+              <button type="button" class="secondary" id="changeShortcuts" data-i18n="optionsChangeShortcuts">Change shortcuts</button>
+              <p class="hint" data-i18n="optionsShortcutsHint">Or click the toolbar icon to open the menu.</p>
+            </div>
+          </div>
         </section>
 
       </form>

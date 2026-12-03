@@ -10,7 +10,7 @@ import {
   t,
 } from "../shared/i18n";
 import type { TestConnectionResult } from "../shared/messages";
-import { PRIVACY_URL, siteUrl } from "../shared/site";
+import { PRIVACY_URL, keySecurityDocUrl, siteUrl } from "../shared/site";
 import {
   PROVIDERS,
   clearApiKey,
@@ -31,9 +31,12 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 $<HTMLSpanElement>("version").textContent = `v${chrome.runtime.getManifest().version}`;
 const website = $<HTMLAnchorElement>("website");
 $<HTMLAnchorElement>("privacy").href = PRIVACY_URL;
+$<HTMLAnchorElement>("privacyNote").href = PRIVACY_URL;
+const learnMore = $<HTMLAnchorElement>("learnMore");
 const localize = () => {
   localizePage();
   website.href = siteUrl(currentLocale());
+  learnMore.href = keySecurityDocUrl(currentLocale());
 };
 
 localize();
@@ -62,6 +65,37 @@ const keyInputs = PROVIDERS.map((p) => {
 
 for (const l of TARGET_LANGUAGES) targetLang.add(new Option(l.label, l.tag));
 
+const SHORTCUT_COMMANDS = [
+  { name: "toggle-translation", label: "cmdTogglePage" },
+  { name: "toggle-subtitles", label: "cmdToggleSubtitles" },
+] as const;
+const shortcutList = $<HTMLUListElement>("shortcutList");
+
+/** Lists each command with the key Chrome has bound to it now; the user changes them on chrome://extensions/shortcuts. */
+async function renderShortcuts(): Promise<void> {
+  const commands = await chrome.commands.getAll();
+  shortcutList.replaceChildren(
+    ...SHORTCUT_COMMANDS.map(({ name, label }) => {
+      const key = commands.find((c) => c.name === name)?.shortcut;
+      const kbd = document.createElement("kbd");
+      kbd.textContent = key || t("optionsShortcutNotSet");
+      kbd.classList.toggle("unset", !key);
+      const item = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = t(label);
+      item.append(text, kbd);
+      return item;
+    }),
+  );
+}
+
+$<HTMLButtonElement>("changeShortcuts").addEventListener("click", () => {
+  void chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void renderShortcuts();
+});
+
 /** Last settings read from or written to storage; what the key placeholders mirror. */
 let stored: Settings | undefined;
 
@@ -84,6 +118,7 @@ function fillGeneratedText(): void {
   }
   if (stored) showStoredKeys(stored);
   showKeyWarning();
+  void renderShortcuts();
 }
 
 /** Re-renders the page in the current UI language, in place: typed key fields and selections are untouched. */

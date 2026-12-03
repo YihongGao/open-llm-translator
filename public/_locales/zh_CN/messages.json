@@ -188,17 +188,32 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "立即生效。已在翻译的标签页会在下次切换翻译或出现错误时更新。chrome://extensions 和 Chrome 网上应用店中的扩展程序说明，以及 chrome://extensions/shortcuts 中的快捷键说明，始终跟随浏览器的语言。"
+  "optionsShortcuts": {
+    "message": "键盘快捷键"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未设置"
+  },
+  "optionsChangeShortcuts": {
+    "message": "更改快捷键"
+  },
+  "optionsShortcutsHint": {
+    "message": "也可以点击工具栏上的图标打开菜单。"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "API key 存储方式"
+  },
+  "optionsDataTitle": {
+    "message": "数据安全"
+  },
+  "optionsLearnMore": {
+    "message": "了解更多"
   },
   "optionsSave": {
     "message": "保存"
   },
   "optionsTest": {
     "message": "测试连接"
-  },
-  "optionsUsage": {
-    "message": "使用方法：点击扩展程序图标打开菜单，或直接按快捷键（默认 Alt/Option+A）切换翻译。快捷键可在 chrome://extensions/shortcuts 中修改。"
   },
   "optionsActiveKeyLabel": {
     "message": "（当前使用）"

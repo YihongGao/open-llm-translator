@@ -188,17 +188,32 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "すぐに反映されます。すでに翻訳中のタブは、次に切り替えたとき、またはエラーが出たときに切り替わります。chrome://extensions と Chrome ウェブストアでの拡張機能の説明、および chrome://extensions/shortcuts のショートカットの説明は、常にブラウザの言語で表示されます。"
+  "optionsShortcuts": {
+    "message": "キーボードショートカット"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsChangeShortcuts": {
+    "message": "ショートカットを変更"
+  },
+  "optionsShortcutsHint": {
+    "message": "ツールバーのアイコンをクリックして、メニューを開くこともできます。"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "API キーの保存方法"
+  },
+  "optionsDataTitle": {
+    "message": "データの安全性"
+  },
+  "optionsLearnMore": {
+    "message": "詳しく見る"
   },
   "optionsSave": {
     "message": "保存"
   },
   "optionsTest": {
     "message": "接続をテスト"
-  },
-  "optionsUsage": {
-    "message": "使い方：拡張機能のアイコンをクリックしてメニューを開くか、ショートカットキー（デフォルトは Alt/Option+A）で翻訳を切り替えます。ショートカットは chrome://extensions/shortcuts で変更できます。"
   },
   "optionsActiveKeyLabel": {
     "message": "（使用中）"

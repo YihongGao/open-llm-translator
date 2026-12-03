@@ -3,7 +3,9 @@
 // button, a missing-key warning, a get-key link per provider. Model and target language save on change
 // with an inline note, Test connection never writes storage and uses a typed unsaved key, and a change
 // made elsewhere shows up in the open page. Writes screenshots to the run's artifact directory.
-// Each API key label carries its provider icon in the label colour.
+// Each API key label carries its provider icon in the label colour. The API keys card keeps its two notes
+// (how the key is stored, data security) in <details> closed by default, with a learn-more link per UI language.
+// The Interface card lists the keyboard commands with their keys and opens chrome://extensions/shortcuts.
 // Usage: node .claude/skills/verify/scripts/journey-options-layout.mjs   (after npm run build:e2e)
 // Exit 0 = every check passed. The mock API answers; no real API is called.
 import { launch } from "./harness.mjs";
@@ -43,6 +45,39 @@ try {
   const version = await opt.textContent("#version");
   check("#version reads vN", /^v\d/.test(version ?? ""), version);
 
+  const notes = () => opt.$$eval("details.note", (ds) => ds.map((d) => ({ title: d.querySelector("summary span").textContent, open: d.open })));
+  const closed = await notes();
+  check("[zh-TW] both notes are closed by default with their titles", JSON.stringify(closed) === JSON.stringify([{ title: "API key 儲存方式", open: false }, { title: "資料安全", open: false }]), closed);
+  check("[zh-TW] the data notice is hidden while closed", !(await opt.isVisible("#dataNotice")), "visible");
+  await opt.click("details.note:nth-of-type(2) summary");
+  const dataOpen = await opt.evaluate(() => ({ text: document.querySelector("#dataNotice").textContent, visible: document.querySelector("#dataNotice").checkVisibility(), privacy: document.querySelector("#privacyNote").href }));
+  check("[zh-TW] opening Data security shows the notice and the privacy link", dataOpen.visible && dataOpen.text.includes("API key") && dataOpen.privacy.endsWith("/privacy/"), dataOpen);
+  await opt.click("details.note:nth-of-type(1) summary");
+  const learn = () => opt.$eval("#learnMore", (a) => ({ href: a.href, visible: a.checkVisibility(), text: a.textContent }));
+  const learnZh = await learn();
+  check("[zh-TW] opening the storage note shows a learn-more link to the zh-TW doc", learnZh.visible && learnZh.text === "了解更多" && learnZh.href.endsWith("/docs/api-key-security.zh-TW.md"), learnZh);
+  await opt.waitForTimeout(400);
+  await run.screenshot(opt, "options-r3-keys-open-zh-TW.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
+  await opt.click("details.note:nth-of-type(1) summary");
+  await opt.click("details.note:nth-of-type(2) summary");
+  const reclosed = (await notes()).every((n) => !n.open);
+  check("[zh-TW] clicking the summaries again closes both notes", reclosed, await notes());
+
+  const wantKeys = await run.sw.evaluate(async () => Object.fromEntries((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut || ""])));
+  const shortcutRows = () => opt.$$eval("#shortcutList li", (lis) => lis.map((li) => [li.querySelector("span").textContent, li.querySelector("kbd").textContent]));
+  await opt.waitForSelector("#shortcutList li");
+  const rows = await shortcutRows();
+  check(
+    "[zh-TW] the shortcuts row lists both commands with their current keys",
+    JSON.stringify(rows) === JSON.stringify([["切換此頁翻譯", wantKeys["toggle-translation"] || "未設定"], ["切換 YouTube 雙語字幕", wantKeys["toggle-subtitles"] || "未設定"]]),
+    { rows, wantKeys },
+  );
+  const [shortcutsTab] = await Promise.all([run.ctx.waitForEvent("page"), opt.click("#changeShortcuts")]);
+  await shortcutsTab.waitForURL("chrome://extensions/shortcuts").catch(() => {});
+  check("Change shortcuts opens chrome://extensions/shortcuts in a new tab", shortcutsTab.url() === "chrome://extensions/shortcuts", shortcutsTab.url());
+  await shortcutsTab.close();
+  await opt.bringToFront();
+
   const actions = await opt.evaluate(() => {
     const bar = document.querySelector(".actions");
     return { position: getComputedStyle(bar).position, inKeysCard: bar.closest(".card").querySelector("h2").textContent, scrollPadding: getComputedStyle(document.documentElement).scrollPaddingBottom };
@@ -69,12 +104,12 @@ try {
   check("dark mode: each icon is filled with its label's colour", darkIcons.every((i) => i.fill === i.color && i.color !== icons[0].color), darkIcons);
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 1280, height: 900 });
-  await fullShot(opt, "options-r2-zh-TW-light.png");
+  await fullShot(opt, "options-r3-zh-TW-light.png");
 
   await opt.emulateMedia({ colorScheme: "dark" });
   const bg = await opt.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check("dark mode body background is not white", bg !== "rgb(255, 255, 255)" && bg !== "rgba(0, 0, 0, 0)", bg);
-  await fullShot(opt, "options-r2-zh-TW-dark.png");
+  await fullShot(opt, "options-r3-zh-TW-dark.png");
 
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 480, height: 900 });
@@ -195,7 +230,14 @@ try {
   check("[en] failed test says to check the key above", /Check the key above/.test(enText) && !/settings page/.test(enText), enText);
   await opt.selectOption("#targetLang", "ja");
   await opt.waitForFunction(() => document.querySelector("#targetLangNote").textContent !== "");
-  await fullShot(opt, "options-r2-en-480.png");
+  await fullShot(opt, "options-r3-en-480.png");
+  await opt.click("details.note:nth-of-type(1) summary");
+  const learnEn = await learn();
+  check("[en] the learn-more link points at the English doc", learnEn.text === "Learn more" && learnEn.href.endsWith("/docs/api-key-security.md"), learnEn);
+  const enTitles = (await notes()).map((n) => n.title);
+  check("[en] note titles are English", JSON.stringify(enTitles) === JSON.stringify(["How your API key is stored", "Data security"]), enTitles);
+  const enRows = await shortcutRows();
+  check("[en] the shortcuts list is in English", enRows[0][0] === "Toggle translation on this page", enRows);
   check("[en 480px] no horizontal overflow", (await opt.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
 } catch (err) {
   check("journey ran to completion", false, String(err?.stack ?? err));

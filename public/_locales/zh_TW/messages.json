@@ -188,17 +188,32 @@
       }
     }
   },
-  "optionsUiLangHint": {
-    "message": "立即生效。已在翻譯的分頁會在下次切換翻譯或出現錯誤時更新。chrome://extensions 和 Chrome 線上應用程式商店中的擴充功能說明，以及 chrome://extensions/shortcuts 的快捷鍵說明，一律跟隨瀏覽器的語言。"
+  "optionsShortcuts": {
+    "message": "鍵盤快捷鍵"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsChangeShortcuts": {
+    "message": "變更快捷鍵"
+  },
+  "optionsShortcutsHint": {
+    "message": "也可以點工具列上的圖示開啟選單。"
+  },
+  "optionsKeyStorageTitle": {
+    "message": "API key 儲存方式"
+  },
+  "optionsDataTitle": {
+    "message": "資料安全"
+  },
+  "optionsLearnMore": {
+    "message": "了解更多"
   },
   "optionsSave": {
     "message": "儲存"
   },
   "optionsTest": {
     "message": "測試連線"
-  },
-  "optionsUsage": {
-    "message": "使用方式：點擴充功能圖示開啟選單，或直接按快捷鍵（預設 Alt/Option+A）切換翻譯。快捷鍵可在 chrome://extensions/shortcuts 修改。"
   },
   "optionsActiveKeyLabel": {
     "message": "（目前使用）"
