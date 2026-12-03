@@ -158,11 +158,20 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API キーはこのパソコンの chrome.storage.local にのみ保存され、Chrome 同期では同期されません。保存後はキー全体が再表示されることはなく、ここからコピーすることもできません。キーを変更するには新しいキーを貼り付けてください。空欄のままにすると、保存済みのキーが維持されます。"
-  },
   "optionsLimitsLead": {
-    "message": "この拡張機能専用の API キーを作成し、プロバイダー側で利用上限を設定することをおすすめします："
+    "message": "この拡張機能専用のキーを作成し、利用上限を設定することをおすすめします："
+  },
+  "optionsKeyStorageLead": {
+    "message": "API キーはこのブラウザにのみ保存され、開発者に送信されることはありません。"
+  },
+  "optionsKeyFactProvider": {
+    "message": "翻訳時にのみ、選択したプロバイダー（Anthropic、OpenAI、Google）へ HTTPS で送信されます。"
+  },
+  "optionsKeyFactLocal": {
+    "message": "Chrome 同期で他のデバイスに同期されることはなく、ウェブページからも読み取れません。"
+  },
+  "optionsKeyFactHidden": {
+    "message": "保存後はキー全体が表示されることはなく、ここからコピーすることもできません。拡張機能を削除すると一緒に削除されます。"
   },
   "optionsListSeparator": {
     "message": "、"
@@ -173,8 +182,17 @@
   "optionsDataLead": {
     "message": "この拡張機能には独自のサーバーがありません。開発者があなたのデータを受け取ったり収集したりすることは一切ありません。"
   },
-  "optionsDataNotice": {
-    "message": "翻訳時には、翻訳対象の文章、ページのタイトル、URL（ドメインとパスのみで、クエリ文字列は含みません）が、ご自身の API キーを使って、選択したモデルのプロバイダー（Anthropic、OpenAI、Google のいずれか）に送信され、各プロバイダーの API 規約に従って処理されます。翻訳結果はこのパソコンにキャッシュされ、他の場所には送信されません。"
+  "optionsDataFactWhen": {
+    "message": "翻訳を開始したタブからのみデータが送信されます。"
+  },
+  "optionsDataFactWhat": {
+    "message": "送信される内容：翻訳する段落、ページタイトル、URL（ドメインとパスのみ）。YouTube の対訳字幕では字幕テキスト。"
+  },
+  "optionsDataFactWhere": {
+    "message": "送信先は選択したプロバイダーのみで、あなた自身の API キーを使い、そのプロバイダーの API 規約に従って処理されます。"
+  },
+  "optionsDataFactCache": {
+    "message": "翻訳結果はこのパソコンにキャッシュされ、ほかには送信されません。"
   },
   "optionsTargetLang": {
     "message": "翻訳先の言語"

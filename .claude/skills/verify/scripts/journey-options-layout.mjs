@@ -53,17 +53,41 @@ try {
   const version = await opt.textContent("#version");
   check("#version reads vN", /^v\d/.test(version ?? ""), version);
 
-  const notes = () => opt.$$eval("details.note", (ds) => ds.map((d) => ({ title: d.querySelector("summary span").textContent, open: d.open })));
+  const notes = () => opt.$$eval("details.note", (ds) => ds.map((d) => ({ title: d.querySelector(".note-title").textContent, open: d.open })));
+  const leads = () => opt.$$eval("details.note", (ds) => ds.map((d) => {
+    const lead = d.querySelector(".note-lead");
+    const title = d.querySelector(".note-title");
+    return { text: lead.textContent, visible: lead.checkVisibility(), inSummary: d.querySelector("summary").contains(lead), leadWeight: getComputedStyle(lead).fontWeight, titleWeight: getComputedStyle(title).fontWeight, leadSize: parseFloat(getComputedStyle(lead).fontSize) < parseFloat(getComputedStyle(title).fontSize) };
+  }));
   const closed = await notes();
   check("[zh-TW] both notes are closed by default with their titles", JSON.stringify(closed) === JSON.stringify([{ title: "API key 儲存方式", open: false }, { title: "資料安全", open: false }]), closed);
-  check("[zh-TW] the data notice is hidden while closed", !(await opt.isVisible("#dataNotice")), "visible");
+  const closedLeads = await leads();
+  const wantLeads = ["API key 只存在您這個瀏覽器，不會傳給開發者。", "本擴充功能沒有自己的伺服器，開發者不會收到、也不會收集您的任何資料。"];
+  check(
+    "[zh-TW] while closed, both reassuring leads are visible inside their summaries, in a lighter smaller weight than the 600 title",
+    closedLeads.every((l, i) => l.text === wantLeads[i] && l.visible && l.inSummary && l.titleWeight === "600" && l.leadWeight === "400" && l.leadSize),
+    closedLeads,
+  );
+  check("[zh-TW] the fact lists are hidden while closed", !(await opt.isVisible("#dataNotice")) && !(await opt.isVisible("#keyFacts")), "visible");
+  await run.screenshot(opt, "options-r5-keys-closed-zh-TW-light.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
   await opt.click("details.note:nth-of-type(2) summary");
-  const dataOpen = await opt.evaluate(() => ({ lead: document.querySelector("#dataLead").textContent, leadVisible: document.querySelector("#dataLead").checkVisibility(), leadWeight: getComputedStyle(document.querySelector("#dataLead")).fontWeight, leadFirst: !!(document.querySelector("#dataLead").compareDocumentPosition(document.querySelector("#dataNotice")) & Node.DOCUMENT_POSITION_FOLLOWING), text: document.querySelector("#dataNotice").textContent, visible: document.querySelector("#dataNotice").checkVisibility(), privacy: document.querySelector("#privacyNote").href }));
-  check("[zh-TW] opening Data security opens with the developer-receives-no-data lead, before the notice", dataOpen.leadVisible && dataOpen.leadFirst && dataOpen.leadWeight === "600" && dataOpen.lead === "本擴充功能沒有自己的伺服器，開發者不會收到、也不會收集您的任何資料。", dataOpen);
-  check("[zh-TW] opening Data security shows the notice and the privacy link", dataOpen.visible && dataOpen.text.includes("API key") && dataOpen.privacy.endsWith("/privacy/"), dataOpen);
+  const dataOpen = await opt.evaluate(() => ({ facts: [...document.querySelectorAll("#dataNotice li")].map((li) => li.textContent), visible: document.querySelector("#dataNotice").checkVisibility(), privacy: document.querySelector("#privacyNote").href }));
+  check(
+    "[zh-TW] opening Data security shows its four facts and the privacy link",
+    JSON.stringify(dataOpen.facts) === JSON.stringify(["只有您開始翻譯的分頁會送出資料。", "送出的內容：要翻譯的段落、頁面標題、網址（只含網域與路徑）；YouTube 雙語字幕則送出字幕文字。", "只送到您選的服務商，使用您自己的 API key，依該服務商的 API 條款處理。", "譯文快取在這台電腦，不會送到其他地方。"]) && dataOpen.visible && dataOpen.privacy.endsWith("/privacy/"),
+    dataOpen,
+  );
   await opt.click("details.note:nth-of-type(1) summary");
   const learn = () => opt.$eval("#learnMore", (a) => ({ href: a.href, visible: a.checkVisibility(), text: a.textContent }));
   const learnZh = await learn();
+  const keyFacts = await opt.$$eval("#keyFacts li", (lis) => lis.map((li) => li.textContent));
+  check(
+    "[zh-TW] opening the storage note shows its three facts",
+    JSON.stringify(keyFacts) === JSON.stringify(["只在翻譯時，經由 HTTPS 送到您選的服務商（Anthropic、OpenAI 或 Google）。", "不會透過 Chrome Sync 同步到其他裝置，網頁也讀不到。", "儲存後不會再完整顯示，也無法從這裡複製；移除擴充功能時會一併刪除。"]),
+    keyFacts,
+  );
+  await opt.waitForTimeout(400);
+  await run.screenshot(opt, "options-r5-keys-open-zh-TW-light.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
   check("[zh-TW] opening the storage note shows a learn-more link to the zh-TW doc", learnZh.visible && learnZh.text === "了解更多" && learnZh.href.endsWith("/docs/api-key-security.zh-TW.md"), learnZh);
   await opt.waitForTimeout(400);
   await run.screenshot(opt, "options-r3-keys-open-zh-TW.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
@@ -119,6 +143,10 @@ try {
   await keysCardShot(opt, "options-r4-keys-zh-TW-light.png");
 
   await opt.emulateMedia({ colorScheme: "dark" });
+  await opt.evaluate(() => document.querySelectorAll("details.note").forEach((d) => { d.open = true; }));
+  await opt.waitForTimeout(300);
+  await run.screenshot(opt, "options-r5-keys-open-zh-TW-dark.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
+  await opt.evaluate(() => { const [k, d] = document.querySelectorAll("details.note"); k.open = false; d.open = true; });
   const bg = await opt.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check("dark mode body background is not white", bg !== "rgb(255, 255, 255)" && bg !== "rgba(0, 0, 0, 0)", bg);
   await fullShot(opt, "options-r3-zh-TW-dark.png");
@@ -247,6 +275,9 @@ try {
   await opt.click("details.note:nth-of-type(1) summary");
   const learnEn = await learn();
   check("[en] the learn-more link points at the English doc", learnEn.text === "Learn more" && learnEn.href.endsWith("/docs/api-key-security.md"), learnEn);
+  await opt.evaluate(() => document.querySelectorAll("details.note").forEach((d) => { d.open = true; }));
+  await opt.waitForTimeout(300);
+  await run.screenshot(opt, "options-r5-keys-open-en-480.png", { fullPage: true, clip: await opt.locator(".card", { has: opt.locator("#test") }).boundingBox() });
   const enTitles = (await notes()).map((n) => n.title);
   check("[en] note titles are English", JSON.stringify(enTitles) === JSON.stringify(["How your API key is stored", "Data security"]), enTitles);
   const enRows = await shortcutRows();

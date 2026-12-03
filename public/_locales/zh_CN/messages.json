@@ -158,11 +158,20 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API 密钥只保存在这台电脑的 chrome.storage.local 中，不会通过 Chrome 同步。保存后不会再显示完整的密钥，也无法从这里复制；要更换请直接粘贴新的密钥，留空则保留原有密钥。"
-  },
   "optionsLimitsLead": {
-    "message": "建议为此扩展程序单独创建一个专用的 API 密钥，并在服务商处设置用量上限："
+    "message": "建议为本扩展程序单独创建一个密钥，并设置用量上限："
+  },
+  "optionsKeyStorageLead": {
+    "message": "API 密钥只保存在您的这个浏览器中，不会发送给开发者。"
+  },
+  "optionsKeyFactProvider": {
+    "message": "仅在翻译时通过 HTTPS 发送到您选择的服务商（Anthropic、OpenAI 或 Google）。"
+  },
+  "optionsKeyFactLocal": {
+    "message": "不会通过 Chrome 同步到其他设备，网页也无法读取。"
+  },
+  "optionsKeyFactHidden": {
+    "message": "保存后不会再显示完整的密钥，也无法从这里复制；移除扩展程序时会一并删除。"
   },
   "optionsListSeparator": {
     "message": "、"
@@ -173,8 +182,17 @@
   "optionsDataLead": {
     "message": "本扩展程序没有自己的服务器，开发者不会收到、也不会收集您的任何数据。"
   },
-  "optionsDataNotice": {
-    "message": "翻译时，页面上要翻译的段落文字、页面标题和网址（只包含域名与路径，不含查询字符串）会使用您的 API 密钥发送给所选模型的服务商（Anthropic、OpenAI 或 Google），并按该服务商的 API 条款处理。译文会缓存在这台电脑上，不会发送到其他地方。"
+  "optionsDataFactWhen": {
+    "message": "只有您开始翻译的标签页才会发送数据。"
+  },
+  "optionsDataFactWhat": {
+    "message": "发送的内容：要翻译的段落、页面标题、网址（仅含域名与路径）；YouTube 双语字幕则发送字幕文本。"
+  },
+  "optionsDataFactWhere": {
+    "message": "只发送到您选择的服务商，使用您自己的 API 密钥，按该服务商的 API 条款处理。"
+  },
+  "optionsDataFactCache": {
+    "message": "译文缓存在这台电脑上，不会发送到其他地方。"
   },
   "optionsTargetLang": {
     "message": "目标语言"

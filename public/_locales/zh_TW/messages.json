@@ -158,11 +158,20 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API key 只存在這台電腦的 chrome.storage.local，不會經由 Chrome Sync 同步。儲存後不會再顯示完整的 key，也無法從這裡複製；要更換請直接貼上新的 key，欄位留空則保留原本的 key。"
-  },
   "optionsLimitsLead": {
-    "message": "建議為這個擴充功能另建專用的 API key，並在服務商那邊設定用量上限："
+    "message": "建議另建本擴充功能專用的 key，並設定用量上限："
+  },
+  "optionsKeyStorageLead": {
+    "message": "API key 只存在您這個瀏覽器，不會傳給開發者。"
+  },
+  "optionsKeyFactProvider": {
+    "message": "只在翻譯時，經由 HTTPS 送到您選的服務商（Anthropic、OpenAI 或 Google）。"
+  },
+  "optionsKeyFactLocal": {
+    "message": "不會透過 Chrome Sync 同步到其他裝置，網頁也讀不到。"
+  },
+  "optionsKeyFactHidden": {
+    "message": "儲存後不會再完整顯示，也無法從這裡複製；移除擴充功能時會一併刪除。"
   },
   "optionsListSeparator": {
     "message": "、"
@@ -173,8 +182,17 @@
   "optionsDataLead": {
     "message": "本擴充功能沒有自己的伺服器，開發者不會收到、也不會收集您的任何資料。"
   },
-  "optionsDataNotice": {
-    "message": "翻譯時，畫面上要翻譯的段落文字、頁面標題和網址（只含網域與路徑，不含查詢字串）會用您的 API key 送到所選 model 的服務商（Anthropic、OpenAI 或 Google），依該服務商的 API 條款處理。譯文會快取在這台電腦，不會送到其他地方。"
+  "optionsDataFactWhen": {
+    "message": "只有您開始翻譯的分頁會送出資料。"
+  },
+  "optionsDataFactWhat": {
+    "message": "送出的內容：要翻譯的段落、頁面標題、網址（只含網域與路徑）；YouTube 雙語字幕則送出字幕文字。"
+  },
+  "optionsDataFactWhere": {
+    "message": "只送到您選的服務商，使用您自己的 API key，依該服務商的 API 條款處理。"
+  },
+  "optionsDataFactCache": {
+    "message": "譯文快取在這台電腦，不會送到其他地方。"
   },
   "optionsTargetLang": {
     "message": "目標語言"

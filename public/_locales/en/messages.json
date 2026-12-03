@@ -174,12 +174,25 @@
       }
     }
   },
-  "optionsKeyStorageHint": {
-    "message": "API keys are stored only in chrome.storage.local on this computer and are not synced through Chrome Sync. A saved key is never shown in full again and can't be copied from here. To replace a key, paste a new one; leave a field empty to keep the existing key."
-  },
   "optionsLimitsLead": {
-    "message": "We recommend creating a dedicated API key for this extension and setting a spending limit with the provider:",
+    "message": "Tip: create a dedicated key for this extension and set a spending limit:",
     "description": "Followed by links to the three providers' limit pages"
+  },
+  "optionsKeyStorageLead": {
+    "message": "Your API key stays in this browser. It is never sent to the developer.",
+    "description": "One-line reassurance under the title of the key storage note, visible while collapsed"
+  },
+  "optionsKeyFactProvider": {
+    "message": "It is sent only to the provider you choose (Anthropic, OpenAI or Google), over HTTPS, when translating.",
+    "description": "Fact in the key storage note"
+  },
+  "optionsKeyFactLocal": {
+    "message": "It is not synced to your other devices through Chrome Sync, and web pages cannot read it.",
+    "description": "Fact in the key storage note"
+  },
+  "optionsKeyFactHidden": {
+    "message": "Once saved, it is never shown in full and cannot be copied from here. Removing the extension deletes it.",
+    "description": "Fact in the key storage note"
   },
   "optionsListSeparator": {
     "message": ", ",
@@ -193,8 +206,21 @@
     "message": "This extension has no server of its own. The developer never receives or collects any of your data.",
     "description": "First, emphasized sentence in the Data security note: the developer receives no user data"
   },
-  "optionsDataNotice": {
-    "message": "When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else."
+  "optionsDataFactWhen": {
+    "message": "Only tabs where you start a translation send anything.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactWhat": {
+    "message": "What is sent: the paragraphs being translated, the page title, and the URL (domain and path only). For YouTube subtitles, the caption text.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactWhere": {
+    "message": "It goes only to the provider you choose, with your own API key, under that provider's API terms.",
+    "description": "Fact in the Data security note"
+  },
+  "optionsDataFactCache": {
+    "message": "Translations are cached on this computer and go nowhere else.",
+    "description": "Fact in the Data security note"
   },
   "optionsTargetLang": {
     "message": "Target language"

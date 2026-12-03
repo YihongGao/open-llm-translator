@@ -31,7 +31,7 @@ try {
   check("field is empty after load", (await field(page).inputValue()) === "");
   check("placeholder shows only the last four characters", (await field(page).getAttribute("placeholder")).includes("…WXYZ"), await field(page).getAttribute("placeholder"));
   check("saved key appears nowhere in the page", !(await pageLeaks(page, SAVED)));
-  check("hint explains the key is not shown again", /儲存後不會再顯示完整的 key/.test(await page.locator("form").textContent()));
+  check("hint explains the key is not shown again", /儲存後不會再完整顯示/.test(await page.locator("form").textContent()));
 
   // 2. Save with the field empty: the stored key stays. The target language saved on its own change.
   await page.locator("#targetLang").selectOption("ja");
