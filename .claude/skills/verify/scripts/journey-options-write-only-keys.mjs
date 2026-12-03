@@ -33,12 +33,13 @@ try {
   check("saved key appears nowhere in the page", !(await pageLeaks(page, SAVED)));
   check("hint explains the key is not shown again", /儲存後不會再顯示完整的 key/.test(await page.locator("form").textContent()));
 
-  // 2. Save with the field empty: the stored key stays.
+  // 2. Save with the field empty: the stored key stays. The target language saved on its own change.
   await page.locator("#targetLang").selectOption("ja");
+  await page.waitForFunction(() => document.querySelector("#targetLangNote").textContent !== "");
+  check("target language saved without pressing Save", (await stored("targetLang")) === "ja");
   await page.getByRole("button", { name: "儲存" }).click();
   await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("已儲存"));
   check("empty field keeps the stored key", (await stored("anthropicApiKey")) === SAVED);
-  check("other settings still save", (await stored("targetLang")) === "ja");
 
   // 3. 測試連線 with the field empty uses the stored key.
   await page.getByRole("button", { name: "測試連線" }).click();

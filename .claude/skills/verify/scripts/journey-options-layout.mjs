@@ -1,7 +1,8 @@
-// Journey: options page layout. Three section cards, the version in the header, a floating action bar
-// that stays inside the viewport, keeps its buttons on one line, and never covers a focused field, a
-// dark-mode page that is not white with a readable Save button, a missing-key warning, and a get-key
-// link per provider. Writes full-page screenshots to the run's artifact directory.
+// Journey: options page. Three section cards, the version in the header, Save and Test connection at the
+// bottom of the API keys card on one line, a dark-mode page that is not white with a readable Save
+// button, a missing-key warning, a get-key link per provider. Model and target language save on change
+// with an inline note, Test connection never writes storage and uses a typed unsaved key, and a change
+// made elsewhere shows up in the open page. Writes screenshots to the run's artifact directory.
 // Usage: node .claude/skills/verify/scripts/journey-options-layout.mjs   (after npm run build:e2e)
 // Exit 0 = every check passed. The mock API answers; no real API is called.
 import { launch } from "./harness.mjs";
@@ -41,24 +42,19 @@ try {
   const version = await opt.textContent("#version");
   check("#version reads vN", /^v\d/.test(version ?? ""), version);
 
-  await opt.setViewportSize({ width: 1280, height: 400 });
-  await opt.evaluate(() => window.scrollTo(0, 0));
-  const bar = await opt.evaluate(() => {
-    const r = document.querySelector(".actions").getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, vh: innerHeight, docHeight: document.documentElement.scrollHeight };
+  const actions = await opt.evaluate(() => {
+    const bar = document.querySelector(".actions");
+    return { position: getComputedStyle(bar).position, inKeysCard: bar.closest(".card").querySelector("h2").textContent, scrollPadding: getComputedStyle(document.documentElement).scrollPaddingBottom };
   });
-  check("page is taller than the viewport", bar.docHeight > bar.vh, bar);
-  check("action bar visible at scroll top", bar.top >= 0 && bar.bottom <= bar.vh + 0.5, bar);
-  const saveVisible = await opt.getByRole("button", { name: "儲存" }).isVisible();
-  check("Save button visible at scroll top", saveVisible, saveVisible);
+  check("Save and Test sit in the API keys card in normal flow", actions.position === "static" && actions.inKeysCard === "API key" && actions.scrollPadding === "auto", actions);
 
   await opt.setViewportSize({ width: 1280, height: 900 });
-  await fullShot(opt, "options-zh-TW-light.png");
+  await fullShot(opt, "options-r2-zh-TW-light.png");
 
   await opt.emulateMedia({ colorScheme: "dark" });
   const bg = await opt.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check("dark mode body background is not white", bg !== "rgb(255, 255, 255)" && bg !== "rgba(0, 0, 0, 0)", bg);
-  await fullShot(opt, "options-zh-TW-dark.png");
+  await fullShot(opt, "options-r2-zh-TW-dark.png");
 
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 480, height: 900 });
@@ -74,18 +70,6 @@ try {
     status: document.querySelector("#status").textContent,
   }));
   check("[480px] Save and Test stay on one line with a status showing", lines.save < 48 && lines.test < 48, lines);
-
-  await opt.setViewportSize({ width: 1280, height: 480 });
-  await opt.evaluate(() => window.scrollTo(0, 0));
-  await opt.focus("#openaiApiKey");
-  for (let i = 0; i < 6 && (await opt.evaluate(() => document.activeElement.id)) !== "geminiApiKey"; i++) await opt.keyboard.press("Tab");
-  await opt.waitForTimeout(300);
-  const focus = await opt.evaluate(() => ({
-    id: document.activeElement.id,
-    bottom: document.activeElement.getBoundingClientRect().bottom,
-    barTop: document.querySelector(".actions").getBoundingClientRect().top,
-  }));
-  check("focused #geminiApiKey sits fully above the action bar", focus.id === "geminiApiKey" && focus.bottom <= focus.barTop, focus);
 
   await opt.setViewportSize({ width: 1280, height: 900 });
   const hrefs = await opt.$$eval(".get-key", (as) => Object.fromEntries(as.map((a) => [a.dataset.for, [a.href, a.target, a.rel]])));
@@ -119,6 +103,58 @@ try {
   check("typing a key hides the warning and clears the stale status", cleared.hidden && cleared.status === "", cleared);
   await opt.fill("#openaiApiKey", "");
 
+  const stored = (key) => run.sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
+  const waitStored = async (key, value) => {
+    for (let i = 0; i < 40 && (await stored(key)) !== value; i++) await opt.waitForTimeout(100);
+    return stored(key);
+  };
+
+  check("the model change saved without pressing Save", (await waitStored("model", openaiModel)) === openaiModel, await stored("model"));
+  const modelNote = await opt.evaluate(() => ({ text: document.querySelector("#modelNote").textContent, role: document.querySelector("#modelNote").getAttribute("role") }));
+  check("model change shows an inline Saved note", modelNote.text === "已儲存" && modelNote.role === "status", modelNote);
+  await opt.selectOption("#model", "claude-haiku-5-5");
+  await waitStored("model", "claude-haiku-5-5");
+
+  await opt.selectOption("#targetLang", "ja");
+  check("target language saved without pressing Save", (await waitStored("targetLang", "ja")) === "ja", await stored("targetLang"));
+  const langNote = await opt.evaluate(() => ({ text: document.querySelector("#targetLangNote").textContent, modelNote: document.querySelector("#modelNote").textContent }));
+  check("target language note says to toggle open pages, and the model note is gone", /重新切換翻譯/.test(langNote.text) && langNote.modelNote === "", langNote);
+  await opt.evaluate(() => scrollTo(0, 0));
+  await run.screenshot(opt, "options-r2-target-lang-note.png", { clip: { x: 0, y: 0, width: 1280, height: 560 } });
+  await opt.selectOption("#targetLang", "zh-TW");
+  await waitStored("targetLang", "zh-TW");
+
+  const SAVED_KEY = await stored("anthropicApiKey");
+  run.setMock("401");
+  await opt.fill("#anthropicApiKey", "sk-ant-typed-wrong");
+  await opt.click("#test");
+  await opt.waitForFunction(() => document.querySelector("#status").textContent.includes("401"));
+  const failed = await opt.evaluate(() => ({ text: document.querySelector("#status").textContent, cls: document.querySelector("#status").className }));
+  check("failed test with a typed key says to check the key above", failed.cls === "err" && failed.text.includes("上方") && !failed.text.includes("設定頁"), failed);
+  check("failed test left the stored key unchanged", (await stored("anthropicApiKey")) === SAVED_KEY, "stored key changed");
+  check("the typed key stays in the field after a failed test", (await opt.inputValue("#anthropicApiKey")) === "sk-ant-typed-wrong");
+  const card = await opt.locator(".card", { has: opt.locator("#test") }).boundingBox();
+  await run.screenshot(opt, "options-r2-keys-card-failed-test.png", { fullPage: true, clip: card });
+
+  run.setMock("ok");
+  await opt.click("#test");
+  await opt.waitForFunction(() => document.querySelector("#status").textContent.startsWith("成功"));
+  const okText = await opt.textContent("#status");
+  check("successful test with an unsaved key says it is not saved yet", okText.includes("還沒儲存"), okText);
+  check("successful test still did not save the key", (await stored("anthropicApiKey")) === SAVED_KEY, "stored key changed");
+  await opt.fill("#anthropicApiKey", "");
+  await opt.click("#test");
+  await opt.waitForFunction(() => document.querySelector("#status").textContent === "測試中…" || document.querySelector("#status").textContent.startsWith("成功") && !document.querySelector("#status").textContent.includes("還沒"));
+  await opt.waitForFunction(() => document.querySelector("#status").textContent !== "測試中…");
+  const plainOk = await opt.textContent("#status");
+  check("test with an empty field uses the stored key and shows no hint", plainOk.startsWith("成功") && !plainOk.includes("還沒"), plainOk);
+
+  await run.sw.evaluate(() => chrome.storage.local.set({ targetLang: "ko", openaiApiKey: "sk-openai-from-elsewhere-ABCD" }));
+  await opt.waitForFunction(() => document.querySelector("#targetLang").value === "ko");
+  const synced = await opt.evaluate(() => ({ placeholder: document.querySelector("#openaiApiKey").placeholder, clearDisabled: document.querySelector('.clear-key[data-for="openaiApiKey"]').disabled, typed: document.querySelector("#anthropicApiKey").value }));
+  check("a change made elsewhere updates the select and the stored-key placeholder", synced.placeholder.includes("ABCD") && !synced.clearDisabled, synced);
+  await run.sw.evaluate(() => chrome.storage.local.set({ targetLang: "zh-TW" }));
+
   await opt.emulateMedia({ colorScheme: "dark" });
   const btn = await opt.evaluate(() => {
     const cs = getComputedStyle(document.querySelector("#save"));
@@ -126,6 +162,21 @@ try {
   });
   const ratio = contrast(btn.fg, btn.bg);
   check("dark-mode Save button contrast is at least 4.5:1", ratio >= 4.5, { ...btn, ratio });
+
+  await opt.emulateMedia({ colorScheme: "light" });
+  await opt.selectOption("#uiLanguage", "en");
+  await opt.waitForFunction(() => document.querySelector("h1").textContent.includes("Settings"));
+  await opt.setViewportSize({ width: 480, height: 900 });
+  await opt.fill("#anthropicApiKey", "sk-ant-typed-wrong");
+  run.setMock("401");
+  await opt.click("#test");
+  await opt.waitForFunction(() => document.querySelector("#status").textContent.includes("401"));
+  const enText = await opt.textContent("#status");
+  check("[en] failed test says to check the key above", /Check the key above/.test(enText) && !/settings page/.test(enText), enText);
+  await opt.selectOption("#targetLang", "ja");
+  await opt.waitForFunction(() => document.querySelector("#targetLangNote").textContent !== "");
+  await fullShot(opt, "options-r2-en-480.png");
+  check("[en 480px] no horizontal overflow", (await opt.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
 } catch (err) {
   check("journey ran to completion", false, String(err?.stack ?? err));
 } finally {

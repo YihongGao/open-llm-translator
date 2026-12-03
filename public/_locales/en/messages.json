@@ -224,6 +224,9 @@
     "description": "Appended to the key field label of the provider the selected model uses"
   },
   "optionsSaved": {
+    "message": "Saved."
+  },
+  "optionsTargetLangSaved": {
     "message": "Saved. Pages that are already open need translation toggled off and on again to use the new language."
   },
   "optionsConfirmDeleteKey": {
@@ -247,6 +250,14 @@
   },
   "optionsTestOk": {
     "message": "Success: $sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "Success: $sample$ The key is not saved yet: press Save.",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -280,6 +291,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ API key is invalid (401). Check the key above.",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ API key has no access to this model (403): $detail$",
     "placeholders": {
@@ -293,6 +312,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ can't find the model (404). Check the model on the settings page",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ can't find the model (404). Check the model above.",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -362,6 +389,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "Model not found (404). Check the model on the settings page"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "Model not found (404). Check the model above"
   },
   "errAnthropicRateLimit": {
     "message": "Rate limit exceeded (429). Try again later"

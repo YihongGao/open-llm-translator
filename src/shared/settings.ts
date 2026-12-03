@@ -146,17 +146,6 @@ export function typedKeyPatch(typed: Record<KeySetting, string>): Partial<Settin
   return patch;
 }
 
-/**
- * Model and target language are written only when the form differs from what the page last read,
- * so a change made in the popup while the options page was open is not reverted by saving a key.
- */
-export function selectionPatch(stored: Pick<Settings, "model" | "targetLang">, form: Pick<Settings, "model" | "targetLang">): Partial<Settings> {
-  const patch: Partial<Settings> = {};
-  if (form.model !== stored.model) patch.model = form.model;
-  if (form.targetLang !== stored.targetLang) patch.targetLang = form.targetLang;
-  return patch;
-}
-
 /** Placeholder for a key field: the last four characters of a stored key, or the example format. */
 export function keyFieldHint(stored: string, example: string): string {
   if (!stored) return example;

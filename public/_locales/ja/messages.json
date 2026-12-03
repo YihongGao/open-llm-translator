@@ -204,6 +204,9 @@
     "message": "（使用中）"
   },
   "optionsSaved": {
+    "message": "保存しました"
+  },
+  "optionsTargetLangSaved": {
     "message": "保存しました（すでに開いているページでは、翻訳をいったんオフにしてからオンにすると新しい言語が反映されます）"
   },
   "optionsConfirmDeleteKey": {
@@ -227,6 +230,14 @@
   },
   "optionsTestOk": {
     "message": "成功：$sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "成功：$sample$　このキーはまだ保存されていません。「保存」を押してください。",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -260,6 +271,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ の API キーが無効です（401）。上のキーを確認してください",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ の API キーにはこのモデルへのアクセス権がありません（403）：$detail$",
     "placeholders": {
@@ -273,6 +292,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ でモデルが見つかりません（404）。設定ページでモデルを確認してください",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ でモデルが見つかりません（404）。上のモデルを確認してください",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -342,6 +369,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "モデルが見つかりません（404）。設定ページでモデルを確認してください"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "モデルが見つかりません（404）。上のモデルを確認してください"
   },
   "errAnthropicRateLimit": {
     "message": "レート制限を超えました（429）。しばらくしてからもう一度お試しください"

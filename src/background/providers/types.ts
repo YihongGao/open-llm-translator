@@ -1,4 +1,5 @@
 import type { PageContext } from "../../shared/messages";
+import { t, type MessageKey } from "../../shared/i18n";
 
 export interface ProviderRequest {
   /** Source texts; results refer to them by 0-based index. */
@@ -36,6 +37,19 @@ export interface TokenUsage {
  */
 export interface TranslationProvider {
   translate(req: ProviderRequest, signal: AbortSignal): AsyncGenerator<ProviderEvent>;
+}
+
+/** Where an error is shown: in-page toasts send the user to the settings page, the options page points at its own fields. */
+export type ErrorSite = "page" | "options";
+
+const OPTIONS_VARIANT: Partial<Record<MessageKey, MessageKey>> = {
+  errKeyInvalid: "errKeyInvalidOptions",
+  errModelNotFound: "errModelNotFoundOptions",
+  errAnthropicModelNotFound: "errAnthropicModelNotFoundOptions",
+};
+
+export function errorText(site: ErrorSite, key: MessageKey, ...subs: string[]): string {
+  return t(site === "options" ? (OPTIONS_VARIANT[key] ?? key) : key, ...subs);
 }
 
 export interface ErrorInfo {

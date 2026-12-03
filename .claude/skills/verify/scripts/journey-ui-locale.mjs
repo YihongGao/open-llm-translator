@@ -29,7 +29,7 @@ const EN = {
   cmdPage: "Toggle translation on this page",
   cmdSubs: "Toggle YouTube bilingual subtitles",
   description: "Shows LLM translations below the original text (bilingual view)",
-  statusSaved: "Saved. Pages that are already open need translation toggled off and on again to use the new language.",
+  statusSaved: "Saved.",
 };
 const JA = {
   ui: "ja",
@@ -51,7 +51,7 @@ const JA = {
   cmdPage: "このページの翻訳を切り替え",
   cmdSubs: "YouTube の対訳字幕を切り替え",
   description: "原文の下に LLM 翻訳を表示します（対訳表示）",
-  statusSaved: "保存しました（すでに開いているページでは、翻訳をいったんオフにしてからオンにすると新しい言語が反映されます）",
+  statusSaved: "保存しました",
 };
 const ZH_CN = {
   ui: "zh-CN",
@@ -73,7 +73,7 @@ const ZH_CN = {
   cmdPage: "切换此页翻译",
   cmdSubs: "切换 YouTube 双语字幕",
   description: "在原文下方显示 LLM 翻译（双语对照）",
-  statusSaved: "已保存（已打开的页面需要重新切换翻译才会应用新语言）",
+  statusSaved: "已保存",
   leak: /儲存|設定|翻譯|目標語言|測試連線/,
 };
 // What a fresh profile's "Translate to" picker starts on, by UI language.

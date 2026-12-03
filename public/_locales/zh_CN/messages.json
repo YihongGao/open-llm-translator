@@ -204,6 +204,9 @@
     "message": "（当前使用）"
   },
   "optionsSaved": {
+    "message": "已保存"
+  },
+  "optionsTargetLangSaved": {
     "message": "已保存（已打开的页面需要重新切换翻译才会应用新语言）"
   },
   "optionsConfirmDeleteKey": {
@@ -227,6 +230,14 @@
   },
   "optionsTestOk": {
     "message": "成功：$sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "成功：$sample$　这个密钥还没保存，请点“保存”。",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -260,6 +271,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ API 密钥无效（401），请检查上方的密钥",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ API 密钥没有此模型的权限（403）：$detail$",
     "placeholders": {
@@ -273,6 +292,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ 找不到模型（404），请到设置页确认模型",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ 找不到模型（404），请检查上方的模型",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -342,6 +369,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "找不到模型（404），请到设置页确认模型"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "找不到模型（404），请检查上方的模型"
   },
   "errAnthropicRateLimit": {
     "message": "超出速率限制（429），请稍后再试"

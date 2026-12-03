@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyFieldHint, selectionPatch, typedKeyPatch } from "../src/shared/settings";
+import { keyFieldHint, typedKeyPatch } from "../src/shared/settings";
 
 describe("typedKeyPatch", () => {
   it("includes only keys the user typed, trimmed", () => {
@@ -27,18 +27,5 @@ describe("keyFieldHint", () => {
 
   it("falls back to the example placeholder when no key is stored", () => {
     expect(keyFieldHint("", "AIza...")).toBe("AIza...");
-  });
-});
-
-describe("selectionPatch", () => {
-  const stored = { model: "claude-haiku-5-5", targetLang: "zh-TW" };
-
-  it("writes nothing when the form still shows what was read, so a popup change is not reverted", () => {
-    expect(selectionPatch(stored, { ...stored })).toEqual({});
-  });
-
-  it("writes only the field the user changed", () => {
-    expect(selectionPatch(stored, { model: "gpt-5", targetLang: "zh-TW" })).toEqual({ model: "gpt-5" });
-    expect(selectionPatch(stored, { model: stored.model, targetLang: "ja" })).toEqual({ targetLang: "ja" });
   });
 });

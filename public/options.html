@@ -55,9 +55,6 @@
       :root:lang(en) { --ui-font: system-ui, -apple-system, sans-serif; }
       :root:lang(ja) { --ui-font: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", system-ui, sans-serif; }
       :root:lang(zh-CN) { --ui-font: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
-      html {
-        scroll-padding-bottom: 120px;
-      }
       body {
         /* Set on body: Chromium's default body font-family would otherwise win over :root's. */
         margin: 0;
@@ -242,18 +239,22 @@
         line-height: 1.6;
       }
       .actions {
-        position: sticky;
-        bottom: 12px;
-        z-index: 1;
         display: flex;
         flex-wrap: wrap;
         gap: 8px 12px;
         align-items: center;
-        padding: 10px 14px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--bg);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+      .save-note {
+        min-height: 0;
+        margin: 6px 0 0;
+        font-size: 12.5px;
+        line-height: 1.6;
+      }
+      .save-note:empty {
+        margin: 0;
       }
       .actions button {
         flex: none;
@@ -332,11 +333,15 @@
             <div>
               <select id="model"></select>
               <p class="hint" data-i18n="optionsModelHint">You only need the API key for the provider of the selected model.</p>
+              <p class="save-note" id="modelNote" role="status"></p>
             </div>
           </div>
           <div class="row">
             <label for="targetLang" data-i18n="optionsTargetLang">Target language</label>
-            <div><select id="targetLang"></select></div>
+            <div>
+              <select id="targetLang"></select>
+              <p class="save-note" id="targetLangNote" role="status"></p>
+            </div>
           </div>
         </section>
 
@@ -385,6 +390,11 @@
           <p class="callout" id="dataNotice" data-i18n="optionsDataNotice">
             When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else.
           </p>
+          <div class="actions">
+            <button type="submit" id="save" data-i18n="optionsSave">Save</button>
+            <button type="button" id="test" data-i18n="optionsTest">Test connection</button>
+            <span id="status" role="status"></span>
+          </div>
         </section>
 
         <section class="card">
@@ -401,11 +411,6 @@
           </p>
         </section>
 
-        <div class="actions">
-          <button type="submit" id="save" data-i18n="optionsSave">Save</button>
-          <button type="button" id="test" data-i18n="optionsTest">Test connection</button>
-          <span id="status" role="status"></span>
-        </div>
       </form>
 
       <footer>

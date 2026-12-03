@@ -69,7 +69,7 @@ try {
   eq("[zh-TW] first option says what Follow browser means", await opt.locator("#uiLanguage option").first().textContent(), ZH.autoOption);
   eq("[zh-TW] the other options are endonyms", (await opt.locator("#uiLanguage option").allTextContents()).slice(1).join(","), "English,日本語,简体中文,繁體中文");
 
-  // Typed-but-unsaved edits must survive the language change.
+  // A typed key and a model pick must survive the language change.
   await opt.locator("#openaiApiKey").fill("sk-typed-not-saved");
   await opt.locator("#model").selectOption("gpt-6-luna");
   await opt.locator("#uiLanguage").selectOption("ja");
@@ -82,16 +82,17 @@ try {
   eq("[ja] the select shows 日本語", await opt.locator("#uiLanguage").inputValue(), "ja");
   eq("[ja] Follow browser option is relabelled", await opt.locator("#uiLanguage option").first().textContent(), JA.autoOption);
   eq("[ja] typed API key survived", await opt.locator("#openaiApiKey").inputValue(), "sk-typed-not-saved");
-  eq("[ja] unsaved model pick survived", await opt.locator("#model").inputValue(), "gpt-6-luna");
+  eq("[ja] model pick survived", await opt.locator("#model").inputValue(), "gpt-6-luna");
   check("[ja] model labels were regenerated in Japanese", (await opt.locator("#model option").allTextContents()).includes(JA.modelOption));
   eq("[ja] model options were replaced, not appended", await opt.locator("#model option").count(), 9);
   check("[ja] the active-key marker follows the language", (await opt.evaluate(() => JSON.parse(getComputedStyle(document.querySelector("label.active"), "::after").content))) === "（使用中）");
   const saved = await run.storage();
   eq("[ja] uiLanguage saved at once", saved.uiLanguage, "ja");
   check("[ja] the typed key was not saved by the language change", !saved.openaiApiKey, saved);
-  eq("[ja] model not saved by the language change", saved.model, "claude-haiku-5-5");
+  eq("[ja] the model pick was saved by its own change", saved.model, "gpt-6-luna");
   await opt.locator("#model").selectOption("claude-haiku-5-5");
   await opt.locator("#openaiApiKey").fill("");
+  for (let i = 0; i < 30 && (await run.storage()).model !== "claude-haiku-5-5"; i++) await new Promise((r) => setTimeout(r, 100));
 
   // "Test connection" runs in the service worker (testConnection), which applies the setting itself.
   await opt.locator("#test").click();

@@ -204,6 +204,9 @@
     "message": "（目前使用）"
   },
   "optionsSaved": {
+    "message": "已儲存"
+  },
+  "optionsTargetLangSaved": {
     "message": "已儲存（已開啟的頁面需重新切換翻譯才會套用新語言）"
   },
   "optionsConfirmDeleteKey": {
@@ -227,6 +230,14 @@
   },
   "optionsTestOk": {
     "message": "成功：$sample$",
+    "placeholders": {
+      "sample": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTestOkUnsaved": {
+    "message": "成功：$sample$　這組 key 還沒儲存，請按「儲存」。",
     "placeholders": {
       "sample": {
         "content": "$1"
@@ -260,6 +271,14 @@
       }
     }
   },
+  "errKeyInvalidOptions": {
+    "message": "$provider$ API key 無效（401），請檢查上方的 key",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
   "errForbidden": {
     "message": "$provider$ API key 沒有此 model 的權限（403）：$detail$",
     "placeholders": {
@@ -273,6 +292,14 @@
   },
   "errModelNotFound": {
     "message": "$provider$ 找不到 model（404），請到設定頁確認 model",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "errModelNotFoundOptions": {
+    "message": "$provider$ 找不到 model（404），請檢查上方的 model",
     "placeholders": {
       "provider": {
         "content": "$1"
@@ -342,6 +369,9 @@
   },
   "errAnthropicModelNotFound": {
     "message": "找不到 model（404），請到設定頁確認 model"
+  },
+  "errAnthropicModelNotFoundOptions": {
+    "message": "找不到 model（404），請檢查上方的 model"
   },
   "errAnthropicRateLimit": {
     "message": "超過速率限制（429），稍後再試"

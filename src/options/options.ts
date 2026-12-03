@@ -21,7 +21,6 @@ import {
   providerLabel,
   providerOf,
   saveSettings,
-  selectionPatch,
   typedKeyPatch,
   type KeySetting,
   type Settings,
@@ -44,6 +43,8 @@ const model = $<HTMLSelectElement>("model");
 const targetLang = $<HTMLSelectElement>("targetLang");
 const uiLanguage = $<HTMLSelectElement>("uiLanguage");
 const status = $<HTMLSpanElement>("status");
+const modelNote = $<HTMLParagraphElement>("modelNote");
+const targetLangNote = $<HTMLParagraphElement>("targetLangNote");
 const testBtn = $<HTMLButtonElement>("test");
 /**
  * One write-only password field per provider, id = its settings key. A saved
@@ -138,20 +139,33 @@ function showStoredKeys(stored: Settings): void {
   showKeyWarning();
 }
 
+/** The key typed for the selected model's provider, trimmed; empty when the field is empty. */
+function typedKeyForModel(): string {
+  const active = providerOf(model.value);
+  return keyInputs.find((k) => k.provider.id === active.id)!.input.value.trim();
+}
+
+function showNote(note: HTMLElement, message: string): void {
+  targetLangNote.textContent = "";
+  modelNote.textContent = "";
+  note.textContent = message;
+  note.className = "save-note ok";
+}
+
 async function save(): Promise<void> {
   const typed = Object.fromEntries(keyInputs.map(({ provider, input }) => [provider.keySetting, input.value])) as Record<KeySetting, string>;
-  const selection = stored && selectionPatch(stored, { model: model.value, targetLang: targetLang.value });
-  await saveSettings({ ...selection, ...typedKeyPatch(typed) });
+  await saveSettings(typedKeyPatch(typed));
   for (const { input } of keyInputs) input.value = "";
   stored = await loadSettings();
   showStoredKeys(stored);
 }
 
-void loadSettings().then((s) => {
+/** Shows settings read from storage in the selects and the stored-key placeholders; typed key fields stay as typed. */
+function applyStored(s: Settings): void {
   stored = s;
-  uiLanguage.value = s.uiLanguage;
-  // The first paint used the browser's language; apply the user's choice (a no-op for "auto").
-  if (s.uiLanguage !== "auto") {
+  if (uiLanguage.value !== s.uiLanguage) {
+    uiLanguage.value = s.uiLanguage;
+    // The first paint used the browser's language; apply the user's choice (a no-op for "auto").
     setUiLanguage(s.uiLanguage);
     relocalize();
   }
@@ -159,10 +173,16 @@ void loadSettings().then((s) => {
   targetLang.value = s.targetLang;
   markActiveKey();
   showStoredKeys(s);
+}
+
+void loadSettings().then(applyStored);
+
+// A change made elsewhere (the toolbar menu, another options tab) shows up here without a reload.
+chrome.storage.onChanged.addListener((_changes, area) => {
+  if (area === "local") void loadSettings().then(applyStored);
 });
 
-// Applies and saves at once, like the toolbar menu's selects. Only this setting is written:
-// unsaved model, language and key edits stay as typed.
+// These selects apply and save at once, like the toolbar menu's. Only the changed setting is written.
 uiLanguage.addEventListener("change", () => {
   const value = parseUiLanguage(uiLanguage.value);
   setUiLanguage(value);
@@ -174,6 +194,11 @@ uiLanguage.addEventListener("change", () => {
 model.addEventListener("change", () => {
   markActiveKey();
   showKeyWarning();
+  void saveSettings({ model: model.value }).then(() => showNote(modelNote, t("optionsSaved")));
+});
+
+targetLang.addEventListener("change", () => {
+  void saveSettings({ targetLang: targetLang.value }).then(() => showNote(targetLangNote, t("optionsTargetLangSaved")));
 });
 
 for (const { input } of keyInputs) input.addEventListener("input", showKeyWarning);
@@ -210,9 +235,9 @@ testBtn.addEventListener("click", async () => {
   testBtn.disabled = true;
   show(t("optionsTesting"));
   try {
-    await save();
-    const res = (await chrome.runtime.sendMessage({ type: "llmt-test-connection" })) as TestConnectionResult;
-    if (res.ok) show(t("optionsTestOk", res.sample), "ok");
+    const key = typedKeyForModel();
+    const res = (await chrome.runtime.sendMessage({ type: "llmt-test-connection", ...(key && { key }) })) as TestConnectionResult;
+    if (res.ok) show(t(key ? "optionsTestOkUnsaved" : "optionsTestOk", res.sample), "ok");
     else show(t("optionsTestFail", res.message), "err");
   } catch (err) {
     show(t("optionsTestFail", err instanceof Error ? err.message : String(err)), "err");

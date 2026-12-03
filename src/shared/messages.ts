@@ -110,5 +110,7 @@ export interface OpenOptionsMessage {
 // any page -> background (chrome.runtime.sendMessage)
 export interface TestConnectionMessage {
   type: "llmt-test-connection";
+  /** A key typed on the options page and not saved; used instead of the stored key of the selected model's provider. */
+  key?: string;
 }
 export type TestConnectionResult = { ok: true; sample: string } | { ok: false; message: string };
