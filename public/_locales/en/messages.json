@@ -179,7 +179,7 @@
     "description": "Followed by links to the three providers' limit pages"
   },
   "optionsKeyStorageLead": {
-    "message": "Your API key stays in this browser. It is never sent to the developer.",
+    "message": "Your API key is stored only in this browser. It is never sent to the developer.",
     "description": "One-line reassurance under the title of the key storage note, visible while collapsed"
   },
   "optionsKeyFactProvider": {
@@ -443,7 +443,7 @@
     "message": "Model not found (404). Check the model on the settings page"
   },
   "errAnthropicModelNotFoundOptions": {
-    "message": "Model not found (404). Check the model above"
+    "message": "Model not found (404). Check the model above."
   },
   "errAnthropicRateLimit": {
     "message": "Rate limit exceeded (429). Try again later"

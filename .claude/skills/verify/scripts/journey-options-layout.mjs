@@ -180,6 +180,14 @@ try {
     hrefs,
   );
 
+  const limits = await opt.$$eval(".note-body a[href*='limits'], .note-body a[href*='/spend']", (as) => as.map((a) => a.href));
+  const wantLimits = [
+    "https://console.anthropic.com/settings/limits",
+    "https://platform.openai.com/settings/organization/limits",
+    "https://aistudio.google.com/spend",
+  ];
+  check("spending-limit links match docs/api-key-security.md", JSON.stringify(limits) === JSON.stringify(wantLimits), limits);
+
   const noWarn = await opt.isHidden("#openaiApiKeyWarn");
   check("no key warning while the selected model's provider has a key", noWarn, noWarn);
   const openaiModel = await opt.$eval("#model optgroup:nth-of-type(2) option", (o) => o.value);
