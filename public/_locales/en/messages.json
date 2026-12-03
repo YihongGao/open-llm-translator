@@ -189,6 +189,10 @@
     "message": ".",
     "description": "After the last provider link"
   },
+  "optionsDataLead": {
+    "message": "This extension has no server of its own. The developer never receives or collects any of your data.",
+    "description": "First, emphasized sentence in the Data security note: the developer receives no user data"
+  },
   "optionsDataNotice": {
     "message": "When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else."
   },

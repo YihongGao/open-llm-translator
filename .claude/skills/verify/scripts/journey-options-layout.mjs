@@ -16,6 +16,14 @@ const check = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : `: ${JSON.stringify(detail)}`}`);
 };
 
+const keysCardShot = async (page, file) => {
+  await page.evaluate(() => { document.querySelectorAll("details.note")[1].open = true; });
+  const clip = await page.evaluate(() => {
+    const r = document.querySelector("#anthropicApiKey").closest(".card").getBoundingClientRect();
+    return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height };
+  });
+  await run.screenshot(page, file, { fullPage: true, clip });
+};
 const fullShot = async (page, file) => {
   const { width } = page.viewportSize();
   await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
@@ -50,7 +58,8 @@ try {
   check("[zh-TW] both notes are closed by default with their titles", JSON.stringify(closed) === JSON.stringify([{ title: "API key 儲存方式", open: false }, { title: "資料安全", open: false }]), closed);
   check("[zh-TW] the data notice is hidden while closed", !(await opt.isVisible("#dataNotice")), "visible");
   await opt.click("details.note:nth-of-type(2) summary");
-  const dataOpen = await opt.evaluate(() => ({ text: document.querySelector("#dataNotice").textContent, visible: document.querySelector("#dataNotice").checkVisibility(), privacy: document.querySelector("#privacyNote").href }));
+  const dataOpen = await opt.evaluate(() => ({ lead: document.querySelector("#dataLead").textContent, leadVisible: document.querySelector("#dataLead").checkVisibility(), leadWeight: getComputedStyle(document.querySelector("#dataLead")).fontWeight, leadFirst: !!(document.querySelector("#dataLead").compareDocumentPosition(document.querySelector("#dataNotice")) & Node.DOCUMENT_POSITION_FOLLOWING), text: document.querySelector("#dataNotice").textContent, visible: document.querySelector("#dataNotice").checkVisibility(), privacy: document.querySelector("#privacyNote").href }));
+  check("[zh-TW] opening Data security opens with the developer-receives-no-data lead, before the notice", dataOpen.leadVisible && dataOpen.leadFirst && dataOpen.leadWeight === "600" && dataOpen.lead === "本擴充功能沒有自己的伺服器，開發者不會收到、也不會收集您的任何資料。", dataOpen);
   check("[zh-TW] opening Data security shows the notice and the privacy link", dataOpen.visible && dataOpen.text.includes("API key") && dataOpen.privacy.endsWith("/privacy/"), dataOpen);
   await opt.click("details.note:nth-of-type(1) summary");
   const learn = () => opt.$eval("#learnMore", (a) => ({ href: a.href, visible: a.checkVisibility(), text: a.textContent }));
@@ -107,11 +116,13 @@ try {
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 1280, height: 900 });
   await fullShot(opt, "options-r3-zh-TW-light.png");
+  await keysCardShot(opt, "options-r4-keys-zh-TW-light.png");
 
   await opt.emulateMedia({ colorScheme: "dark" });
   const bg = await opt.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check("dark mode body background is not white", bg !== "rgb(255, 255, 255)" && bg !== "rgba(0, 0, 0, 0)", bg);
   await fullShot(opt, "options-r3-zh-TW-dark.png");
+  await keysCardShot(opt, "options-r4-keys-zh-TW-dark.png");
 
   await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 480, height: 900 });

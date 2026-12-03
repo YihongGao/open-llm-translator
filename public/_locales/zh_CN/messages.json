@@ -170,6 +170,9 @@
   "optionsLimitsEnd": {
     "message": "。"
   },
+  "optionsDataLead": {
+    "message": "本扩展程序没有自己的服务器，开发者不会收到、也不会收集您的任何数据。"
+  },
   "optionsDataNotice": {
     "message": "翻译时，页面上要翻译的段落文字、页面标题和网址（只包含域名与路径，不含查询字符串）会使用您的 API 密钥发送给所选模型的服务商（Anthropic、OpenAI 或 Google），并按该服务商的 API 条款处理。译文会缓存在这台电脑上，不会发送到其他地方。"
   },

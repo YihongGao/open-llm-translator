@@ -294,6 +294,10 @@
       .note-body .hint {
         margin: 0 0 8px;
       }
+      .note-body .data-lead {
+        color: var(--fg);
+        font-weight: 600;
+      }
       .note-body .hint:last-child {
         margin-bottom: 0;
       }
@@ -500,6 +504,7 @@
             <details class="note">
               <summary><svg class="note-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4Z"/></svg><span data-i18n="optionsDataTitle">Data security</span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7.4 9 4.6 4.6L16.6 9 18 10.4l-6 6-6-6Z"/></svg></summary>
               <div class="note-body">
+                <p class="hint data-lead" id="dataLead" data-i18n="optionsDataLead">This extension has no server of its own. The developer never receives or collects any of your data.</p>
                 <p class="hint" id="dataNotice" data-i18n="optionsDataNotice">When translating, the text of the segments to translate, the page title and the URL (domain and path only, no query string) are sent with your API key to the provider of the selected model (Anthropic, OpenAI or Google) and handled under that provider's API terms. Translations are cached on this computer and are not sent anywhere else.</p>
                 <p class="hint"><a id="privacyNote" target="_blank" rel="noopener noreferrer" data-i18n="linkPrivacy">Privacy policy</a></p>
               </div>
