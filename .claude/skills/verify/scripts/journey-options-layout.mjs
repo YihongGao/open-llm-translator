@@ -3,6 +3,7 @@
 // button, a missing-key warning, a get-key link per provider. Model and target language save on change
 // with an inline note, Test connection never writes storage and uses a typed unsaved key, and a change
 // made elsewhere shows up in the open page. Writes screenshots to the run's artifact directory.
+// Each API key label carries its provider icon in the label colour.
 // Usage: node .claude/skills/verify/scripts/journey-options-layout.mjs   (after npm run build:e2e)
 // Exit 0 = every check passed. The mock API answers; no real API is called.
 import { launch } from "./harness.mjs";
@@ -48,6 +49,25 @@ try {
   });
   check("Save and Test sit in the API keys card in normal flow", actions.position === "static" && actions.inKeysCard === "API key" && actions.scrollPadding === "auto", actions);
 
+  await opt.setViewportSize({ width: 1280, height: 900 });
+  const iconInfo = () => opt.$$eval(".key-field", (fields) => fields.map((f) => {
+    const label = f.closest(".row").querySelector("label");
+    const svg = label.querySelector("svg");
+    const box = svg.getBoundingClientRect();
+    const labelBox = label.getBoundingClientRect();
+    return { text: label.textContent, w: box.width, h: box.height, aria: svg.getAttribute("aria-hidden"), fill: getComputedStyle(svg).fill, color: getComputedStyle(label).color, inside: box.top >= labelBox.top && box.bottom <= labelBox.bottom };
+  }));
+  const icons = await iconInfo();
+  check(
+    "each key label has a visible aria-hidden provider icon and its text is just the provider name",
+    JSON.stringify(icons.map((i) => i.text)) === JSON.stringify(["Anthropic API key", "OpenAI API key", "Gemini API key"]) &&
+      icons.every((i) => i.w > 0 && i.h > 0 && i.aria === "true" && i.inside),
+    icons,
+  );
+  await opt.emulateMedia({ colorScheme: "dark" });
+  const darkIcons = await iconInfo();
+  check("dark mode: each icon is filled with its label's colour", darkIcons.every((i) => i.fill === i.color && i.color !== icons[0].color), darkIcons);
+  await opt.emulateMedia({ colorScheme: "light" });
   await opt.setViewportSize({ width: 1280, height: 900 });
   await fullShot(opt, "options-r2-zh-TW-light.png");
 
