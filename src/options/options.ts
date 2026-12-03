@@ -21,6 +21,7 @@ import {
   providerLabel,
   providerOf,
   saveSettings,
+  selectionPatch,
   typedKeyPatch,
   type KeySetting,
   type Settings,
@@ -53,7 +54,9 @@ const keyInputs = PROVIDERS.map((p) => {
   const input = $<HTMLInputElement>(p.keySetting);
   const label = document.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`)!;
   const clearBtn = document.querySelector<HTMLButtonElement>(`.clear-key[data-for="${p.keySetting}"]`)!;
-  return { provider: p, input, label, example: input.placeholder, clearBtn };
+  const warning = $<HTMLParagraphElement>(`${p.keySetting}Warn`);
+  const getKey = document.querySelector<HTMLAnchorElement>(`.get-key[data-for="${p.keySetting}"]`)!;
+  return { provider: p, input, label, example: input.placeholder, clearBtn, warning, getKey };
 });
 
 for (const l of TARGET_LANGUAGES) targetLang.add(new Option(l.label, l.tag));
@@ -72,12 +75,14 @@ function fillGeneratedText(): void {
     ...UI_LOCALES.map((l) => new Option(UI_LOCALE_LABELS[l], l)),
   );
   uiLanguage.value = chosen;
-  for (const { label, clearBtn } of keyInputs) {
+  for (const { label, clearBtn, getKey } of keyInputs) {
     // The label reads "Anthropic API key", the same in every UI language.
     clearBtn.setAttribute("aria-label", t("optionsClearAria", label.textContent ?? ""));
+    getKey.setAttribute("aria-label", `${t("optionsGetKey")} (${label.textContent ?? ""})`);
     label.dataset.activeLabel = t("optionsActiveKeyLabel");
   }
   if (stored) showStoredKeys(stored);
+  showKeyWarning();
 }
 
 /** Re-renders the page in the current UI language, in place: typed key fields and selections are untouched. */
@@ -88,7 +93,7 @@ function relocalize(): void {
 
 fillGeneratedText();
 
-function show(message: string, kind: "ok" | "err" | "" = ""): void {
+function show(message: string, kind: "ok" | "err" | "warn" | "" = ""): void {
   status.textContent = message;
   status.className = kind;
 }
@@ -100,17 +105,43 @@ function markActiveKey(): void {
     document.querySelector(`label[for="${input.id}"]`)?.classList.toggle("active", provider.id === active);
 }
 
+/** The provider of the selected model when no key is stored for it and none is typed. */
+function missingKeyProvider() {
+  const active = providerOf(model.value);
+  const entry = keyInputs.find((k) => k.provider.id === active.id)!;
+  return stored && !stored[active.keySetting] && !entry.input.value.trim() ? active : undefined;
+}
+
+/** Warns under the key row of the selected model's provider while that provider has no key. */
+function showKeyWarning(): void {
+  const missing = missingKeyProvider();
+  for (const { provider, input, warning } of keyInputs) {
+    const on = provider.id === missing?.id;
+    warning.hidden = !on;
+    warning.textContent = on ? t("popupWarnNoKeyFor", providerLabel(provider)) : "";
+    if (on) {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", warning.id);
+    } else {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+  }
+}
+
 /** Placeholders and clear buttons mirror what is stored, not what is typed. */
 function showStoredKeys(stored: Settings): void {
   for (const { provider, input, example, clearBtn } of keyInputs) {
     input.placeholder = keyFieldHint(stored[provider.keySetting], example);
     clearBtn.disabled = !stored[provider.keySetting];
   }
+  showKeyWarning();
 }
 
 async function save(): Promise<void> {
   const typed = Object.fromEntries(keyInputs.map(({ provider, input }) => [provider.keySetting, input.value])) as Record<KeySetting, string>;
-  await saveSettings({ model: model.value, targetLang: targetLang.value, ...typedKeyPatch(typed) });
+  const selection = stored && selectionPatch(stored, { model: model.value, targetLang: targetLang.value });
+  await saveSettings({ ...selection, ...typedKeyPatch(typed) });
   for (const { input } of keyInputs) input.value = "";
   stored = await loadSettings();
   showStoredKeys(stored);
@@ -140,11 +171,25 @@ uiLanguage.addEventListener("change", () => {
   void saveSettings({ uiLanguage: value });
 });
 
-model.addEventListener("change", markActiveKey);
+model.addEventListener("change", () => {
+  markActiveKey();
+  showKeyWarning();
+});
+
+for (const { input } of keyInputs) input.addEventListener("input", showKeyWarning);
+
+for (const type of ["input", "change"])
+  form.addEventListener(type, (e) => {
+    if (e.target !== uiLanguage) show("");
+  });
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  void save().then(() => show(t("optionsSaved"), "ok"));
+  void save().then(() => {
+    const missing = missingKeyProvider();
+    if (missing) show(t("popupWarnNoKeyFor", providerLabel(missing)), "warn");
+    else show(t("optionsSaved"), "ok");
+  });
 });
 
 for (const { provider, input, example, clearBtn } of keyInputs) {
@@ -155,6 +200,7 @@ for (const { provider, input, example, clearBtn } of keyInputs) {
       input.value = "";
       input.placeholder = example;
       clearBtn.disabled = true;
+      showKeyWarning();
       show(t("optionsKeyDeleted", providerLabel(provider)), "ok");
     });
   });

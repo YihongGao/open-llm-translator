@@ -161,6 +161,10 @@
   "optionsClear": {
     "message": "Clear"
   },
+  "optionsGetKey": {
+    "message": "Get a key",
+    "description": "Link next to a key field that opens the provider's page for creating an API key"
+  },
   "optionsClearAria": {
     "message": "Clear $key$",
     "description": "Accessible name of a clear button; key is e.g. \"Anthropic API key\"",

@@ -147,6 +147,9 @@
   "optionsClear": {
     "message": "清除"
   },
+  "optionsGetKey": {
+    "message": "获取 key"
+  },
   "optionsClearAria": {
     "message": "清除 $key$",
     "placeholders": {

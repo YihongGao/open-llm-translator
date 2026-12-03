@@ -147,6 +147,9 @@
   "optionsClear": {
     "message": "削除"
   },
+  "optionsGetKey": {
+    "message": "キーを取得"
+  },
   "optionsClearAria": {
     "message": "$key$ を削除",
     "placeholders": {

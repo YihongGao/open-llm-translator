@@ -145,6 +145,7 @@ async function drive({ locale, expect: x, target }) {
     );
     check(tag("options model option"), (await opt.locator("#model option").allTextContents()).includes(x.modelOption));
     // Save shows the localized status, in the page's own language.
+    await opt.fill("#anthropicApiKey", "sk-ant-verify-typed");
     await opt.locator('button[type="submit"]').click();
     await opt.waitForFunction(() => document.querySelector("#status").textContent !== "");
     eq(tag("options saved status"), await opt.locator("#status").textContent(), x.statusSaved);
