@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
+import { Window } from "happy-dom";
 import { beforeAll, describe, expect, it } from "vitest";
 import { pickSiteLang } from "../site/lang.js";
 
@@ -161,7 +162,9 @@ describe("landing page build", () => {
     const toast = (text: string) => msg("toastTranslationFailed", text);
     const options = (text: string) => msg("optionsTestFail", text);
     const gemini = msg("providerLabel", "Google", "Gemini");
-    const text = read(GUIDE_PAGES[lang]).replace(/<[^>]*>/g, "");
+    const doc = new Window().document;
+    doc.write(read(GUIDE_PAGES[lang]));
+    const text = doc.body.textContent;
     for (const quoted of [
       toast(msg("errRateLimit", "Gemini")),
       options(msg("errRateLimit", "Gemini")),
