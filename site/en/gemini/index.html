@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head translate="no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start using Open LLM Translator free with Gemini</title>
+<meta name="description" content="Step by step: get a free Google Gemini API key, install Open LLM Translator and translate your first page. Also covers the free tier's rate limits and data terms.">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://yihonggao.github.io/open-llm-translator/zh-tw/gemini/">
+<link rel="alternate" hreflang="en" href="https://yihonggao.github.io/open-llm-translator/en/gemini/">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><symbol id="chrome-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#fff"/><path fill="#EA4335" d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0z"/><path fill="#34A853" d="M1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29z"/><path fill="#FBBC04" d="M15.273 7.636a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364z"/><circle cx="12" cy="12" r="4.364" fill="#1A73E8"/></symbol><symbol id="gh-mark" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol></svg>
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="../"><img src="../../icons/icon-32.png" alt="" width="24" height="24"><span>Open LLM Translator</span></a>
+    <nav aria-label="Page sections">
+      <a href="#before">Before you start</a>
+      <a href="#key">Get a key</a>
+      <a href="#setup">Set up</a>
+      <a href="#trouble">Troubleshooting</a>
+    </nav>
+    <a class="lang-switch" translate="no" href="../../zh-tw/gemini/" hreflang="zh-Hant-TW" lang="zh-Hant-TW" data-site-lang="zh-tw">繁體中文</a>
+    <a class="gh" href="https://github.com/YihongGao/open-llm-translator"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg><span class="gh-text">GitHub</span></a>
+  </div>
+</header>
+
+<main id="main" class="wrap guide">
+  <div class="guide-head">
+    <p class="eyebrow">Tutorial · Free Gemini API key</p>
+    <h1>Start using <span class="nw">Open LLM Translator</span> <span class="nw">free with Gemini</span></h1>
+    <p class="lede">In this tutorial you get a free Google Gemini API key, install the extension and translate your first page.</p>
+  </div>
+
+  <section class="guide-sec" id="before" aria-labelledby="before-h">
+    <p class="step-label">Before you start</p>
+    <h2 id="before-h">What to know before you start</h2>
+    <h3>What you need</h3>
+    <ul>
+      <li>A Google account.</li>
+      <li>To be in a region where the Gemini API is available. Check <a href="https://aistudio.google.com/docs/available-regions">Google's list of available regions</a> first.</li>
+      <li>Chrome on a computer.</li>
+    </ul>
+    <h3>Which models are free</h3>
+    <p>The extension offers three Gemini models. Two of them work on the free tier.</p>
+    <dl class="models">
+      <div><dt>Gemini 3.5 Flash-Lite</dt><dd>Free. Start with this one.</dd></div>
+      <div><dt>Gemini 4 Hydrogen</dt><dd>Free, with better translation quality.</dd></div>
+      <div><dt>Gemini 4 Carbon</dt><dd>Not on the free tier. It needs billing turned on.</dd></div>
+    </dl>
+    <p>The free tier has rate limits, counted per project in requests per minute and per day. See your limits on <a href="https://aistudio.google.com/rate-limit">the rate limit page in AI Studio</a>.</p>
+
+    <div class="callout">
+      <h3>On the free tier, Google can use what you send to improve its products</h3>
+      <p>On the free tier, Google uses the content you send and the responses you get to improve Google's products and machine learning. Human reviewers may read these inputs and outputs, after Google disconnects them from your account. Google advises against sending sensitive or personal information.</p>
+      <p>When the extension translates, it sends the paragraphs to translate, the page title and the URL to Google. So with a free key, don't translate pages with sensitive information, such as online banking, medical records or internal company documents.</p>
+      <ul>
+        <li>These are terms between you and Google. The extension's developer never receives this data.</li>
+        <li>For more privacy, turn on billing for the project and move to the paid tier. On the paid tier, Google does not use what you send to improve its products. See <a href="#more">When the free tier is not enough</a>.</li>
+        <li>If you are in the European Economic Area (EEA), Switzerland or the UK, the paid-service data terms apply even on the free tier.</li>
+      </ul>
+      <p class="tip">Read the full terms in the <a href="https://aistudio.google.com/docs/terms">Gemini API Terms of Service</a>.</p>
+    </div>
+  </section>
+
+  <section class="guide-sec" id="key" aria-labelledby="key-h">
+    <p class="step-label">Step 1</p>
+    <h2 id="key-h">Get a free API key from Google AI Studio</h2>
+    <ol>
+      <li>Open <a href="https://aistudio.google.com/apikey">the API key page in Google AI Studio</a> and sign in with your Google account.</li>
+      <li>The first time, you see <b>Welcome to Google AI Studio</b>. Tick the first checkbox, which confirms that you are at least 18 and a developer using the service for professional or business purposes. The second one signs you up for emails, and you can leave it unticked. Clicking <b>Continue</b> means you agree to the terms listed on the screen.
+        <figure class="shot"><img src="../../img/gemini/aistudio-welcome.png" alt="The Welcome to Google AI Studio screen. The first checkbox, confirming you are at least 18, is ticked and outlined, and so is the Continue button below." width="1119" height="913" loading="lazy"></figure>
+      </li>
+      <li>AI Studio then asks <b>What brings you to Google AI Studio?</b> Click <b>Skip</b>.
+        <figure class="shot narrow"><img src="../../img/gemini/aistudio-skip.png" alt="The What brings you to Google AI Studio? screen, with the Skip button at the bottom left outlined." width="1296" height="1101" loading="lazy"></figure>
+      </li>
+      <li>You land on the <b>API Keys</b> page. The list starts empty. Click <b>Create API key</b> at the top right.
+        <figure class="shot"><img src="../../img/gemini/aistudio-keys.png" alt="The API Keys page with an empty list, and the Create API key button at the top right outlined." width="1296" height="341" loading="lazy"></figure>
+      </li>
+      <li>In the <b>Create a new key</b> window, keep the default name and project, Gemini API Key and Default Gemini Project, and click <b>Create key</b>.
+        <figure class="shot"><img src="../../img/gemini/aistudio-create.png" alt="The Create a new key window. The name is Gemini API Key, the project is Default Gemini Project, and the Create key button is outlined." width="1080" height="640" loading="lazy"></figure>
+      </li>
+      <li>In the <b>API key details</b> window, click <b>Copy key</b>. You paste the key into the extension in step 3.
+        <figure class="shot"><img src="../../img/gemini/aistudio-copy.png" alt="The API key details window with the key and project number hidden, and the Copy key button at the bottom right outlined." width="1125" height="1105" loading="lazy"><figcaption>New keys start with AQ. The example in the extension's key field, AIza..., is the older format. Both work. The key in the picture is hidden.</figcaption></figure>
+      </li>
+    </ol>
+    <p>You don't need to set up billing, and you aren't asked for a credit card. As long as billing is off for the project, you only use the free tier.</p>
+    <p class="tip">Treat the key like a password. Don't share it, and don't paste it into other websites or chat messages.</p>
+  </section>
+
+  <section class="guide-sec" id="install" aria-labelledby="install-h">
+    <p class="step-label">Step 2</p>
+    <h2 id="install-h">Install the extension</h2>
+    <ol>
+      <li>Install Open LLM Translator from the Chrome Web Store.</li>
+      <li>Pin it to the toolbar so it is easy to find. Click the puzzle-piece icon to the right of the address bar, then click the pin next to Open LLM Translator.</li>
+    </ol>
+    <p class="step-cta"><a class="btn primary" href="https://chromewebstore.google.com/detail/open-llm-translator/kfpgaeciomngjohpbdpenmnknimkccgp"><svg class="gh-mark" aria-hidden="true"><use href="#chrome-mark"/></svg>Add to Chrome</a></p>
+  </section>
+
+  <section class="guide-sec" id="setup" aria-labelledby="setup-h">
+    <p class="step-label">Step 3</p>
+    <h2 id="setup-h">Paste the key into the extension</h2>
+    <ol>
+      <li>Click the Open LLM Translator icon in the toolbar, then click <b>⚙ Settings</b>. You can also right-click the icon and choose <b>Options</b>.</li>
+      <li>In the <b>Translation</b> section, open the <b>Model</b> menu and choose <b>Gemini 3.5 Flash-Lite (cheap and fast)</b>. The choice is saved right away.
+        <figure class="shot"><img src="options-model.png" alt="The Translation section of the options page. The Model menu shows Gemini 3.5 Flash-Lite (cheap and fast), with Saved. below it." width="972" height="368" loading="lazy"></figure>
+      </li>
+      <li>In the <b>API keys</b> section, paste the key into the <b>Gemini API key</b> field.</li>
+      <li>Click <b>Test connection</b>. If "Success:" and a translated sentence appear next to the button, the key works.</li>
+      <li>Click <b>Save</b>. Test connection does not save the key, so don't skip this step.
+        <figure class="shot"><img src="options-key.png" alt="The API keys section of the options page. The Gemini API key field holds a key, hidden as dots. After Test connection, the status reads: Success: Kubernetes is an open source container orchestration engine. The key is not saved yet: press Save." width="972" height="849" loading="lazy"><figcaption>After a successful test, you still need to click Save. The key in the picture is fake.</figcaption></figure>
+      </li>
+    </ol>
+  </section>
+
+  <section class="guide-sec" id="translate" aria-labelledby="translate-h">
+    <p class="step-label">Step 4</p>
+    <h2 id="translate-h">Translate your first page</h2>
+    <ol>
+      <li>Open a page in another language.</li>
+      <li>Click the extension icon and click <b>Translate this page</b>. You can also press <kbd><span data-alt>Alt</span>+A</kbd>.</li>
+      <li>A translation appears under each paragraph. Press <kbd><span data-alt>Alt</span>+A</kbd> again to show only the original.</li>
+    </ol>
+    <figure class="shot wide"><img src="../../img/gemini/translated.png" alt="The LLM Wiki page after translation. Each English paragraph has its Traditional Chinese translation underneath, and the heading The core idea is followed by its translation." width="1296" height="803" loading="lazy"><figcaption><a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Andrej Karpathy's LLM Wiki</a>, translated into Traditional Chinese.</figcaption></figure>
+    <p>Translations are in your browser's language by default. To change the language, click the extension icon and choose another one under <b>Translate to</b>.</p>
+    <h3>YouTube bilingual subtitles</h3>
+    <p>On a YouTube video page, click the extension icon and click <b>Turn on bilingual subtitles</b>, or press <kbd><span data-alt>Alt</span>+S</kbd>. The video needs captions of its own.</p>
+  </section>
+
+  <section class="guide-sec" id="trouble" aria-labelledby="trouble-h">
+    <p class="step-label">Troubleshooting</p>
+    <h2 id="trouble-h">If something goes wrong</h2>
+    <p>When page translation fails, a notice appears in the top-right corner of the page. When Test connection fails on the options page, the error appears next to the button. The headings below are the notice texts.</p>
+    <p>After you fix the problem, turn translation off and on again to retry the failed paragraphs.</p>
+
+    <div class="fix">
+      <h3>Translation failed: Gemini rate limit or quota exceeded (429). Try again later</h3>
+      <p class="tip">On the options page: Failed: Gemini rate limit or quota exceeded (429). Try again later</p>
+      <p>You reached the free tier's limit per minute or per day. A long page goes out as several requests, so it reaches the per-minute limit sooner.</p>
+      <ul>
+        <li>Wait a minute and try again.</li>
+        <li>Check your limits and usage on <a href="https://aistudio.google.com/rate-limit">the rate limit page in AI Studio</a>.</li>
+        <li>If you used up the daily quota, wait for it to reset the next day.</li>
+      </ul>
+    </div>
+
+    <div class="fix">
+      <h3>Translation failed: Gemini API key is invalid (401). Check it on the settings page</h3>
+      <p class="tip">On the options page: Failed: Gemini API key is invalid (401). Check the key above.</p>
+      <p>Google did not accept the key. Go back to <a href="https://aistudio.google.com/apikey">the API key page in AI Studio</a>, copy the whole key again and paste it into the <b>Gemini API key</b> field. Click Test connection, then click Save when it succeeds.</p>
+      <p>If the message is "Gemini rejected the request (400)" and Google's explanation after it mentions the API key, do the same.</p>
+    </div>
+
+    <div class="fix">
+      <h3>Translation failed: Gemini can't find the model (404). Check the model on the settings page</h3>
+      <p class="tip">On the options page: Failed: Gemini can't find the model (404). Check the model above.</p>
+      <p>On the options page, choose Gemini 3.5 Flash-Lite in the <b>Model</b> menu and try again.</p>
+    </div>
+
+    <div class="fix">
+      <h3>Translation failed: No API key set for Google (Gemini)</h3>
+      <p class="tip">In the toolbar menu: No API key set for Google (Gemini).</p>
+      <p>The extension has no saved key. Paste the key on the options page and click Save. Test connection alone does not save it.</p>
+      <p>If the menu says "No API key set for Anthropic (Claude).", the model is still the default Claude model. On the options page, change Model to Gemini 3.5 Flash-Lite.</p>
+    </div>
+
+    <div class="fix">
+      <h3>Errors after choosing Gemini 4 Carbon</h3>
+      <p>Gemini 4 Carbon is not on the free tier. While billing is off for the project, choose Gemini 3.5 Flash-Lite or Gemini 4 Hydrogen instead.</p>
+    </div>
+
+    <div class="fix">
+      <h3>The Gemini API is not available in your region</h3>
+      <p>The Gemini API is available only in <a href="https://aistudio.google.com/docs/available-regions">Google's supported regions</a>. If Google's explanation in the error message mentions your location, check that list. Outside those regions, you can use an Anthropic or OpenAI API key instead. Both are paid.</p>
+    </div>
+
+    <p>For any other error, <a href="https://github.com/YihongGao/open-llm-translator/issues/new/choose">report an issue on GitHub</a>.</p>
+  </section>
+
+  <section class="guide-sec" id="more" aria-labelledby="more-h">
+    <p class="step-label">Want more?</p>
+    <h2 id="more-h">When the free tier is not enough</h2>
+    <p>After you turn on billing for the project in Google Cloud, the project's usage is charged at paid prices. Your data also falls under the paid-service terms, so Google does not use it to improve its products.</p>
+    <p>On the paid tier, Gemini 3.5 Flash-Lite costs US$0.30 per million input tokens and US$2.50 per million output tokens (November 2026). Translating a full technical documentation page (about 75 paragraphs) costs about US$0.005. For other models and providers, see <a href="../#cost">the cost section on the home page</a> and <a href="https://aistudio.google.com/docs/pricing">Gemini API pricing</a>.</p>
+    <p>After you turn on billing, set a <a href="https://aistudio.google.com/spend">spending limit in AI Studio</a>.</p>
+  </section>
+
+  <section class="guide-sec" id="faq" aria-labelledby="faq-h">
+    <p class="step-label">FAQ</p>
+    <h2 id="faq-h">Frequently asked questions</h2>
+    <h3>Is it really free?</h3>
+    <p>The extension is free, with no subscription. As long as billing is off for your project, the Gemini API uses only the free tier. The trade-offs are the rate limits and the data terms described in <a href="#before">Before you start</a>.</p>
+    <h3>Can the developer see my key or the pages I translate?</h3>
+    <p>No. The extension has no server of its own. Your key is stored only in this browser, and translations go straight from your computer to Google.</p>
+    <p><a href="../../privacy/">Privacy policy</a> · <a href="https://github.com/YihongGao/open-llm-translator/blob/main/docs/api-key-security.md">How your API key is protected</a></p>
+    <h3>What does Google receive?</h3>
+    <p>Only tabs where you start a translation send anything. They send the paragraphs to translate, the page title and the URL (domain and path only). With YouTube bilingual subtitles on, they send the caption text.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="foot-name"><img src="../../icons/icon-32.png" alt="" width="20" height="20">Open LLM Translator · Apache-2.0</p>
+    <nav aria-label="Footer links">
+      <a href="https://github.com/YihongGao/open-llm-translator"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg>GitHub</a>
+      <a href="../../privacy/">Privacy policy</a>
+      <a href="https://github.com/YihongGao/open-llm-translator/issues/new/choose"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg>Report an issue</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../../demo.js"></script>
+</body>
+</html>
