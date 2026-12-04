@@ -325,6 +325,8 @@ html.llmt-yt-on .yt .state { color: var(--accent); border: 1px solid var(--accen
 
 .shot { margin: 14px 0 18px; max-width: 648px; }
 .shot img { display: block; width: 100%; height: auto; border: 1px solid #c6ccc6; border-radius: 8px; background: #fff; }
+.shot.narrow { max-width: 480px; }
+.shot.wide { max-width: none; }
 .shot figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
 
 .fix { padding: 4px 0 8px; border-bottom: 1px solid var(--line); }

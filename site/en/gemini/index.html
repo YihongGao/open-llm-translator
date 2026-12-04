@@ -74,11 +74,23 @@
     <h2 id="key-h">Get a free API key from Google AI Studio</h2>
     <ol>
       <li>Open <a href="https://aistudio.google.com/apikey">the API key page in Google AI Studio</a> and sign in with your Google account.</li>
-      <li>The first time, AI Studio asks you to accept its Terms of Service. Read them and accept.</li>
-      <li>AI Studio then creates a default project and an API key for you. If the page shows no key, use the button for creating an API key to add one.</li>
-      <li>Copy the key. You paste it into the extension in step 3.</li>
+      <li>The first time, you see <b>Welcome to Google AI Studio</b>. Tick the first checkbox, which confirms that you are at least 18 and a developer using the service for professional or business purposes. The second one signs you up for emails, and you can leave it unticked. Clicking <b>Continue</b> means you agree to the terms listed on the screen.
+        <figure class="shot"><img src="../../img/gemini/aistudio-welcome.png" alt="The Welcome to Google AI Studio screen. The first checkbox, confirming you are at least 18, is ticked and outlined, and so is the Continue button below." width="1119" height="913" loading="lazy"></figure>
+      </li>
+      <li>AI Studio then asks <b>What brings you to Google AI Studio?</b> Click <b>Skip</b>.
+        <figure class="shot narrow"><img src="../../img/gemini/aistudio-skip.png" alt="The What brings you to Google AI Studio? screen, with the Skip button at the bottom left outlined." width="1296" height="1101" loading="lazy"></figure>
+      </li>
+      <li>You land on the <b>API Keys</b> page. The list starts empty. Click <b>Create API key</b> at the top right.
+        <figure class="shot"><img src="../../img/gemini/aistudio-keys.png" alt="The API Keys page with an empty list, and the Create API key button at the top right outlined." width="1296" height="341" loading="lazy"></figure>
+      </li>
+      <li>In the <b>Create a new key</b> window, keep the default name and project, Gemini API Key and Default Gemini Project, and click <b>Create key</b>.
+        <figure class="shot"><img src="../../img/gemini/aistudio-create.png" alt="The Create a new key window. The name is Gemini API Key, the project is Default Gemini Project, and the Create key button is outlined." width="1080" height="640" loading="lazy"></figure>
+      </li>
+      <li>In the <b>API key details</b> window, click <b>Copy key</b>. You paste the key into the extension in step 3.
+        <figure class="shot"><img src="../../img/gemini/aistudio-copy.png" alt="The API key details window with the key and project number hidden, and the Copy key button at the bottom right outlined." width="1125" height="1105" loading="lazy"><figcaption>New keys start with AQ. The example in the extension's key field, AIza..., is the older format. Both work. The key in the picture is hidden.</figcaption></figure>
+      </li>
     </ol>
-    <p>You don't need to set up billing. As long as billing is off for the project, you only use the free tier.</p>
+    <p>You don't need to set up billing, and you aren't asked for a credit card. As long as billing is off for the project, you only use the free tier.</p>
     <p class="tip">Treat the key like a password. Don't share it, and don't paste it into other websites or chat messages.</p>
   </section>
 
@@ -116,6 +128,7 @@
       <li>Click the extension icon and click <b>Translate this page</b>. You can also press <kbd><span data-alt>Alt</span>+A</kbd>.</li>
       <li>A translation appears under each paragraph. Press <kbd><span data-alt>Alt</span>+A</kbd> again to show only the original.</li>
     </ol>
+    <figure class="shot wide"><img src="../../img/gemini/translated.png" alt="The LLM Wiki page after translation. Each English paragraph has its Traditional Chinese translation underneath, and the heading The core idea is followed by its translation." width="1296" height="803" loading="lazy"><figcaption><a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Andrej Karpathy's LLM Wiki</a>, translated into Traditional Chinese.</figcaption></figure>
     <p>Translations are in your browser's language by default. To change the language, click the extension icon and choose another one under <b>Translate to</b>.</p>
     <h3>YouTube bilingual subtitles</h3>
     <p>On a YouTube video page, click the extension icon and click <b>Turn on bilingual subtitles</b>, or press <kbd><span data-alt>Alt</span>+S</kbd>. The video needs captions of its own.</p>
