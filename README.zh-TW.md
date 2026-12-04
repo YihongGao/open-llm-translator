@@ -49,6 +49,8 @@ gh attestation verify open-llm-translator-<version>.zip --repo YihongGao/open-ll
    - OpenAI：[platform.openai.com](https://platform.openai.com/api-keys)
    - Google Gemini：[aistudio.google.com](https://aistudio.google.com/apikey)
 
+   還沒有 key？[用 Gemini 免費開始](https://yihonggao.github.io/open-llm-translator/zh-tw/gemini/)一步一步教您申請免費的 Gemini API key，並設定好擴充功能。
+
    擔心 key 被竊取嗎？網頁、其他擴充功能和開發者都讀不到它，它也只會從您的電腦送到服務商，不會送到其他地方。能防範什麼、不能防範什麼，見 [API key 如何受到保護](docs/api-key-security.zh-TW.md)。若想多一層保障，建議為這個擴充功能另建專用的 key，並在服務商那邊設定費用上限（[Anthropic](https://console.anthropic.com/settings/limits)、[OpenAI](https://platform.openai.com/settings/organization/limits)、[Google](https://aistudio.google.com/spend)），萬一 key 外洩，損失也有限。
 2. 在擴充功能圖示上按右鍵，選「選項」。選擇 model，填入該家的 API key，按「測試連線」確認可用後，再按「儲存」。
 3. 在任何網頁點擴充功能圖示，按「翻譯此頁」，或按快捷鍵 `Alt+A`（macOS 為 `Option+A`）。再按一次就只顯示原文。
@@ -69,6 +71,8 @@ gh attestation verify open-llm-translator-<version>.zip --repo YihongGao/open-ll
 | 旗艦 | `claude-opus-5-5` $4 / $20 | `gpt-6.2-astra` $8 / $40 | `gemini-4-carbon` $4 / $20（2026-12-01 起；之前 $2 / $10） |
 
 實際例子：翻譯一整頁技術文件（約 75 段），Claude Haiku 約 $0.0013、GPT-6 Luna 約 $0.0015、Gemini Flash-Lite 約 $0.005；較大的 model 同一頁約 $0.03 到 $0.05。
+
+Google 另外為 `gemini-3.5-flash-lite` 和 `gemini-4-hydrogen` 提供免費額度（`gemini-4-carbon` 沒有），Google Cloud 專案沒有連結帳單帳戶時使用。免費額度有按專案計算的用量上限，Google 也可能用免費額度送出的內容改進產品。見[用 Gemini 免費開始](https://yihonggao.github.io/open-llm-translator/zh-tw/gemini/)，以及 Google 的[價格](https://aistudio.google.com/docs/pricing)和[條款](https://aistudio.google.com/docs/terms)。
 
 reasoning（thinking）都設在各 model 允許的最低檔，因為這些 token 以 output 計價。
 

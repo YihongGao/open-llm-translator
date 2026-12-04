@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head translate="no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 Gemini 免費開始使用 Open LLM Translator</title>
+<meta name="description" content="一步一步申請免費的 Google Gemini API key，裝好 Open LLM Translator，翻譯第一個網頁。也說明免費額度的使用上限和資料條款。">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://yihonggao.github.io/open-llm-translator/zh-tw/gemini/">
+<link rel="alternate" hreflang="en" href="https://yihonggao.github.io/open-llm-translator/en/gemini/">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><symbol id="chrome-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#fff"/><path fill="#EA4335" d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0z"/><path fill="#34A853" d="M1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29z"/><path fill="#FBBC04" d="M15.273 7.636a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364z"/><circle cx="12" cy="12" r="4.364" fill="#1A73E8"/></symbol><symbol id="gh-mark" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol></svg>
+<a class="skip" href="#main">跳到主要內容</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="../"><img src="../../icons/icon-32.png" alt="" width="24" height="24"><span>Open LLM Translator</span></a>
+    <nav aria-label="頁面導覽">
+      <a href="#before">開始前</a>
+      <a href="#key">取得 key</a>
+      <a href="#setup">設定</a>
+      <a href="#trouble">疑難排解</a>
+    </nav>
+    <a class="lang-switch" translate="no" href="../../en/gemini/" hreflang="en" lang="en" data-site-lang="en">English</a>
+    <a class="gh" href="https://github.com/YihongGao/open-llm-translator"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg><span class="gh-text">GitHub</span></a>
+  </div>
+</header>
+
+<main id="main" class="wrap guide">
+  <div class="guide-head">
+    <p class="eyebrow">教學・Gemini 免費 API key</p>
+    <h1><span class="nw">用 Gemini 免費開始使用</span> <span class="nw">Open LLM Translator</span></h1>
+    <p class="lede">這份教學帶你申請一把免費的 Google Gemini API key，裝好擴充功能，然後翻譯第一個網頁。</p>
+  </div>
+
+  <section class="guide-sec" id="before" aria-labelledby="before-h">
+    <p class="step-label">開始前</p>
+    <h2 id="before-h">開始前要知道的事</h2>
+    <h3>你需要</h3>
+    <ul>
+      <li>一個 Google 帳號。</li>
+      <li>人在 Gemini API 支援的地區。請先看 <a href="https://aistudio.google.com/docs/available-regions">Google 的支援地區清單</a>。</li>
+      <li>電腦版的 Chrome。</li>
+    </ul>
+    <h3>哪些 model 免費</h3>
+    <p>擴充功能裡有三個 Gemini model，其中兩個可以用免費額度。</p>
+    <dl class="models">
+      <div><dt>Gemini 3.5 Flash-Lite</dt><dd>免費。建議從這個開始。</dd></div>
+      <div><dt>Gemini 4 Hydrogen</dt><dd>免費，翻譯品質較好。</dd></div>
+      <div><dt>Gemini 4 Carbon</dt><dd>不在免費額度內，要開啟帳單才能用。</dd></div>
+    </dl>
+    <p>免費額度有使用上限，按專案計算每分鐘和每天的請求數。你的上限可以在 <a href="https://aistudio.google.com/rate-limit">AI Studio 的用量上限頁面</a>查看。</p>
+
+    <div class="callout">
+      <h3>用免費額度，Google 可以用你送出的內容改進產品</h3>
+      <p>用免費額度時，Google 會用你送出的內容和收到的回覆，改進 Google 的產品和機器學習技術。人工審查員可能會閱讀這些輸入和輸出，Google 會先把它們和你的帳號分開。Google 建議不要送出敏感資料或個人資料。</p>
+      <p>擴充功能翻譯時，會把要翻譯的段落、頁面標題和網址送到 Google。所以用免費 key 時，不要翻譯有敏感資料的頁面，例如網路銀行、病歷或公司內部文件。</p>
+      <ul>
+        <li>這是你和 Google 之間的條款。擴充功能的開發者收不到這些資料。</li>
+        <li>想要更多隱私，可以為專案開啟帳單，改用付費方案。付費方案送出的內容不會被拿去改進 Google 的產品，見<a href="#more">免費額度不夠用時</a>。</li>
+        <li>你在歐洲經濟區（EEA）、瑞士或英國的話，就算用免費額度，也適用付費服務的資料條款。</li>
+      </ul>
+      <p class="tip">完整條款見 <a href="https://aistudio.google.com/docs/terms">Gemini API 服務條款</a>。</p>
+    </div>
+  </section>
+
+  <section class="guide-sec" id="key" aria-labelledby="key-h">
+    <p class="step-label">步驟 1</p>
+    <h2 id="key-h">到 Google AI Studio 取得免費的 API key</h2>
+    <ol>
+      <li>打開 <a href="https://aistudio.google.com/apikey">Google AI Studio 的 API key 頁面</a>，用你的 Google 帳號登入。</li>
+      <li>第一次使用時，AI Studio 會請你同意服務條款。讀完後同意。</li>
+      <li>同意後，AI Studio 會自動建立一個預設專案和一把 API key。頁面上沒有 key 的話，用建立 API key 的按鈕新增一把。</li>
+      <li>複製這把 key。步驟 3 會把它貼到擴充功能裡。</li>
+    </ol>
+    <p>不用設定帳單。只要專案沒有開啟帳單，就只會用到免費額度。</p>
+    <p class="tip">key 就像密碼。不要傳給別人，也不要貼到其他網站或聊天訊息裡。</p>
+  </section>
+
+  <section class="guide-sec" id="install" aria-labelledby="install-h">
+    <p class="step-label">步驟 2</p>
+    <h2 id="install-h">安裝擴充功能</h2>
+    <ol>
+      <li>從 Chrome 線上應用程式商店安裝 Open LLM Translator。</li>
+      <li>把它固定在工具列，之後比較好找。按網址列右邊的拼圖圖示，再按 Open LLM Translator 旁邊的圖釘。</li>
+    </ol>
+    <p class="step-cta"><a class="btn primary" href="https://chromewebstore.google.com/detail/open-llm-translator/kfpgaeciomngjohpbdpenmnknimkccgp"><svg class="gh-mark" aria-hidden="true"><use href="#chrome-mark"/></svg>加到 Chrome</a></p>
+  </section>
+
+  <section class="guide-sec" id="setup" aria-labelledby="setup-h">
+    <p class="step-label">步驟 3</p>
+    <h2 id="setup-h">把 key 貼到擴充功能</h2>
+    <ol>
+      <li>點工具列上的 Open LLM Translator 圖示，按 <b>⚙ 設定</b>。也可以在圖示上按右鍵，選 <b>選項</b>。</li>
+      <li>在 <b>翻譯</b> 區塊的 <b>Model</b> 選單，選 <b>Gemini 3.5 Flash-Lite（便宜、快）</b>。選好就會自動儲存。
+        <figure class="shot"><img src="options-model.png" alt="設定頁的翻譯區塊：Model 選單已選 Gemini 3.5 Flash-Lite（便宜、快），下方顯示已儲存。" width="972" height="371" loading="lazy"></figure>
+      </li>
+      <li>在 <b>API key</b> 區塊，把 key 貼到 <b>Gemini API key</b> 欄位。</li>
+      <li>按 <b>測試連線</b>。按鈕旁出現「成功：」和一句譯文，就代表 key 可以用。</li>
+      <li>按 <b>儲存</b>。測試連線不會儲存 key，一定要按這個按鈕。
+        <figure class="shot"><img src="options-key.png" alt="設定頁的 API key 區塊：Gemini API key 欄位已填入 key（以圓點遮住），測試連線後顯示：成功：Kubernetes 是開源的容器編排引擎。這組 key 還沒儲存，請按「儲存」。" width="972" height="816" loading="lazy"><figcaption>測試成功後，還要按儲存。圖中的 key 是假的。</figcaption></figure>
+      </li>
+    </ol>
+  </section>
+
+  <section class="guide-sec" id="translate" aria-labelledby="translate-h">
+    <p class="step-label">步驟 4</p>
+    <h2 id="translate-h">翻譯第一個網頁</h2>
+    <ol>
+      <li>打開一個外文網頁。</li>
+      <li>點擴充功能圖示，按 <b>翻譯此頁</b>。也可以直接按 <kbd><span data-alt>Alt</span>+A</kbd>。</li>
+      <li>譯文會出現在每一段原文下面。再按一次 <kbd><span data-alt>Alt</span>+A</kbd> 就只看原文。</li>
+    </ol>
+    <p>譯文預設是瀏覽器的語言。要換語言，點擴充功能圖示，在 <b>翻譯成</b> 改選。</p>
+    <h3>YouTube 雙語字幕</h3>
+    <p>在 YouTube 影片頁點擴充功能圖示，按 <b>開啟雙語字幕</b>，或按 <kbd><span data-alt>Alt</span>+S</kbd>。影片本身要有字幕才能翻譯。</p>
+  </section>
+
+  <section class="guide-sec" id="trouble" aria-labelledby="trouble-h">
+    <p class="step-label">疑難排解</p>
+    <h2 id="trouble-h">出錯時怎麼辦</h2>
+    <p>翻譯網頁出錯時，網頁右上角會出現提示框。在設定頁按測試連線出錯時，錯誤會顯示在按鈕旁邊。下面的標題就是提示框裡的文字。</p>
+    <p>修好之後，關閉再開啟翻譯，就會重試失敗的段落。</p>
+
+    <div class="fix">
+      <h3>翻譯失敗：Gemini 超過速率限制或額度（429），稍後再試</h3>
+      <p class="tip">設定頁的版本：失敗：Gemini 超過速率限制或額度（429），稍後再試</p>
+      <p>你碰到了免費額度每分鐘或每天的上限。很長的頁面會分成好幾個請求送出，比較容易碰到每分鐘上限。</p>
+      <ul>
+        <li>等一分鐘再試。</li>
+        <li>到 <a href="https://aistudio.google.com/rate-limit">AI Studio 的用量上限頁面</a>看你的上限和用量。</li>
+        <li>每天的額度用完了，就等額度隔天重置。</li>
+      </ul>
+    </div>
+
+    <div class="fix">
+      <h3>翻譯失敗：Gemini API key 無效（401），請到設定頁確認</h3>
+      <p class="tip">設定頁的版本：失敗：Gemini API key 無效（401），請檢查上方的 key</p>
+      <p>Google 不接受這把 key。回到 <a href="https://aistudio.google.com/apikey">AI Studio 的 API key 頁面</a>，重新複製整把 key，貼到 <b>Gemini API key</b> 欄位。按測試連線，成功後按儲存。</p>
+      <p>如果訊息是「Gemini 請求被拒（400）」，而且後面 Google 的英文說明提到 API key，也照這樣處理。</p>
+    </div>
+
+    <div class="fix">
+      <h3>翻譯失敗：Gemini 找不到 model（404），請到設定頁確認 model</h3>
+      <p class="tip">設定頁的版本：失敗：Gemini 找不到 model（404），請檢查上方的 model</p>
+      <p>到設定頁，在 <b>Model</b> 選單改選 Gemini 3.5 Flash-Lite，再試一次。</p>
+    </div>
+
+    <div class="fix">
+      <h3>翻譯失敗：尚未設定 Google（Gemini） 的 API key</h3>
+      <p class="tip">工具列選單的版本：尚未設定 Google（Gemini） 的 API key。</p>
+      <p>key 還沒存進擴充功能。到設定頁貼上 key，按儲存。只按測試連線不會儲存。</p>
+      <p>如果選單寫的是「尚未設定 Anthropic（Claude） 的 API key。」，代表 Model 還是預設的 Claude。到設定頁把 Model 改成 Gemini 3.5 Flash-Lite。</p>
+    </div>
+
+    <div class="fix">
+      <h3>選了 Gemini 4 Carbon 就出錯</h3>
+      <p>Gemini 4 Carbon 不在免費額度內。專案沒有開啟帳單時，改選 Gemini 3.5 Flash-Lite 或 Gemini 4 Hydrogen。</p>
+    </div>
+
+    <div class="fix">
+      <h3>你所在的地區不支援 Gemini API</h3>
+      <p>Gemini API 只在 <a href="https://aistudio.google.com/docs/available-regions">Google 支援的地區</a>提供。如果錯誤訊息裡 Google 的英文說明提到 location（所在地），請對照這份清單。不在支援地區的話，可以改用 Anthropic 或 OpenAI 的 API key，這兩家都要付費。</p>
+    </div>
+
+    <p>遇到其他錯誤，歡迎到 <a href="https://github.com/YihongGao/open-llm-translator/issues/new/choose">GitHub 回報問題</a>。</p>
+  </section>
+
+  <section class="guide-sec" id="more" aria-labelledby="more-h">
+    <p class="step-label">想用更多</p>
+    <h2 id="more-h">免費額度不夠用時</h2>
+    <p>在 Google Cloud 為專案開啟帳單後，這個專案的用量改按付費價格計算。資料也改用付費服務的條款，不會被拿去改進 Google 的產品。</p>
+    <p>付費時，Gemini 3.5 Flash-Lite 每百萬 token 的價格是 input US$0.30、output US$2.50（2026 年 11 月）。翻一整頁技術文件（約 75 段）約 US$0.005。其他 model 和其他服務商的價格，見<a href="../#cost">首頁的費用說明</a>和 <a href="https://aistudio.google.com/docs/pricing">Gemini API 價格</a>。</p>
+    <p>開啟帳單後，建議到 <a href="https://aistudio.google.com/spend">AI Studio 設定費用上限</a>。</p>
+  </section>
+
+  <section class="guide-sec" id="faq" aria-labelledby="faq-h">
+    <p class="step-label">常見問題</p>
+    <h2 id="faq-h">常見問題</h2>
+    <h3>真的免費嗎？</h3>
+    <p>擴充功能免費，也不用訂閱。只要你的專案沒有開啟帳單，Gemini API 就只會用免費額度。代價是使用上限和<a href="#before">開始前</a>說的資料條款。</p>
+    <h3>開發者看得到我的 key 或我翻譯的頁面嗎？</h3>
+    <p>看不到。擴充功能沒有自己的伺服器。key 只存在你這個瀏覽器，翻譯時直接從你的電腦送到 Google。</p>
+    <p><a href="../../privacy/#zh-tw">隱私權政策</a>・<a href="https://github.com/YihongGao/open-llm-translator/blob/main/docs/api-key-security.zh-TW.md">API key 如何受到保護</a></p>
+    <h3>Google 會收到什麼？</h3>
+    <p>只有你開始翻譯的分頁會送出資料，內容是要翻譯的段落、頁面標題和網址（只含網域與路徑）。開啟 YouTube 雙語字幕時，送出的是字幕文字。</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="foot-name"><img src="../../icons/icon-32.png" alt="" width="20" height="20">Open LLM Translator・Apache-2.0</p>
+    <nav aria-label="頁尾連結">
+      <a href="https://github.com/YihongGao/open-llm-translator"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg>GitHub</a>
+      <a href="../../privacy/#zh-tw">隱私權政策</a>
+      <a href="https://github.com/YihongGao/open-llm-translator/issues/new/choose"><svg class="gh-mark" aria-hidden="true"><use href="#gh-mark"/></svg>回報問題</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../../demo.js"></script>
+</body>
+</html>

@@ -49,6 +49,8 @@ gh attestation verify open-llm-translator-<version>.zip --repo YihongGao/open-ll
    - OpenAI: [platform.openai.com](https://platform.openai.com/api-keys)
    - Google Gemini: [aistudio.google.com](https://aistudio.google.com/apikey)
 
+   No key yet? [Start free with Gemini](https://yihonggao.github.io/open-llm-translator/en/gemini/) shows step by step how to get a free Gemini API key and set up the extension.
+
    Worried about your key being stolen? Web pages, other extensions and the developer cannot read it, and it never leaves your computer except to go to the provider. See [How your API key is protected](docs/api-key-security.md) for what is and is not covered. As an extra safeguard, create a key just for this extension and set a spending limit with the provider ([Anthropic](https://console.anthropic.com/settings/limits), [OpenAI](https://platform.openai.com/settings/organization/limits), [Google](https://aistudio.google.com/spend)), so even a leaked key cannot cost much.
 2. Right-click the extension icon and choose **Options**. Pick a model, paste the key for that provider, click **Test connection** to check it, then click **Save**.
 3. On any page, click the extension icon and press **Translate this page**, or press `Alt+A` (`Option+A` on macOS). Press it again to show only the original.
@@ -69,6 +71,8 @@ You pay your provider directly at its API prices. Each provider offers three tie
 | Flagship | `claude-opus-5-5` $4 / $20 | `gpt-6.2-astra` $8 / $40 | `gemini-4-carbon` $4 / $20 (from 2026-12-01; $2 / $10 before) |
 
 For scale, translating a full technical documentation page (about 75 paragraphs) costs about $0.0013 with Claude Haiku, $0.0015 with GPT-6 Luna and $0.005 with Gemini Flash-Lite. The larger models cost $0.03 to $0.05 for the same page.
+
+Google also has a free tier for `gemini-3.5-flash-lite` and `gemini-4-hydrogen` (not `gemini-4-carbon`), used while the Google Cloud project has no billing account. It has per-project rate limits, and Google may use free-tier content to improve its products. See [Start free with Gemini](https://yihonggao.github.io/open-llm-translator/en/gemini/) and Google's [pricing](https://aistudio.google.com/docs/pricing) and [terms](https://aistudio.google.com/docs/terms).
 
 Reasoning ("thinking") is set to the lowest level each model allows, because those tokens are billed as output.
 
