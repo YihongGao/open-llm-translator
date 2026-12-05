@@ -1,0 +1,134 @@
+block p: There are ongoing discussions about migrating Wikinews to another host.
+inline a: Main Page
+inline a: Collaboration
+inline a: Read
+inline a: View source
+inline a: View history
+inline div: Appearance
+inline div: Text
+inline span: Small
+inline span: Standard
+inline span: Large
+inline div: Width
+inline span: Standard
+inline span: Wide
+inline div: Color (beta)
+inline span: Automatic
+inline span: Light
+inline span: Dark
+inline div: Welcome to Wikinews
+block div: The free news source you can write!
+block div: Friday, December 4, 2026, 0037 (UTC)
+block div: Copy us • Newsroom • Mission • Report breaking news • Donate
+block div: Audio Wikinews • Social media • Chat • Best of Wikinews
+inline a: Wikinews is closed
+block div: Wikinews has been made read-only. Thank you to everyone who contributed for the past 20+ years.
+block span: Wikimedia Foundation closes Wikinews after 21 years
+block span: The Board of Trustees of the Wikimedia Foundation announced on March 30 its decision to close all language editions of the project. In the announcement, a representative from Wikimedia Foundation cited motivations such as "long-term sustainability, levels of community activity, and the availability of reliable news coverage on other platforms". The announcement stated that all Wikinews editions—referring to the multiple language sections of Wikinews—would "transition to read-only mode" on May 4.
+block small: [MPL] [ ± ] - Image credit - Read more...
+inline p: Latest news
+block a: Wikimedia Foundation closes Wikinews after 21 years
+block a: Pope Leo XIV visits four nations in Africa
+block a: United States announces blockade on the Strait of Hormuz
+block a: Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City
+block a: South Korean military halts small firearms drills after stray bullet strikes young girl on playground
+block a: "One Battle After Another" wins 6 Oscars including Best Picture
+block a: Caloundra win round 3 game in Australian soccer's Football Queensland Premier League 2 competition
+block a: Boats carrying Kyoto students capsize off Okinawa, fatalities reported
+block a: Australian Minister for Energy lowers fuel standards for 60 days amid rising oil prices, panic buying
+block a: US president Donald Trump demands the unconditional surrender of Iran
+block a: NSW government proposes rezoning to create residences midway between Sydney and Parramatta
+block a: Caloundra lose round 2 game in Australian soccer's Football Queensland Premier League 2 competition
+block a: Australia grants refuge to five Iranian women's national soccer team players
+block a: Moreton Bay illegally evicted homeless campers, Queensland Supreme Court rules
+block a: Monta publishes its 2025 EV charger ranking, including hardware performance
+block a: Poets gather for reading at Ray's Pizza in New York City
+block a: Göbeklitepe, Taş Tepeler and life 12,000 years ago exhibition opens in Berlin, Germany
+block a: "Media and Tenkil" exhibit opens in Hanau, Germany
+block a: Grateful Dead rhythm guitarist Bob Weir dies, aged 78
+block a: Roblox player uncovers cheating, awarded Guinness World Record
+block a: "I came to be the manager ... not the coach": Manchester United fire head coach Ruben Amorim
+block a: Kyiv street to be named for former Ukrainian parliament chairman Andriy Parubiy, killed in Lviv
+block a: United States capture Venezuelan president, Nicolás Maduro
+block a: Residents shelter in place for hours after gas leak outside of Los Angeles
+block a: Keyboardist-guitarist of English rock band The Cure dies aged 65
+block a: Opposition leader Tarique Rahman returns to Bangladesh after 17 years
+inline a: » Older news
+block span: Pope Leo XIV visits four nations in Africa
+block span: Pope Leo XIV arrived by plane in Algeria on Monday, April 13, beginning his apostolic visit to Africa. A senior Vatican official told the BBC the pope wanted to "turn the world's attention to Africa"; the BBC reported the eleven-day visit would address themes of peace, migration, and interfaith dialogue.
+block small: [ ± ] - Image credit - Read more...
+block span: United States announces blockade on the Strait of Hormuz
+block span: On April 12, United States President Donald Trump announced on Truth Social that the US is imposing a blockade on the Strait of Hormuz. According to Trump, the blockade was in effect as of 10:00 a.m. Eastern Time (1400 UTC).
+block small: [ ± ] - Image credit - Read more...
+block span: Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City
+block span: On Thursday, March 12, 2026, the Tompkins Square Library in New York City hosted a concert by Musique Libre Femmes, in its basement performance space. This performance featured Cheryl Pyle on flute, Ayumi Ishito on saxophones, and Roberta Piket on piano.
+block small: [ ± ] - Image credit - Read more...
+block span: South Korean military halts small firearms drills after stray bullet strikes young girl on playground
+block span: On March 19, officials for the South Korean Army said at a press conference that they were suspending all scheduled drills involving smaller firearms such as rifles and handguns. The decision was made in response to an incident earlier in the week on Monday that resulted in a young girl at a children playground in Daegu being injured near the neck by an alleged stray bullet from a military drill at nearby military facility.
+block small: [ ± ] - Image credit - Read more...
+block b: Africa • Asia • South / Central / North America • Europe • Middle East • Oceania • Antarctica
+block b: Crime and law • Culture and entertainment • Disasters and accidents • Economy and business • Education • Environment Health • Obituaries • Politics and conflicts • Science and technology • Sports • Wackynews • Weather
+inline p: Original reporting
+inline p: First-hand journalism by our reporters
+block a: Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City
+block a: Caloundra win round 3 game in Australian soccer's Football Queensland Premier League 2 competition
+block a: Monta publishes its 2025 EV charger ranking, including hardware performance
+block a: Randwick City Council opens public consultation about parking near beaches: ''To pay or not to pay?''
+inline a: » More
+inline p: Recent interviews
+block a: Robert Dick and Mark Dresser re-unite at the Fridman Gallery
+block a: Wikinews interviews the President of WSA: today's World Passports and World Citizen Government
+block a: Wikinews interviews magician and illusion builder Bruce Chadwick for National Magic Week
+block a: Russian "Art Night" in Crimea: Wikinews interviews Traveler Viktor Pinchuk
+inline a: » More
+inline p: Original reporting
+inline p: First-hand journalism by our reporters
+block a: Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City
+block a: Caloundra win round 3 game in Australian soccer's Football Queensland Premier League 2 competition
+block a: Monta publishes its 2025 EV charger ranking, including hardware performance
+block a: Randwick City Council opens public consultation about parking near beaches: ''To pay or not to pay?''
+inline p: A Wikimedia project
+inline td: About Wikinews
+block p: Wikinews was a group of volunteers whose mission was to present reliable, unbiased and relevant news. All our content is released under a free license. By making our content perpetually available for free redistribution and use, we hoped to contribute to a global digital commons.
+block p: Wikinews's best work In most recently promoted order.
+block a: Sydney, Australia woman who "spontaneously" murdered boyfriend in "fatal explosion of emotion" sentenced
+block a: GSK rejects three Unilever bids to buy consumer healthcare arm, says unit was "fundamentally undervalued"
+block a: 'Earth-based life can survive in hydrogen-rich atmospheres': MIT professor Dr Seager tells Wikinews about her research on organisms thriving in oxygen-less environment
+block a: Neanderthals 'knew what they were doing': Archæologist Dr Naomi Martisius discusses her findings about Neanderthals' behaviour with Wikinews
+block a: Iranian International Master Dorsa Derakhshani discusses her chess career with Wikinews
+inline a: » More
+inline p: This day in 2008
+block a: Swine flu worldwide: update
+block a: Iran executes woman despite stay of execution
+block a: Tropical storm hits Philippines, 45,000 people displaced
+inline span: Wikinews in other languages
+block div: Shqip (Albanian) · العربية (Arabic) · Български (Bulgarian) · Bosanski jezik (Bosnian) · Català (Catalan) · 中文 (Chinese) · Česky (Czech) · Nederlands (Dutch) · Deutsch (German) · Esperanto · Suomi (Finnish) · Français (French) · Ελληνικά (Greek) · Gungbe (Gun language) · עברית (Hebrew) · Italiano (Italian) · 日本語 (Japanese) · 한국어 (Korean) · Limburgs (Limburgish) · Norsk (Norwegian) · فارسی (Persian) · Polski (Polish) · Português (Portuguese) · Română (Romanian) · Русский (Russian) · Српски / Srpski (Serbian) · Español (Spanish) · سنڌي (Sindhi) · ၵႂၢမ်းတႆးလူင် (Shan) ·Svenska (Swedish) · ไทย (Thai) · Türkçe (Turkish) · Українська (Ukrainian) · தமிழ் (Tamil) – Start a new edition
+inline span: Sister projects
+block td: Wikinews is written by volunteer editors and hosted by the non-profit Wikimedia Foundation, which also hosts several other
+inline td: multilingual and
+inline td: free-content volunteer projects:
+inline td: Wikipedia – Encyclopedia
+inline td: MediaWiki – Wiki software development
+inline td: Meta-Wiki – Coordination
+inline td: Commons – Media repository
+inline td: Wikibooks – Textbooks
+inline td: Wikidata – Knowledge base
+inline td: Wikiquote – Quotations
+inline td: Wikisource – Sources
+inline td: Wikispecies – Species
+inline td: Wikiversity – Learning resources
+inline td: Wikivoyage – Travel guide
+inline td: Wiktionary – Dictionary
+inline td: Wikifunctions – Functions
+inline li: Page was rendered with Parsoid.
+block div: All text created after December 16, 2024 is available under the terms of the Creative Commons Attribution 4.0 License unless otherwise specified. Text created between September 25, 2005 and December 15, 2024 is available under the terms of the Creative Commons Attribution 2.5 License, unless otherwise specified. Contributions must be attributed to Wikinews; see Terms of use for details. Copyright on images may vary, please check individual image pages prior to duplication. By using this site, you agree to the Terms of Use and Privacy Policy. Wikinews® and the Wikinews logo are registered trademarks of the Wikimedia Foundation, Inc.
+block div: Wikinews is not responsible for the content of external sites.
+inline a: Privacy policy
+inline a: About Wikinews
+inline a: Disclaimers
+inline a: Legal & safety contacts
+inline a: Code of Conduct
+inline a: Developers
+inline a: Statistics
+inline a: Cookie statement
+inline a: Mobile view

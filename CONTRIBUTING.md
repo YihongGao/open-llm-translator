@@ -50,7 +50,7 @@ node .claude/skills/verify/scripts/doctor.mjs
 node .claude/skills/verify/scripts/journey-page-translation.mjs
 ```
 
-The harness and feature recipes are documented in [.claude/skills/verify/SKILL.md](.claude/skills/verify/SKILL.md). CI runs every `.claude/skills/verify/scripts/journey-*.mjs`, so a new journey must use the mock and exit non-zero on failure. If you change something users see (popup, options page, rendered translations, notices, YouTube subtitles), run or add the matching journey.
+The harness and feature recipes are documented in [.claude/skills/verify/SKILL.md](.claude/skills/verify/SKILL.md). CI runs every `.claude/skills/verify/scripts/journey-*.mjs`, so a new journey must use the mock and exit non-zero on failure. If you change something users see (popup, options page, rendered translations, notices, YouTube subtitles), run or add the matching journey. If you change how pages are segmented or where translations go, `journey-corpus.mjs` compares snapshots of real pages with recorded baselines; see [its README](.claude/skills/verify/fixtures/corpus/README.md) for intended changes and for adding pages.
 
 `scripts/e2e.mjs` covers what the mock cannot: `no-key` and `measure` are free, but `translate <url>` **makes real API calls and costs money**. Keys come from the environment or `.env.local` (gitignored); see the header of `scripts/e2e.mjs`.
 

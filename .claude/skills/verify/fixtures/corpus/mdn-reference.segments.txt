@@ -1,0 +1,163 @@
+inline a: Skip to main content
+inline a: Skip to search
+block a: HTML: Markup language
+inline dt: HTML reference
+inline a: Elements
+inline a: Global attributes
+inline a: Attributes
+inline a: See all…
+inline dt: HTML guides
+inline a: Responsive images
+inline a: HTML cheatsheet
+inline a: Date & time formats
+inline a: See all…
+inline dt: Markup languages
+inline a: SVG
+inline a: XML
+block a: CSS: Styling language
+inline dt: CSS reference
+inline a: Properties
+inline a: Selectors
+inline a: Values
+inline a: See all…
+inline dt: CSS guides
+inline a: Box model
+inline a: Animations
+inline a: Flexbox
+inline a: Colors
+inline a: See all…
+inline dt: Layout cookbook
+inline a: Column layouts
+inline a: Centering an element
+inline a: Card component
+inline a: See all…
+block a: JavaScript: Scripting language
+inline dt: JS reference
+inline a: Standard built-in objects
+inline a: Expressions & operators
+inline a: Statements & declarations
+inline a: Functions
+inline a: See all…
+inline dt: JS guides
+inline a: Control flow & error handling
+inline a: Loops and iteration
+inline a: Working with objects
+inline a: Using classes
+inline a: See all…
+block a: Web APIs: Programming interfaces
+inline dt: Web API reference
+inline a: File system API
+inline a: Fetch API
+inline a: Geolocation API
+inline a: HTML DOM API
+inline a: Push API
+inline a: Service worker API
+inline a: See all…
+inline dt: Web API guides
+inline a: Using the Web animation API
+inline a: Using the Fetch API
+inline a: Working with the History API
+inline a: Using the Web speech API
+inline a: Using web workers
+inline a: All web technology
+inline dt: Technologies
+inline a: Accessibility
+inline a: HTTP
+inline a: URI
+inline a: Web extensions
+inline a: See all…
+inline dt: Topics
+inline a: Media
+inline a: Performance
+inline a: Privacy
+inline a: Security
+inline a: Progressive web apps
+inline a: Learn web development
+inline dt: Frontend developer course
+inline a: Getting started modules
+inline a: Core modules
+inline a: MDN Curriculum
+block a: Check out the video course from Scrimba, our partner
+inline dt: Learn HTML
+inline a: Structuring content with HTML module
+inline dt: Learn CSS
+inline a: CSS styling basics module
+inline a: CSS layout module
+inline dt: Learn JavaScript
+inline a: Dynamic scripting with JavaScript module
+inline p: Discover our tools
+inline a: MCP server
+inline a: Playground
+inline a: HTTP Observatory
+inline a: Border-image generator
+inline a: Border-radius generator
+inline a: Box-shadow generator
+inline a: Color format converter
+inline a: Color mixer
+inline a: Shape generator
+inline p: Get to know MDN better
+inline a: About MDN
+inline a: Advertise with us
+inline a: Community
+inline a: MDN on GitHub
+inline a: Blog
+inline span: Web
+inline span: Web APIs
+inline div: Baseline
+inline div: Widely available
+block p: The MutationObserver interface provides the ability to watch for changes being made to the DOM tree. It is designed as a replacement for the older Mutation Events feature, which was part of the DOM3 Events specification.
+inline h2: In this article
+inline a: Constructor
+inline a: Instance methods
+inline a: Example
+inline a: Specifications
+inline a: Browser compatibility
+inline a: See also
+inline a: Constructor
+block p: Creates and returns a new MutationObserver which will invoke a specified callback function when DOM changes occur.
+inline a: Instance methods
+block p: Stops the MutationObserver instance from receiving further notifications until and unless observe() is called again.
+block p: Configures the MutationObserver to begin receiving notifications through its callback function when DOM changes matching the given options occur.
+block p: Removes all pending notifications from the MutationObserver's notification queue and returns them in a new Array of MutationRecord objects.
+inline a: Example
+block p: The following example was adapted from this blog post.
+inline a: Specifications
+inline th: Specification
+inline a: DOM # interface-mutationobserver
+inline a: Browser compatibility
+inline a: See also
+inline a: A brief overview
+inline a: A more in-depth discussion
+block a: A screencast by Chromium developer Rafael Weinstein
+inline h2: Help improve MDN
+inline a: Learn how to contribute
+block p: This page was last modified on Jun 10, 2025 by MDN contributors.
+block div: View this page on GitHub • Report a problem with this content
+inline span: Constructor
+inline span: Instance methods
+block p: Your blueprint for a better internet.
+inline dt: MDN
+inline a: About
+inline a: Blog
+inline a: Mozilla careers
+inline a: Advertise with us
+inline a: MDN Plus
+inline a: Product help
+inline dt: Contribute
+inline a: MDN Community
+inline a: Community resources
+inline a: Writing guidelines
+inline a: MDN Discord
+inline a: MDN on GitHub
+inline dt: Developers
+inline a: Web technologies
+inline a: Learn web development
+inline a: Guides
+inline a: Tutorials
+inline a: Glossary
+inline a: Hacks blog
+inline a: Website Privacy Notice
+inline a: Telemetry Settings
+inline a: Legal
+inline a: Community Participation Guidelines
+block p: Portions of this content are ©1998–2026 by individual mozilla.org contributors. Content available under a Creative Commons license.

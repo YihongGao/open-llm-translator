@@ -42,6 +42,7 @@ Tests touching the DOM need `// @vitest-environment happy-dom` as the first line
 - Actions are pinned to commit SHAs with the version in a comment; Dependabot (`.github/dependabot.yml`) bumps them. Pin new actions the same way.
 - Changes to user-visible behavior (popup, options page, rendered translations, toasts, YouTube subtitles): also prove it in the real extension with the project `verify` skill (`.claude/skills/verify/`): run `npm run build:e2e`, then the matching journey from its feature map. Unit tests alone don't count as proof for these.
 - Behavior changes come with a test that fails without the change.
+- Changes to segmenting, hidden-text filtering, layout or placement: run `journey-corpus.mjs` (snapshots of real pages, compared with recorded baselines). An intended change rewrites baselines with `UPDATE_GOLDEN=1`; commit the `.segments.txt` diff so review sees what moved. Adding pages: `.claude/skills/verify/fixtures/corpus/README.md`.
 
 ## Architecture
 
