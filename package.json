@@ -21,7 +21,7 @@
     "@anthropic-ai/sdk": "^1.14.0"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.8",
+    "@types/chrome": "^0.3.9",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.3",
     "happy-dom": "^21.0.4",
