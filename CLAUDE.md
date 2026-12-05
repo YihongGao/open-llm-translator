@@ -47,7 +47,9 @@ Tests touching the DOM need `// @vitest-environment happy-dom` as the first line
 
 Five esbuild bundles (`scripts/build.mjs`): `background` (ESM service worker), `content` (IIFE, isolated world), `youtube-hook` (IIFE, YouTube's MAIN world), `popup`, `options`.
 
-**Injection is on demand.** There are no declared content scripts. `src/shared/tab-control.ts` injects CSS + `content.js` (and `youtube-hook.js` into the MAIN world on YouTube) via `activeTab` + `scripting`, then sends a toggle message. The popup and the keyboard commands (handled in the background) both go through it.
+**Injection is on demand.** There are no declared content scripts. `src/shared/tab-control.ts` injects CSS + `content.js` (preceded by `markTranslationsUnmanaged` in the MAIN world, see below; and `youtube-hook.js` into the MAIN world on YouTube) via `activeTab` + `scripting`, then sends a toggle message. The popup and the keyboard commands (handled in the background) both go through it.
+
+**Lexical editors delete our nodes** unless they carry the main-world property `__lexicalUnmanaged`, which the isolated world cannot set. `markTranslationsUnmanaged` (in `tab-control.ts`) defines `<llmt-translation>` as a custom element in the MAIN world whose constructor sets it. `tests/lexical-unmanaged.test.ts` pins its tag to `TRANSLATION_TAG`. Journey: `journey-lexical-editor.mjs`.
 
 **Content scripts cannot read `chrome.storage`** (background sets `setAccessLevel("TRUSTED_CONTEXTS")` so the API key stays out of page-adjacent contexts). Anything the content script needs, such as `targetLang`, travels inside messages. `targetLang` is carried per `TranslateRequest` so a change in another tab cannot switch a page mid-translation.
 
