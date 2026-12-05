@@ -212,6 +212,10 @@ describe("isSameText", () => {
     ["kubelet", " Kubelet ", true],
     ["Kubernetes  Blog", "Kubernetes Blog", true],
     ["Kubernetes Blog", "Kubernetes 部落格", false],
+    // Names the model leaves as they are, with only the punctuation made full-width.
+    ["Renly: Frost Bomb", "Renly：Frost Bomb", true],
+    ["Leitis: Devour (for level 22)", "Leitis：Devour（for level 22）", true],
+    ["Renly: Frost Bomb", "Renly：冰霜炸彈", false],
   ])("%s vs %s -> %s", (a, b, expected) => {
     expect(isSameText(a, b)).toBe(expected);
   });

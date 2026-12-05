@@ -8,6 +8,7 @@ The user turns on translation for the current tab. Each visible text block gets 
 - `page-layout` renders short segments inline (`llmt-inline`) and long ones as a block (`llmt-block`); single-link segments get the translation inside the link.
 - `page-br-paragraphs` splits paragraphs written as text separated by `<br><br>` (no `<p>`, as on forum posts) into one segment each, with the translation between the two breaks. Journey: `journey-br-paragraphs.mjs` on `fixtures/forum-br.html`.
 - `page-lexical` keeps translations inside rich text rendered by a Lexical editor, which deletes DOM nodes it did not create unless they carry `__lexicalUnmanaged`. Journey: `journey-lexical-editor.mjs` on `fixtures/lexical-editor.html` (models Lexical's rule; the real site, mobalytics.gg, sits behind Cloudflare, which blocks headless runs).
+- `page-same-text` hides a translation that is only the source again, ignoring case, whitespace and character width (`Renly: Frost Bomb` → `Renly：Frost Bomb`). Journey: `journey-same-text-hidden.mjs` with mock `"fullwidth-echo"`.
 - `page-skip` leaves `<button>`, `<pre>` and `[translate=no]` untranslated and unsent.
 - `page-lazy` translates off-screen blocks only after they scroll into view.
 - `page-off` hides translations from the popup's 顯示原文 (`html.llmt-hidden`).

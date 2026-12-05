@@ -316,9 +316,14 @@ export function looksLikeIdentifier(text: string): boolean {
   return /[a-z][A-Z]/.test(text) || /\d/.test(text) || /[-_./:@#=<>{}()[\]\\|~$%^&*+]/.test(text);
 }
 
-/** True when a "translation" is just the source text again (case/whitespace-insensitive). */
+/**
+ * True when a "translation" is just the source text again. Ignores case,
+ * whitespace and character width, since models leave names untranslated but
+ * turn ": " into "：" for a CJK target ("Renly: Frost Bomb" -> "Renly：Frost Bomb").
+ */
 export function isSameText(a: string, b: string): boolean {
-  return normalizeText(a).toLowerCase() === normalizeText(b).toLowerCase();
+  const key = (s: string) => normalizeText(s).normalize("NFKC").toLowerCase().replace(/\s/g, "");
+  return key(a) === key(b);
 }
 
 /** Cheap script-based check so already-translated text isn't sent again. */
