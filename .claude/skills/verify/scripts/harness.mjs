@@ -69,9 +69,10 @@ export function userText(body) {
 /** Source segments ("[n] text" lines) a request sent for translation. */
 export const segmentsOf = (body) => [...userText(body).matchAll(/^\[\d+\] (.*)$/gm)].map((m) => m[1]);
 
-function anthropicStream(body) {
+function anthropicStream(body, mode) {
   const text = userText(body);
-  const lines = [...text.matchAll(/^\[(\d+)\] (.*)$/gm)].map((m) => `[${m[1]}] ${MOCK_PREFIX}${m[2]}\n`);
+  const answer = (src) => (mode === "fullwidth-echo" && src.includes(": ") ? src.replaceAll(": ", "：") : MOCK_PREFIX + src);
+  const lines = [...text.matchAll(/^\[(\d+)\] (.*)$/gm)].map((m) => `[${m[1]}] ${answer(m[2])}\n`);
   return (
     sse("message_start", {
       message: {
@@ -91,6 +92,9 @@ function anthropicStream(body) {
  * mock: "ok"   — Anthropic answers with MOCK_PREFIX + source (default).
  *       "401"  — Anthropic rejects the key (authentication_error).
  *       "429"  — Anthropic rate-limits.
+ *       "fullwidth-echo" — like "ok", but a line containing ": " comes back
+ *              unchanged except for a full-width colon, as models do with
+ *              names they leave untranslated ("Renly: Frost Bomb" -> "Renly：Frost Bomb").
  *       false  — no mock: real API calls, SPENDS MONEY, needs a real key.
  * OpenAI and Gemini are never mocked: their requests are aborted and logged,
  * so select an Anthropic model unless you run with mock: false.
@@ -112,7 +116,7 @@ async function installMock(ctx, initial, calls) {
       });
       return;
     }
-    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: anthropicStream(body) });
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: anthropicStream(body, mode) });
   });
   await ctx.route(/^https:\/\/(api\.openai\.com|generativelanguage\.googleapis\.com)\//, async (route) => {
     calls.push({ provider: "unmocked", url: route.request().url() });

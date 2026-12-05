@@ -36,6 +36,7 @@ Run it with `node .claude/skills/verify/scripts/<file>.mjs`. Set `HEADED=1` to w
 - `name` (required): names the artifact dir.
 - `mock`:
   - `"ok"` (default): Anthropic answers every segment `[n] text` with `〔譯〕text`.
+  - `"fullwidth-echo"`: like `"ok"`, but a segment containing `": "` comes back as the source with a full-width colon (`Renly: Frost Bomb` → `Renly：Frost Bomb`), the way models answer names they leave untranslated.
   - `"401"`: invalid key.
   - `"429"`: rate limit.
   - `false`: real API. This costs money and needs a real key passed in `settings`. Ask the user before using it.

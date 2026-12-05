@@ -57,12 +57,38 @@ export async function toggleTab(tabId: number, feature: Feature = "page"): Promi
   await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   try {
     await chrome.scripting.insertCSS({ target: { tabId }, files: ["content.css"] });
+    // Before content.js creates any translation node.
+    await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: markTranslationsUnmanaged });
     await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
   } catch {
     return { ok: false, reason: "restricted" };
   }
   const after = await send(tabId, msg);
   return { ok: true, active: after ? featureActive(after, feature) : true };
+}
+
+/**
+ * Runs in the page's main world. Lexical editors (also used read-only to show
+ * rich text) watch their DOM and delete any child Lexical did not create,
+ * which removed our translations as soon as they were inserted. Lexical skips
+ * an element whose `__lexicalUnmanaged` is true, but that is a JavaScript
+ * property, visible only to the world that sets it, so the content script
+ * cannot set it. Defining the tag as a custom element here makes every
+ * <llmt-translation> set it on creation, in this world, even when the content
+ * script creates it. Self-contained: Chrome serializes this function.
+ */
+export function markTranslationsUnmanaged(): void {
+  const tag = "llmt-translation";
+  if (customElements.get(tag)) return;
+  customElements.define(
+    tag,
+    class extends HTMLElement {
+      constructor() {
+        super();
+        (this as unknown as { __lexicalUnmanaged: boolean }).__lexicalUnmanaged = true;
+      }
+    },
+  );
 }
 
 export async function setTabLanguage(tabId: number, targetLang: string): Promise<void> {

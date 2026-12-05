@@ -88,16 +88,15 @@ async function configure(sw, apiKey) {
   );
 }
 
-/** Same steps as the popup's toggle (inject + toggle message), done from the worker. */
+/** The popup's toggle, run from the worker: the extension's own toggleTab (exposed in E2E builds). */
 async function startTranslation(sw, url) {
-  return sw.evaluate(async ({ url, lang }) => {
+  return sw.evaluate(async ({ url }) => {
     const tabs = await chrome.tabs.query({});
     const tab = tabs.find((t) => t.url === url) ?? tabs.find((t) => t.url?.startsWith(url));
     if (!tab?.id) throw new Error(`tab not found for ${url}`);
-    await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ["content.css"] });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-    return chrome.tabs.sendMessage(tab.id, { type: "llmt-toggle", targetLang: lang });
-  }, { url, lang: LANG });
+    if (!globalThis.llmtToggleTab) throw new Error("llmtToggleTab missing: build with npm run build:e2e");
+    return globalThis.llmtToggleTab(tab.id);
+  }, { url });
 }
 
 async function domStats(page) {

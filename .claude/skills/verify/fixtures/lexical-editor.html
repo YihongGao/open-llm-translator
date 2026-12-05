@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rich text shown by a read-only Lexical editor</title>
+<style>body { font: 16px/1.5 sans-serif; max-width: 720px; margin: 2em auto; }</style>
+</head>
+<body>
+<!-- Shape copied from mobalytics.gg build guides: rich text is rendered by a
+     Lexical editor with contenteditable="false". -->
+<p id="outside">This paragraph sits outside the editor and is translated as usual.</p>
+<div id="editor" class="lexical-rich-text-content" contenteditable="false" data-lexical-editor="true">
+<p dir="ltr"><span data-lexical-text="true">Upgrading Priority: </span><a href="#explosive"><span>Explosive Grenade</span></a><span data-lexical-text="true"> &gt; </span><a href="#flash"><span>Flash Grenade</span></a></p>
+<ol>
+<li value="1" dir="ltr"><span data-lexical-text="true">Renly: Frost Bomb</span></li>
+<li value="2" dir="ltr"><span data-lexical-text="true">Clearfell: Explosive Grenade</span></li>
+</ol>
+<p dir="ltr"><strong data-lexical-text="true">Weapon (in set 1)</strong><span data-lexical-text="true">: Click </span><a href="#guide"><span data-lexical-text="true">here </span></a><span data-lexical-text="true">for a very detailed guide on how to get great weapons throughout the campaign.</span></p>
+</div>
+<script>
+// Models Lexical's MutationObserver ($flushMutations in
+// packages/lexical/src/LexicalMutations.ts, checked against Lexical 0.53 on
+// mobalytics.gg): every element added under the editor that Lexical did not
+// create is removed at once, unless the element, or the node the mutation
+// happened in, carries the main-world property __lexicalUnmanaged.
+const editor = document.getElementById("editor");
+const unmanaged = (n) => {
+  for (let cur = n; cur && cur !== editor; cur = cur.parentNode) if (cur.__lexicalUnmanaged) return true;
+  return false;
+};
+new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    if (m.type !== "childList" || unmanaged(m.target)) continue;
+    for (const n of m.addedNodes) if (!n.__lexicalUnmanaged && n.parentNode) n.parentNode.removeChild(n);
+  }
+}).observe(editor, { childList: true, subtree: true });
+</script>
+</body>
+</html>

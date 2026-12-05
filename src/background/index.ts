@@ -171,6 +171,8 @@ if (__LLMT_DEBUG__) {
     );
     console.table(rows.map((r) => ({ ...r, model: settings.model, cacheable: r.tokens >= 512 })));
   };
+  // For scripts/e2e.mjs: start translation through the same injection path as the popup.
+  (globalThis as { llmtToggleTab?: typeof toggleTab }).llmtToggleTab = toggleTab;
 }
 
 // ---------------------------------------------------------------------------

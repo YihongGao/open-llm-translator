@@ -41,7 +41,8 @@ describe("toggleTab", () => {
       },
       scripting: {
         insertCSS: async ({ files }: { files: string[] }) => void calls.push(`insertCSS:${files[0]}`),
-        executeScript: async ({ files }: { files: string[] }) => void calls.push(`executeScript:${files[0]}`),
+        executeScript: async ({ files, func, world }: { files?: string[]; func?: () => void; world?: string }) =>
+          void calls.push(`executeScript:${world ?? "ISOLATED"}:${files?.[0] ?? func?.name}`),
       },
     });
     return calls;
@@ -52,7 +53,15 @@ describe("toggleTab", () => {
     expect(await toggleTab(1)).toEqual({ ok: true, active: true });
     const access = calls.indexOf("setAccessLevel:TRUSTED_CONTEXTS");
     expect(access).toBeGreaterThanOrEqual(0);
-    expect(access).toBeLessThan(calls.indexOf("executeScript:content.js"));
+    expect(access).toBeLessThan(calls.indexOf("executeScript:ISOLATED:content.js"));
+  });
+
+  it("marks translation nodes as unmanaged in the main world before injecting content.js", async () => {
+    const calls = stubChrome(async () => {});
+    await toggleTab(1);
+    const mark = calls.indexOf("executeScript:MAIN:markTranslationsUnmanaged");
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(mark).toBeLessThan(calls.indexOf("executeScript:ISOLATED:content.js"));
   });
 
   it("does not inject content.js when restricting storage access fails", async () => {
