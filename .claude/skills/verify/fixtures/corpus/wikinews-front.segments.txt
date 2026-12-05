@@ -104,9 +104,7 @@ block a: Tropical storm hits Philippines, 45,000 people displaced
 inline span: Wikinews in other languages
 block div: Shqip (Albanian) · العربية (Arabic) · Български (Bulgarian) · Bosanski jezik (Bosnian) · Català (Catalan) · 中文 (Chinese) · Česky (Czech) · Nederlands (Dutch) · Deutsch (German) · Esperanto · Suomi (Finnish) · Français (French) · Ελληνικά (Greek) · Gungbe (Gun language) · עברית (Hebrew) · Italiano (Italian) · 日本語 (Japanese) · 한국어 (Korean) · Limburgs (Limburgish) · Norsk (Norwegian) · فارسی (Persian) · Polski (Polish) · Português (Portuguese) · Română (Romanian) · Русский (Russian) · Српски / Srpski (Serbian) · Español (Spanish) · سنڌي (Sindhi) · ၵႂၢမ်းတႆးလူင် (Shan) ·Svenska (Swedish) · ไทย (Thai) · Türkçe (Turkish) · Українська (Ukrainian) · தமிழ் (Tamil) – Start a new edition
 inline span: Sister projects
-block td: Wikinews is written by volunteer editors and hosted by the non-profit Wikimedia Foundation, which also hosts several other
-inline td: multilingual and
-inline td: free-content volunteer projects:
+block td: Wikinews is written by volunteer editors and hosted by the non-profit Wikimedia Foundation, which also hosts several other multilingual and free-content volunteer projects:
 inline td: Wikipedia – Encyclopedia
 inline td: MediaWiki – Wiki software development
 inline td: Meta-Wiki – Coordination
