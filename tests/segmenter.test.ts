@@ -101,6 +101,12 @@ describe("collectSegments", () => {
     expect(asInline.map((s) => s.text)).toEqual(["Get startedRead the blog"]);
   });
 
+  it("does not split a sentence at a <link> or <meta> inside it (Wikipedia's category markers)", () => {
+    document.body.innerHTML = `<p>Romance languages reached a usable level early<sup>[when?]</sup><link rel="mw:PageProp/Category" href="./Category:X">, and English followed<meta property="mw:PageProp/toc">.</p>`;
+    const texts = collectSegments(document.body, { targetLang: "zh-TW", displayOf }).map((s) => s.text);
+    expect(texts).toEqual(["Romance languages reached a usable level early[when?], and English followed."]);
+  });
+
   describe("paragraphs separated by <br><br> instead of <p> (pathofexile.com forum posts)", () => {
     const POST = `<div class="box-content">
 <h3>Improvements to Core Item Drops</h3>

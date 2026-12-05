@@ -130,9 +130,9 @@ async function installMock(ctx, initial, calls) {
 
 function serveFixtures() {
   const server = createServer(async (req, res) => {
-    const name = path.basename(new URL(req.url, "http://x").pathname) || "article.html";
-    const file = path.join(FIXTURES, name);
-    if (!existsSync(file)) {
+    const name = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "") || "article.html";
+    const file = path.resolve(FIXTURES, name);
+    if (!file.startsWith(FIXTURES + path.sep) || !existsSync(file)) {
       res.writeHead(404).end("not found");
       return;
     }
@@ -185,6 +185,22 @@ function popupHandle(helper) {
       })),
     isOpen: () => helper.evaluate(() => chrome.extension.getViews({ type: "popup" }).length > 0),
   };
+}
+
+/** Line diff (LCS); returns "- old" / "+ new" lines, empty when equal. */
+export function lineDiff(a, b) {
+  const n = a.length, m = b.length;
+  const lcs = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) (i++, j++);
+    else if (j < m && (i === n || lcs[i][j + 1] >= lcs[i + 1][j])) out.push(`+ ${b[j++]}`);
+    else out.push(`- ${a[i++]}`);
+  }
+  return out;
 }
 
 /** What the page shows: translation nodes and the error toast. */

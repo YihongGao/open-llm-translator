@@ -16,7 +16,7 @@ export const TRANSLATION_TAG = "LLMT-TRANSLATION";
 const EXCLUDED_TAGS = new Set([
   "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TEXTAREA", "INPUT", "SELECT", "OPTION",
   "SVG", "MATH", "CANVAS", "IFRAME", "VIDEO", "AUDIO", "OBJECT", "EMBED", "HEAD",
-  "BUTTON", TRANSLATION_TAG,
+  "BUTTON", "LINK", "META", TRANSLATION_TAG,
 ]);
 
 /** Never a segment and never descended into, e.g. code blocks. */
