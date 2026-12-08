@@ -6,7 +6,7 @@
     "message": "このページの翻訳を切り替え"
   },
   "cmdTranslateImages": {
-    "message": "画面上の画像を翻訳"
+    "message": "画像の連続翻訳をオン・オフ"
   },
   "cmdToggleSubtitles": {
     "message": "YouTube の対訳字幕を切り替え"
@@ -98,7 +98,7 @@
     "message": "対訳字幕をオンにする"
   },
   "popupTranslateImages": {
-    "message": "画面上の画像を翻訳"
+    "message": "画面上の画像を連続翻訳"
   },
   "popupSubsOff": {
     "message": "対訳字幕をオフにする"

@@ -8,7 +8,7 @@
     "description": "Keyboard command description"
   },
   "cmdTranslateImages": {
-    "message": "Translate images on screen",
+    "message": "Turn continuous image translation on or off",
     "description": "Keyboard command description"
   },
   "cmdToggleSubtitles": {
@@ -107,7 +107,7 @@
     "message": "Turn on bilingual subtitles"
   },
   "popupTranslateImages": {
-    "message": "Translate images on screen"
+    "message": "Translate images continuously"
   },
   "popupSubsOff": {
     "message": "Turn off bilingual subtitles"

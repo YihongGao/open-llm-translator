@@ -57,7 +57,11 @@ interface Prepared {
   rgba: Uint8ClampedArray;
 }
 
-export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget, frameId = 0): Promise<void> {
+/**
+ * `onCaptured` runs once the pictures are located and the screenshot is taken (or none was needed), before
+ * the model calls: after that the page may change without spoiling this request.
+ */
+export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget, frameId = 0, onCaptured?: () => void): Promise<void> {
   const tabId = tab.id;
   if (tabId === undefined) return;
 
@@ -97,6 +101,7 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
       shotError = err instanceof Error ? err : new Error(String(err));
     }
   }
+  onCaptured?.();
   try {
     await Promise.all(images.map((image) => translateOne(tabId, settings, image, viewport, shot ?? shotError)));
   } finally {
@@ -178,13 +183,13 @@ async function translateOne(
 }
 
 /** True when the tab has a content script (injecting one if needed). */
-async function ensureReady(tabId: number): Promise<boolean> {
+export async function ensureReady(tabId: number): Promise<boolean> {
   if (await getTabState(tabId)) return true;
   return ensureContentScript(tabId);
 }
 
 /** Sends to the top frame. null: nobody received it (tab closed or navigated). */
-async function tell(tabId: number, msg: ImageMessage): Promise<{ reply: unknown } | null> {
+export async function tell(tabId: number, msg: ImageMessage): Promise<{ reply: unknown } | null> {
   try {
     return { reply: await chrome.tabs.sendMessage(tabId, msg, { frameId: 0 }) };
   } catch {
