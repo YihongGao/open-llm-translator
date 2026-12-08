@@ -28,9 +28,17 @@ export function cropFor(visible: ViewRect, viewport: Size, bitmap: Size): Crop {
   return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
 }
 
-/** Size of the image sent to the model: the crop, scaled down so its long edge is at most `maxEdge`. */
-export function sentSize(crop: Size, maxEdge: number): Size {
-  const scale = Math.min(1, maxEdge / Math.max(crop.width, crop.height));
+/**
+ * Long edge of the image sent to the model. Measured on a manga episode (16 pages,
+ * Sonnet 5.5): at 1024 px the boxes land on their bubbles; at the full ~1500 px or at
+ * 768 px many land beside them, on the artwork. A 766 px page scaled up to 1024 did as
+ * well as a sharp one, so the pixel size counts, not the detail. ~1.4k input tokens.
+ */
+export const SENT_LONG_EDGE = 1024;
+
+/** Size of the image sent to the model: the crop scaled, up or down, to a long edge of `SENT_LONG_EDGE`. */
+export function sentSize(crop: Size): Size {
+  const scale = SENT_LONG_EDGE / Math.max(crop.width, crop.height);
   return { width: Math.max(1, Math.round(crop.width * scale)), height: Math.max(1, Math.round(crop.height * scale)) };
 }
 

@@ -8,8 +8,6 @@ import type { OriginalImage, ViewRect } from "../shared/messages";
 /** Smaller than this (CSS px, the visible part, either side) an image is not offered by "translate images on screen". */
 export const MIN_SCREEN_IMAGE_PX = 160;
 export const MAX_SCREEN_IMAGES = 4;
-/** Long edge of the original sent to the model; same as the screenshot path. */
-const MAX_EDGE = 1568;
 const JPEG_QUALITY = 0.9;
 
 /** What a picture is made of. Canvas and background pictures have no file the page lets us read. */
@@ -164,14 +162,14 @@ function measure(img: HTMLImageElement, rect: DOMRect, visible: ViewRect): Origi
 }
 
 /**
- * Reads the image's own pixels through a canvas: downscaled to a 1568 px long
- * edge, JPEG. A page that serves the image without CORS taints the canvas and the
+ * Reads the image's own pixels through a canvas: scaled like the screenshot
+ * (`sentSize`), JPEG. A page that serves the image without CORS taints the canvas and the
  * read throws; every failure means "no original", and the caller sends a screenshot.
  */
 export async function captureOriginal(img: HTMLImageElement, rect: DOMRect, visible: ViewRect): Promise<OriginalImage | undefined> {
   try {
     if (!canSendOriginal(measure(img, rect, visible))) return undefined;
-    const { width, height } = sentSize({ width: img.naturalWidth, height: img.naturalHeight }, MAX_EDGE);
+    const { width, height } = sentSize({ width: img.naturalWidth, height: img.naturalHeight });
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;

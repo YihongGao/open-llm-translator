@@ -43,13 +43,13 @@ describe("cropFor", () => {
 });
 
 describe("sentSize", () => {
-  it("leaves a small crop alone", () => {
-    expect(sentSize({ width: 800, height: 1200 }, 1568)).toEqual({ width: 800, height: 1200 });
+  it("scales a small crop (a low-DPR screenshot) up to a 1024 px long edge", () => {
+    expect(sentSize({ width: 533, height: 766 })).toEqual({ width: 713, height: 1024 });
   });
 
-  it("scales the long edge down to the limit, keeping the aspect ratio", () => {
-    expect(sentSize({ width: 2000, height: 3136 }, 1568)).toEqual({ width: 1000, height: 1568 });
-    expect(sentSize({ width: 4000, height: 1000 }, 1568)).toEqual({ width: 1568, height: 392 });
+  it("scales a page down to a 1024 px long edge, where the model places boxes best", () => {
+    expect(sentSize({ width: 1066, height: 1532 })).toEqual({ width: 713, height: 1024 });
+    expect(sentSize({ width: 4096, height: 1024 })).toEqual({ width: 1024, height: 256 });
   });
 });
 

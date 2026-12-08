@@ -4,7 +4,7 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 
 ## Sub-features
 
-- `img-translate` the image is sent to Claude once and each returned region is drawn at its position over the image, in the target language. A fully visible, loaded, unrotated image whose file shape matches its box is read through a canvas and sent at its own resolution (long edge capped at 1568, JPEG); otherwise the visible part of one tab screenshot is cropped and sent.
+- `img-translate` the image is sent to Claude once and each returned region is drawn at its position over the image, in the target language. A fully visible, loaded, unrotated image whose file shape matches its box is read through a canvas and sent at its own resolution (scaled to a 1024 px long edge, JPEG); otherwise the visible part of one tab screenshot is cropped and sent.
 - `img-screen` the page-context item translates every `<img>` with at least 160 CSS px visible on both sides, at most 4, largest first, each with its own overlay and chip. Images are found by geometry, so ones covered by transparent divs (manga viewers) work. None on screen shows a toast.
 - `img-original-fallback` an image served cross-origin without CORS taints the canvas: that image is sent as a screenshot crop while the others still send originals. The worker log line says `original WxH` or `screenshot WxH`.
 - `img-partial` an image scrolled partly out of view translates only the visible part; the chip says 僅可見部分 and the boxes still land on the whole image's box.

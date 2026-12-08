@@ -19,8 +19,6 @@ import { describeAnthropicError, isAbort } from "./providers/anthropic";
 import { streamImageRegions, type ImageInput } from "./providers/anthropic-image";
 import { redactSecrets } from "./redact";
 
-/** Long edge of the image sent to the model. Larger images are downscaled; ~2.5k input tokens per page. */
-const MAX_EDGE = 1568;
 const JPEG_QUALITY = 0.9;
 
 /** Context menu entries; created on install/update (items persist across worker restarts). */
@@ -215,11 +213,11 @@ async function prepareOriginal(original: OriginalImage): Promise<Prepared> {
   }
 }
 
-/** Crops the visible part of the image out of the tab screenshot, downscales it, encodes it as JPEG. */
+/** Crops the visible part of the image out of the tab screenshot, scales it (`sentSize`), encodes it as JPEG. */
 async function prepareCrop(bitmap: ImageBitmap, visible: ViewRect, viewport: { width: number; height: number }): Promise<Prepared> {
   const crop = cropFor(visible, viewport, bitmap);
   if (crop.width < 1 || crop.height < 1) throw new Error("empty crop");
-  const size = sentSize(crop, MAX_EDGE);
+  const size = sentSize(crop);
   const canvas = new OffscreenCanvas(size.width, size.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);

@@ -138,7 +138,7 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     check("one API call, carrying exactly one JPEG image", calls.length === 1 && images.length === 1 && images[0].source.media_type === "image/jpeg" && images[0].source.data.length > 1000, { calls: calls.length, images: images.length });
     check("it used the default imageModel (claude-sonnet-5-5), not the text model", calls[0]?.body.model === "claude-sonnet-5-5", calls[0]?.body.model);
     const stated = imageSizeOf(calls[0].body);
-    check("a fully visible image sends its original pixels (900x1280), not the 1x screenshot of its 422x600 box", stated?.width === 900 && stated?.height === 1280, { stated, img: s1.img });
+    check("a fully visible image sends its original pixels (900x1280 file, sent at 720x1024), not the 1x screenshot of its 422x600 box", stated?.width === 720 && stated?.height === 1024, { stated, img: s1.img });
     check("the prompt names the target language", content.some((c) => c.type === "text" && c.text.includes("Traditional Chinese")), null);
 
     const want = expectedBoxes(s1.img, s1.img);
@@ -187,7 +187,7 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     const stated2 = imageSizeOf(partialCall.body);
     const visible = { x: Math.max(0, s4.img.x), y: Math.max(0, s4.img.y), width: Math.min(s4.img.x + s4.img.width, s4.viewport.width) - Math.max(0, s4.img.x), height: Math.min(s4.img.y + s4.img.height, s4.viewport.height) - Math.max(0, s4.img.y) };
     check("re-translating replaced the overlay (one layer, two regions) and used the new imageModel", s4.regions.length === 2 && partialCall.body.model === "claude-opus-5-5", { regions: s4.regions.length, model: partialCall.body.model });
-    check("only the visible part was sent", stated2 && near(stated2.height, visible.height) && visible.height < s4.img.height - 100, { stated2, visible, img: s4.img });
+    check("only the visible part was sent (its shape, scaled to a 1024 px long edge)", stated2 && Math.max(stated2.width, stated2.height) === 1024 && near((stated2.width * visible.height) / stated2.height, visible.width) && visible.height < s4.img.height - 100, { stated2, visible, img: s4.img });
     const want2 = expectedBoxes(s4.img, visible);
     check(`partial boxes map onto the whole image, ±${TOLERANCE_PX}px`, s4.regions.every((r, i) => within(r, want2[i])), { got: s4.regions.map(({ x, y, width, height }) => ({ x, y, width, height })), want: want2 });
 

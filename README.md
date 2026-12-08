@@ -83,7 +83,7 @@ Translating an image costs one request of about 2,500 input tokens plus the text
 ## Privacy
 
 - Nothing is sent until you start a translation on a tab. Then only the paragraphs on screen, the page title and the page address (without query string) go to the provider you selected, with your key.
-- Image translation sends data only when you choose **Translate this image** or **Translate images on screen**: the image you see goes to Anthropic, with your key, either as the image itself (downscaled, re-encoded as JPEG, read from the page when the page allows it) or, when it does not or the image is partly off screen, as a screenshot of the part that is on screen (anything the page draws over it, such as a sticky header, is in the shot). Nothing is stored.
+- Image translation sends data only when you choose **Translate this image** or **Translate images on screen**: the image you see goes to Anthropic, with your key, either as the image itself (resized, re-encoded as JPEG, read from the page when the page allows it) or, when it does not or the image is partly off screen, as a screenshot of the part that is on screen (anything the page draws over it, such as a sticky header, is in the shot). Nothing is stored.
 - There is no developer server. No analytics or telemetry.
 - Your API key is stored only on your device (`chrome.storage.local`). It is not synced through Chrome Sync, and web pages and other extensions cannot read it. What this does and does not protect against: [How your API key is protected](docs/api-key-security.md).
 - OpenAI and Gemini requests are sent with `store: false`.

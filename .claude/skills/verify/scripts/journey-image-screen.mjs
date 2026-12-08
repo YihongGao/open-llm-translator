@@ -127,7 +127,7 @@ async function openSpread(run, { farUrl } = {}) {
     const images = calls.map((c) => c.body.messages.at(-1).content.filter((x) => x.type === "image"));
     check("two API calls, each carrying exactly one JPEG", calls.length === 2 && images.every((i) => i.length === 1 && i[0].source.media_type === "image/jpeg" && i[0].source.data.length > 1000), { calls: calls.length });
     const sizes = calls.map((c) => imageSizeOf(c.body));
-    check("each carries the image at its NATURAL size (900x1280), not the 300x427 it is shown at", sizes.length === 2 && sizes.every((z) => z?.width === 900 && z?.height === 1280), sizes);
+    check("each carries the image from its NATURAL pixels (900x1280 file, sent at 720x1024), not the 300x427 it is shown at", sizes.length === 2 && sizes.every((z) => z?.width === 720 && z?.height === 1024), sizes);
     check("the icon (100x100) was not sent", calls.length === 2, calls.length);
 
     const a = overlayFor(s, s.imgs.a);
@@ -138,7 +138,7 @@ async function openSpread(run, { farUrl } = {}) {
 
     const logs = (await run.logs()).filter((l) => l.includes("[llmt] image"));
     await run.writeJson("02-worker-logs.json", logs);
-    check("the worker logged both as original 900x1280", logs.length === 2 && logs.every((l) => /original 900x1280/.test(l)), logs);
+    check("the worker logged both as original 720x1024", logs.length === 2 && logs.every((l) => /original 720x1024/.test(l)), logs);
     check("page translation was not started (no <llmt-translation> nodes)", (await pageState(page)).done === 0, null);
   } catch (err) {
     check("same-origin journey ran to completion", false, String(err?.stack ?? err));
@@ -162,13 +162,13 @@ async function openSpread(run, { farUrl } = {}) {
 
     const calls = run.calls.filter((c) => hasImage(c.body));
     const sizes = calls.map((c) => imageSizeOf(c.body));
-    const shotSize = sizes.find((z) => z && z.width !== 900);
-    check("two API calls: B sends its original (900x1280), A falls back to a screenshot of its box", calls.length === 2 && sizes.some((z) => z?.width === 900 && z?.height === 1280) && shotSize && near(shotSize.width, s.imgs.a.width) && near(shotSize.height, s.imgs.a.height), { sizes, a: s.imgs.a });
+    const shape = (z) => z && z.height === 1024 && near(z.width, (1024 * s.imgs.a.width) / s.imgs.a.height);
+    check("two API calls, both scaled to a 1024 px long edge: B from its original, A from a screenshot of its box", calls.length === 2 && sizes.every(shape), { sizes, a: s.imgs.a });
     const a = overlayFor(s, s.imgs.a);
     const b = overlayFor(s, s.imgs.b);
     check("both pages still get their overlay in the right place", !!a.container && !!b.container && a.placed && b.placed, { a, b });
     const logs = (await run.logs()).filter((l) => l.includes("[llmt] image"));
-    check("the worker logged one original and one screenshot", logs.length === 2 && logs.some((l) => /\| original 900x1280/.test(l)) && logs.some((l) => /\| screenshot /.test(l)), logs);
+    check("the worker logged one original and one screenshot", logs.length === 2 && logs.some((l) => /\| original 720x1024/.test(l)) && logs.some((l) => /\| screenshot /.test(l)), logs);
   } catch (err) {
     check("tainted-canvas journey ran to completion", false, String(err?.stack ?? err));
   } finally {
@@ -240,7 +240,7 @@ async function openSpread(run, { farUrl } = {}) {
     const calls = run.calls.filter((c) => hasImage(c.body));
     check("two API calls: the canvas and one of the stacked divs (not three)", calls.length === 2, calls.length);
     const sizes = calls.map((c) => imageSizeOf(c.body));
-    check("both went by screenshot of their box (no original for canvas or background), about 300x427", sizes.every((z) => z && near(z.width, 300) && near(z.height, 427)), sizes);
+    check("both went by screenshot of their 300x427 box (no original for canvas or background), scaled to 1024 px tall", sizes.every((z) => z && z.height === 1024 && near((z.width * 427) / 1024, 300)), sizes);
     const onCanvas = s.images.find((c) => sameRect(c.box, s.canvas));
     const onPage = s.images.find((c) => sameRect(c.box, s.page));
     const want = (img) => expectedBoxes(img);
