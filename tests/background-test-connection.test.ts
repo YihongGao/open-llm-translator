@@ -50,9 +50,11 @@ beforeEach(async () => {
     runtime: {
       getURL: (p: string) => `chrome-extension://abc/${p}`,
       onConnect: noop,
+      onInstalled: noop,
       onMessage: { addListener: (l: Listener) => (onMessage = l) },
     },
     commands: { onCommand: noop },
+    contextMenus: { onClicked: noop },
     storage: {
       local: {
         get: async () => ({ ...store }),

@@ -15,11 +15,13 @@ import {
   PROVIDERS,
   clearApiKey,
   TARGET_LANGUAGES,
+  IMAGE_MODELS,
   fillModelSelect,
   keyFieldHint,
   loadSettings,
   providerLabel,
   providerOf,
+  resolveImageModel,
   saveSettings,
   typedKeyPatch,
   type KeySetting,
@@ -45,9 +47,11 @@ const form = $<HTMLFormElement>("form");
 const model = $<HTMLSelectElement>("model");
 const targetLang = $<HTMLSelectElement>("targetLang");
 const uiLanguage = $<HTMLSelectElement>("uiLanguage");
+const imageModel = $<HTMLSelectElement>("imageModel");
 const status = $<HTMLSpanElement>("status");
 const modelNote = $<HTMLParagraphElement>("modelNote");
 const targetLangNote = $<HTMLParagraphElement>("targetLangNote");
+const imageModelNote = $<HTMLParagraphElement>("imageModelNote");
 const testBtn = $<HTMLButtonElement>("test");
 /**
  * One write-only password field per provider, id = its settings key. A saved
@@ -104,6 +108,9 @@ function fillGeneratedText(): void {
   const selectedModel = model.value;
   fillModelSelect(model);
   model.value = selectedModel;
+  const selectedImageModel = imageModel.value;
+  fillModelSelect(imageModel, IMAGE_MODELS);
+  imageModel.value = selectedImageModel;
   const chosen = uiLanguage.value || "auto";
   uiLanguage.replaceChildren(
     new Option(t("optionsUiLangAuto", UI_LOCALE_LABELS[localeFor(browserLanguage())]), "auto"),
@@ -181,8 +188,7 @@ function typedKeyForModel(): string {
 }
 
 function showNote(note: HTMLElement, message: string): void {
-  targetLangNote.textContent = "";
-  modelNote.textContent = "";
+  for (const n of [targetLangNote, modelNote, imageModelNote]) n.textContent = "";
   note.textContent = message;
   note.className = "save-note ok";
 }
@@ -206,6 +212,7 @@ function applyStored(s: Settings): void {
   }
   model.value = s.model;
   targetLang.value = s.targetLang;
+  imageModel.value = resolveImageModel(s.imageModel);
   markActiveKey();
   showStoredKeys(s);
 }
@@ -234,6 +241,10 @@ model.addEventListener("change", () => {
 
 targetLang.addEventListener("change", () => {
   void saveSettings({ targetLang: targetLang.value }).then(() => showNote(targetLangNote, t("optionsTargetLangSaved")));
+});
+
+imageModel.addEventListener("change", () => {
+  void saveSettings({ imageModel: imageModel.value }).then(() => showNote(imageModelNote, t("optionsSaved")));
 });
 
 for (const { input } of keyInputs) input.addEventListener("input", showKeyWarning);

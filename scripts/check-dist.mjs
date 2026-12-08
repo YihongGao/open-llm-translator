@@ -11,7 +11,7 @@
 //   - no remote or dynamic code: eval(, new Function(, importScripts(,
 //     import("http…") — MV3 forbids executing code not shipped in the package
 //   - no \uXXXX-escaped CJK text (reads as obfuscation to store reviewers)
-//   - no debug helpers: llmtMeasurePrompts and llmtToggleTab must be compiled out (__LLMT_DEBUG__)
+//   - no debug helpers: llmtMeasurePrompts, llmtToggleTab and llmtTranslateImage must be compiled out (__LLMT_DEBUG__)
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 
@@ -57,7 +57,7 @@ for (const f of files.filter((f) => f.endsWith(".map"))) problems.push(`source m
 // store rejects as Red Titanium.
 const ESCAPED_CJK = /\\u[4-9][0-9A-Fa-f]{3}/;
 const REMOTE_CODE = [/\beval\(/, /\bnew Function\(/, /\bimportScripts\(/, /\bimport\(\s*["'`]https?:/];
-const DEBUG_HELPERS = ["llmtMeasurePrompts", "llmtToggleTab"];
+const DEBUG_HELPERS = ["llmtMeasurePrompts", "llmtToggleTab", "llmtTranslateImage"];
 for (const f of files.filter((f) => f.endsWith(".js"))) {
   const src = await readFile(`${dir}/${f}`, "utf8");
   for (const re of REMOTE_CODE) if (re.test(src)) problems.push(`${f} matches ${re}`);
