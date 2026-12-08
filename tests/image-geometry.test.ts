@@ -298,6 +298,50 @@ describe("coverFor", () => {
     expect(coverFor(new Uint8ClampedArray(200 * 200 * 4).fill(255), size, [85, 60, 115, 140], white).bubble).toBe(false);
   });
 
+  it("leaves a panel alone that the page margin's flood runs round", () => {
+    // A caption printed on the white margin, x 150..180. To its left a framed panel (x 105..140, grey)
+    // stands in the margin, and further left a large dark panel closes the search area.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const panel = x >= 105 && x < 140 && y >= 40 && y < 170;
+        const text = x >= 150 && x < 180 && y >= 40 && y < 160 && x % 10 < 6 && y % 8 < 6;
+        const v = x < 100 ? 20 : panel ? 128 : text ? 0 : 255;
+        data.set([v, v, v, 255], (y * 200 + x) * 4);
+      }
+    const { shape, text } = coverFor(data, size, [150, 40, 180, 160], white);
+    // Its white rows above and below the panel may be covered; no pixel of the panel.
+    expect(covered(shape).filter(([x, y]) => x >= 105 && x < 140 && y >= 40 && y < 170)).toEqual([]);
+    expect(text[0]).toBeGreaterThanOrEqual(140);
+  });
+
+  /** White between dark walls at x < 25 and x >= 175, with small glyphs in the box [80, 40, 120, 160]. */
+  function panel(dark: (x: number, y: number) => boolean): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const glyph = x >= 85 && x < 115 && y >= 45 && y < 155 && x % 10 < 6 && y % 8 < 6;
+        const v = x < 25 || x >= 175 || glyph || dark(x, y) ? 0 : 255;
+        data.set([v, v, v, 255], (y * 200 + x) * 4);
+      }
+    return data;
+  }
+
+  it("is no bubble where the flood goes round a figure (text in a white panel)", () => {
+    // Narrower than a glyph gap from the text, so the cover's rows reach across it.
+    const data = panel((x, y) => x >= 125 && x < 160 && y >= 60 && y < 140);
+    expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
+  });
+
+  it("keeps the cover finite where rows of the flood are cut off from the text", () => {
+    // A bar from the right wall across the box's middle: the flood goes round it on the left, so its rows
+    // there hold no flood over the middle of the box.
+    const data = panel((x, y) => x >= 50 && y >= 95 && y < 110);
+    const { shape, text } = coverFor(data, size, [80, 40, 120, 160], white);
+    expect(shape.flat().every(Number.isFinite)).toBe(true);
+    expect(text.every(Number.isFinite)).toBe(true);
+  });
+
   it("is no bubble where a closed area of one colour is textured (a tree trunk on a colour cover)", () => {
     // The bubble's shape, closed by its outline, but its inside is bark: within the flood's tolerance
     // of the colour everywhere, yet rough.

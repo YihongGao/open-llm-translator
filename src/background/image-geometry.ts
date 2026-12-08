@@ -170,6 +170,12 @@ const MIN_BUBBLE_SHARE = 0.5;
  * and tone up to 14; a tree trunk and grass on the colour cover, closed in by darker leaves, 27 to 30.
  */
 const MAX_BUBBLE_ROUGHNESS = 20;
+/**
+ * Px (of the sent image, SENT_LONG_EDGE long) of the largest patch inside a bubble the flood may go
+ * round. Measured on sunday-webry pages, 2026-12-08: glyphs up to 392, a large title glyph 744, a
+ * helmet's horns poking into a bubble's edge 1555; two figures in a white panel a bubble opens onto, 3187.
+ */
+const MAX_HOLE = 2000;
 /** The cover outline has at most this many bands of rows. */
 const MAX_BANDS = 64;
 /** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
@@ -249,27 +255,46 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
     leaks(sy0 === 0, w, (i) => i) ||
     leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i);
 
-  // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET.
+  // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET. A span is the
+  // run of flooded pixels over the middle of the text box, across gaps no wider than a glyph (the
+  // box's short side). Not the flood's whole width: on a page margin the flood runs round a panel,
+  // which would be covered with it (sunday-webry page 2, 2026-12-08).
+  const glyph = Math.min(bx1 - bx0, by1 - by0);
+  const [mx0, mx1] = [Math.round(bx0 + qx), Math.round(bx1 - qx)];
   const spans: ([number, number] | null)[] = [];
   for (let y = sy0; y <= sy1; y++) {
     let lo = Infinity;
     let hi = -Infinity;
-    for (let x = sx0; x <= sx1; x++)
-      if (reached[(y - sy0) * w + (x - sx0)]) {
-        lo = Math.min(lo, x);
-        hi = Math.max(hi, x + 1);
+    let runLo = -1;
+    let last = -Infinity;
+    const close = () => {
+      if (runLo >= 0 && runLo <= mx1 && last >= mx0) [lo, hi] = [Math.min(lo, runLo), Math.max(hi, last + 1)];
+    };
+    for (let x = sx0; x <= sx1; x++) {
+      if (!reached[(y - sy0) * w + (x - sx0)]) continue;
+      if (x - last - 1 > glyph) {
+        close();
+        runLo = x;
       }
+      last = x;
+    }
+    close();
     spans.push(lo + INSET < hi - INSET ? [lo + INSET, hi - INSET] : null);
   }
   const rowOf = (y: number) => spans[y - sy0] ?? null;
-  // The flood is connected and contains text box rows, so its rows are one run.
   const rows = spans.flatMap((s, i) => (s ? [sy0 + i] : []));
 
-  // No outline all round (text on open artwork, screentone, a burst with gaps): a shape that follows
-  // the colours there comes out ragged, so cover the padded rectangle, with round corners.
+  // No outline all round (text on open artwork, screentone, a burst with gaps), or no bubble inside it
+  // (a scrap, rough colour, a panel with figures in it): a shape that follows the colours there comes
+  // out ragged, so cover the padded rectangle, with round corners.
   const flooded = queue.length / 2;
-  if (open || !rows.length || flooded < MIN_BUBBLE_SHARE * (bx1 - bx0) * (by1 - by0) || spread / flooded > MAX_BUBBLE_ROUGHNESS)
-    return { shape: roundedCorners(padded), text: padded, bubble: false };
+  const bubble =
+    !open &&
+    rows.length > 0 &&
+    flooded >= MIN_BUBBLE_SHARE * (bx1 - bx0) * (by1 - by0) &&
+    spread / flooded <= MAX_BUBBLE_ROUGHNESS &&
+    largestHole(reached, search, rowOf, MAX_HOLE) <= MAX_HOLE;
+  if (!bubble) return { shape: roundedCorners(padded), text: padded, bubble: false };
 
   // A closed bubble: the cover is its inside and nothing else, even where the model's box sticks out
   // of it, so the outline and the artwork around it stay. Each band of rows takes its narrowest row:
@@ -290,13 +315,45 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
         hi = Math.min(hi, s[1]);
       }
     }
-    if (lo >= hi) continue;
+    if (!(lo < hi) || lo === -Infinity) continue;
     left.push([lo, y], [lo, end]);
     right.push([hi, y], [hi, end]);
   }
   const shape = [...left, ...right.reverse()];
 
   return { shape, text: largestRectIn(rowOf, top, bottom), bubble: true };
+}
+
+/**
+ * Area of the largest connected patch of pixels inside the row spans that the flood did not reach,
+ * counted up to `limit` + 1. In a bubble those are glyphs; anything much larger is artwork.
+ */
+function largestHole(reached: Uint8Array, [sx0, sy0, sx1]: PxBox, rowOf: (y: number) => readonly [number, number] | null, limit: number): number {
+  const w = sx1 - sx0 + 1;
+  const h = reached.length / w;
+  const inHole = (x: number, y: number) => {
+    const s = rowOf(sy0 + y);
+    return !!s && sx0 + x >= s[0] && sx0 + x < s[1] && !reached[y * w + x];
+  };
+  const seen = new Uint8Array(reached.length);
+  let largest = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (seen[y * w + x] || !inHole(x, y)) continue;
+      seen[y * w + x] = 1;
+      const queue = [x, y];
+      for (let q = 0; q < queue.length && queue.length / 2 <= limit; q += 2) {
+        const [cx, cy] = [queue[q]!, queue[q + 1]!];
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]] as const) {
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx] || !inHole(nx, ny)) continue;
+          seen[ny * w + nx] = 1;
+          queue.push(nx, ny);
+        }
+      }
+      largest = Math.max(largest, queue.length / 2);
+      if (largest > limit) return largest;
+    }
+  return largest;
 }
 
 /** Share of the rectangle left free on each side, so the translation does not touch the outline. */
