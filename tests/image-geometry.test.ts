@@ -254,10 +254,10 @@ describe("coverFor", () => {
   });
 
   /** Pixels whose centre the polygon covers (even-odd rule). */
-  function covered(shape: readonly (readonly [number, number])[]): [number, number][] {
+  function covered(shape: readonly (readonly [number, number])[], side = 200): [number, number][] {
     const out: [number, number][] = [];
-    for (let y = 0; y < 200; y++)
-      for (let x = 0; x < 200; x++) {
+    for (let y = 0; y < side; y++)
+      for (let x = 0; x < side; x++) {
         const [cx, cy] = [x + 0.5, y + 0.5];
         let inside = false;
         for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
@@ -293,9 +293,51 @@ describe("coverFor", () => {
       expect(((corner[0] - 100) / 28) ** 2 + ((corner[1] - 100) / 55) ** 2).toBeLessThanOrEqual(1);
   });
 
-  it("tells a closed bubble from text on open artwork", () => {
-    expect(coverFor(bubble(), size, [85, 60, 115, 140], white).bubble).toBe(true);
-    expect(coverFor(new Uint8ClampedArray(200 * 200 * 4).fill(255), size, [85, 60, 115, 140], white).bubble).toBe(false);
+  it("covers text on a plain page solid, within the padded box", () => {
+    // Nothing but paper round it: painting it over hides nothing else.
+    const cover = coverFor(new Uint8ClampedArray(200 * 200 * 4).fill(255), size, [85, 60, 115, 140], white);
+    expect(cover.bubble).toBe(true);
+    const ys = cover.shape.map(([, y]) => y);
+    expect(Math.min(...ys)).toBeGreaterThan(40);
+    expect(Math.max(...ys)).toBeLessThan(160);
+  });
+
+  it("blurs text on light hatching rather than painting it over", () => {
+    // No outline: the flood runs off over the hatching on every side. A cover cut at the padded box
+    // would hide the hatching, light as it is.
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const text = x >= 175 && x < 225 && y >= 145 && y < 255 && x % 6 < 4 && y % 8 < 6;
+        const v = text ? 0 : (x + y) % 6 < 1 ? 220 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    expect(coverFor(data, { width: 400, height: 400 }, [175, 145, 225, 255], white).bubble).toBe(false);
+  });
+
+  /** Inside a white ellipse bubble 90x160 in the middle of a 400x400 page, its outline thin and black. */
+  const inOpenBubble = ([x, y]: readonly [number, number]) => ((x - 200) / 46) ** 2 + ((y - 200) / 82) ** 2 <= 1;
+  /** That bubble on white paper, open at the bottom (x 194..206), with text in [175, 145, 225, 255]. */
+  function openBubble(): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const e = ((x - 200) / 45) ** 2 + ((y - 200) / 80) ** 2;
+        const gap = y > 240 && Math.abs(x - 200) < 6;
+        const text = x >= 175 && x < 225 && y >= 145 && y < 255 && x % 6 < 4 && y % 8 < 6;
+        const v = (e > 1 && e <= 1.08 && !gap) || text ? 0 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    return data;
+  }
+
+  it("covers a bubble that opens onto the page solid, inside its outline", () => {
+    // The flood runs out through the gap and round the outside, but the outline, long and thin,
+    // stops the cover (sunday-webry, 2026-12-09: a cover spilling past a bubble onto a girl's hair).
+    const cover = coverFor(openBubble(), { width: 400, height: 400 }, [175, 145, 225, 255], white);
+    expect(cover.bubble).toBe(true);
+    // Past the outline only at the bottom, where it is open.
+    expect(covered(cover.shape, 400).filter((p) => !inOpenBubble(p) && p[1] < 240)).toEqual([]);
   });
 
   it("leaves a panel alone that the page margin's flood runs round", () => {
@@ -327,9 +369,26 @@ describe("coverFor", () => {
     return data;
   }
 
-  it("is no bubble where the flood goes round a figure (text in a white panel)", () => {
-    // Narrower than a glyph gap from the text, so the cover's rows reach across it.
+  it("cuts artwork out of the cover that reaches in beside the text (a figure in a white panel)", () => {
+    // Narrower than a glyph gap from the text, so the cover's rows would reach across it.
     const data = panel((x, y) => x >= 125 && x < 160 && y >= 60 && y < 140);
+    const cover = coverFor(data, size, [80, 40, 120, 160], white);
+    expect(cover.bubble).toBe(true);
+    expect(covered(cover.shape).filter(([x, y]) => x >= 125 && x < 160 && y >= 60 && y < 140)).toEqual([]);
+  });
+
+  it("is no bubble where artwork reaches into the middle of the text", () => {
+    // An outline of the artwork (a strand of hair, 3 px thick) runs right across the text.
+    const data = panel((x, y) => y > 20 && y < 180 && Math.abs(x - 40 - ((y - 20) * 120) / 160) < 2);
+    expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
+  });
+
+  it("is no bubble where the flood runs on into a near colour (skin beside a bubble on a colour page)", () => {
+    // Beside the text the paper turns skin-coloured, within the flood's tolerance of white. The rest of
+    // the panel is plain paper, so the flood as a whole is flat; what the cover would paint over is not.
+    const data = panel(() => false);
+    for (let y = 40; y < 160; y++)
+      for (let x = 120; x < 175; x++) if (data[(y * 200 + x) * 4] === 255) data.set([255, 222, 207, 255], (y * 200 + x) * 4);
     expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
   });
 
@@ -364,9 +423,10 @@ describe("coverFor", () => {
   });
 
   it("covers text on open coloured artwork with a rounded rectangle, not a ragged shape", () => {
-    // Speckled green artwork: the flood of its colour runs out of the search area on every side.
+    // Textured green artwork, every pixel within the flood's tolerance: it runs out of the search
+    // area on every side.
     const data = new Uint8ClampedArray(200 * 200 * 4);
-    for (let i = 0; i < 200 * 200; i++) data.set(i % 7 === 0 ? [20, 60, 20, 255] : [60, 140, 60, 255], i * 4);
+    for (let i = 0; i < 200 * 200; i++) data.set(i % 2 ? [20, 100, 20, 255] : [60, 140, 60, 255], i * 4);
     const box = [85, 60, 115, 140] as const;
     const { shape, text } = coverFor(data, size, box, [60, 140, 60]);
     const [xs, ys] = [shape.map(([x]) => x), shape.map(([, y]) => y)];
