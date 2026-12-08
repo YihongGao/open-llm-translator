@@ -389,6 +389,15 @@ describe("cleanup", () => {
     expect(document.querySelector("llmt-image-layer")).toBeNull();
   });
 
+  it("notices a new src at once, while the browser still reports the old file as currentSrc", async () => {
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    Object.defineProperty(img, "currentSrc", { get: () => SRC }); // updated only after the new file loads
+    await ok();
+    img.src = "https://img.test/page-2.png";
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
   it("keeps the overlay through class and style changes that leave the picture alone", async () => {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
     await ok();

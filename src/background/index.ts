@@ -8,6 +8,7 @@ import {
   type OpenOptionsMessage,
   type TestConnectionMessage,
   type TestConnectionResult,
+  type TranslateScreenImagesMessage,
   type TranslateEvent,
   type TranslateRequest,
 } from "../shared/messages";
@@ -182,6 +183,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
       // chrome://, the Web Store and similar pages cannot be scripted.
       if (!res.ok) console.info("[llmt] this tab cannot be translated:", describeTabOrigin(tab.url));
     });
+  } else if (command === "translate-images") {
+    // Works where right-click does not: viewers that cancel contextmenu. The shortcut grants activeTab.
+    void translateImages(tab, { kind: "visible" });
   } else if (command === "toggle-subtitles") {
     // Only offered on YouTube; elsewhere the shortcut does nothing. The URL is
     // read after the shortcut granted activeTab, rather than trusting the
@@ -195,7 +199,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 
 // ---------------------------------------------------------------------------
 // Right-click "translate this image" / "translate images on screen". The click grants activeTab for the tab,
-// which allows injection and captureVisibleTab.
+// which allows injection and captureVisibleTab. The shortcut and the popup button reach the same handler.
 
 chrome.runtime.onInstalled.addListener(registerImageMenu);
 
@@ -217,9 +221,16 @@ if (__LLMT_DEBUG__) {
 // Options page "Test connection".
 
 chrome.runtime.onMessage.addListener(
-  (msg: TestConnectionMessage | OpenOptionsMessage, sender, sendResponse) => {
+  (msg: TestConnectionMessage | OpenOptionsMessage | TranslateScreenImagesMessage, sender, sendResponse) => {
     if (msg?.type === "llmt-open-options") {
       void chrome.runtime.openOptionsPage();
+      return false;
+    }
+    if (msg?.type === "llmt-translate-screen-images") {
+      // Only our popup: opening it granted activeTab for this tab, which captureVisibleTab needs.
+      if (!sender.url?.startsWith(chrome.runtime.getURL("popup.html")) || typeof msg.tabId !== "number") return false;
+      void chrome.tabs.get(msg.tabId).then((tab) => translateImages(tab, { kind: "visible" }));
+      sendResponse({ ok: true });
       return false;
     }
     if (msg?.type !== "llmt-test-connection") return false;

@@ -10,6 +10,7 @@ import {
   providerOf,
   saveSettings,
 } from "../shared/settings";
+import type { TranslateScreenImagesMessage } from "../shared/messages";
 import { siteUrl } from "../shared/site";
 import { getTabState, isRestrictedUrl, setTabLanguage, toggleTab } from "../shared/tab-control";
 import { isYouTubeWatchUrl } from "../shared/youtube-bridge";
@@ -21,6 +22,7 @@ const targetLang = $<HTMLSelectElement>("targetLang");
 const model = $<HTMLSelectElement>("model");
 const toggleBtn = $<HTMLButtonElement>("toggle");
 const subsBtn = $<HTMLButtonElement>("subs");
+const imagesBtn = $<HTMLButtonElement>("images");
 const note = $<HTMLParagraphElement>("note");
 const warnText = $<HTMLSpanElement>("warnText");
 
@@ -47,10 +49,10 @@ $("shortcuts").addEventListener("click", () => {
 });
 
 /** Shortcuts as the user actually configured them (e.g. "⌥A"), "" if unset. */
-async function shortcutLabels(): Promise<{ page: string; subtitles: string }> {
+async function shortcutLabels(): Promise<{ page: string; subtitles: string; images: string }> {
   const commands = await chrome.commands.getAll();
   const of = (name: string) => commands.find((c) => c.name === name)?.shortcut ?? "";
-  return { page: of("toggle-translation"), subtitles: of("toggle-subtitles") };
+  return { page: of("toggle-translation"), subtitles: of("toggle-subtitles"), images: of("translate-images") };
 }
 
 const withShortcut = (label: string, shortcut: string) => (shortcut ? t("popupWithShortcut", label, shortcut) : label);
@@ -82,8 +84,10 @@ async function init(): Promise<void> {
     toggleBtn.textContent = withShortcut(t(active ? "popupShowOriginal" : "popupTranslatePage"), shortcut);
   };
 
+  imagesBtn.textContent = withShortcut(t("popupTranslateImages"), shortcuts.images);
   if (tabId === undefined || isRestrictedUrl(tab?.url)) {
     toggleBtn.disabled = true;
+    imagesBtn.disabled = true;
     toggleBtn.textContent = t("popupCannotTranslate");
     note.textContent = t("popupNoteRestrictedPages");
   } else {
@@ -98,6 +102,14 @@ async function init(): Promise<void> {
       }
       toggleBtn.textContent = t("popupCannotTranslate");
       note.textContent = t("popupNoteNotAllowed");
+    });
+
+    // Images on screen: for viewers that block the right-click menu. The popup closes after the request so only the page is left to capture.
+    imagesBtn.addEventListener("click", async () => {
+      imagesBtn.disabled = true;
+      const msg: TranslateScreenImagesMessage = { type: "llmt-translate-screen-images", tabId };
+      await chrome.runtime.sendMessage(msg);
+      window.close();
     });
 
     // Bilingual subtitles: on YouTube video pages, or wherever they are already on.

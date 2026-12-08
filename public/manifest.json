@@ -37,6 +37,10 @@
     "toggle-subtitles": {
       "suggested_key": { "default": "Alt+S" },
       "description": "__MSG_cmdToggleSubtitles__"
+    },
+    "translate-images": {
+      "suggested_key": { "default": "Alt+I" },
+      "description": "__MSG_cmdTranslateImages__"
     }
   },
   "options_page": "options.html"

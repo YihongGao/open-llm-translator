@@ -107,6 +107,12 @@ export interface OpenOptionsMessage {
   type: "llmt-open-options";
 }
 
+// popup -> background: translate the images on screen in a tab (the same as the shortcut).
+export interface TranslateScreenImagesMessage {
+  type: "llmt-translate-screen-images";
+  tabId: number;
+}
+
 // any page -> background (chrome.runtime.sendMessage)
 export interface TestConnectionMessage {
   type: "llmt-test-connection";

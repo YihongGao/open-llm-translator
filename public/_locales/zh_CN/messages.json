@@ -5,6 +5,9 @@
   "cmdTogglePage": {
     "message": "切换此页翻译"
   },
+  "cmdTranslateImages": {
+    "message": "翻译屏幕上的图片"
+  },
   "cmdToggleSubtitles": {
     "message": "切换 YouTube 双语字幕"
   },
@@ -93,6 +96,9 @@
   },
   "popupSubsOn": {
     "message": "开启双语字幕"
+  },
+  "popupTranslateImages": {
+    "message": "翻译屏幕上的图片"
   },
   "popupSubsOff": {
     "message": "关闭双语字幕"

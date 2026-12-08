@@ -112,11 +112,13 @@
         background: var(--accent-fill-hover);
       }
       #toggle:disabled,
-      #subs:disabled {
+      #subs:disabled,
+      #images:disabled {
         opacity: 0.5;
         cursor: not-allowed;
       }
-      #subs {
+      #subs,
+      #images {
         display: none;
         width: 100%;
         margin-top: 8px;
@@ -130,14 +132,17 @@
         font-weight: 600;
         cursor: pointer;
       }
-      #subs.show {
+      #subs.show,
+      #images {
         display: block;
       }
-      #subs:hover:not(:disabled) {
+      #subs:hover:not(:disabled),
+      #images:hover:not(:disabled) {
         background: var(--field);
       }
       #toggle:focus-visible,
       #subs:focus-visible,
+      #images:focus-visible,
       select:focus-visible,
       .link:focus-visible {
         outline: 2px solid var(--accent);
@@ -185,6 +190,7 @@
 
     <button type="button" id="toggle" data-i18n="popupTranslatePage">Translate this page</button>
     <button type="button" id="subs" data-i18n="popupSubsOn">Turn on bilingual subtitles</button>
+    <button type="button" id="images" data-i18n="popupTranslateImages">Translate images on screen</button>
     <p id="note" role="status"></p>
 
     <footer>

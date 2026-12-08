@@ -7,6 +7,10 @@
     "message": "Toggle translation on this page",
     "description": "Keyboard command description"
   },
+  "cmdTranslateImages": {
+    "message": "Translate images on screen",
+    "description": "Keyboard command description"
+  },
   "cmdToggleSubtitles": {
     "message": "Toggle YouTube bilingual subtitles",
     "description": "Keyboard command description"
@@ -101,6 +105,9 @@
   },
   "popupSubsOn": {
     "message": "Turn on bilingual subtitles"
+  },
+  "popupTranslateImages": {
+    "message": "Translate images on screen"
   },
   "popupSubsOff": {
     "message": "Turn off bilingual subtitles"

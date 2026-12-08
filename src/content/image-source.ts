@@ -81,7 +81,9 @@ export function canSendOriginal(f: OriginalFacts): boolean {
 
 /** A picture: an <img>, a <canvas>, or any element whose CSS background shows an image. */
 export function pictureSource(el: Element): string | null {
-  if (el instanceof HTMLImageElement) return el.currentSrc || el.src;
+  // currentSrc lags behind a new src until the file loads; src alone misses a srcset choice. Both change the key.
+  if (el instanceof HTMLImageElement) return `${el.currentSrc}
+${el.src}`;
   if (el instanceof HTMLCanvasElement) return `canvas:${el.width}x${el.height}`;
   const bg = getComputedStyle(el).backgroundImage;
   return bg.includes("url(") ? bg : null;
