@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  bubbleBackground,
   coverFor,
   cropFor,
   isVertical,
   padFor,
-  perimeterSamples,
   pickFill,
   sentSize,
   toImageFractions,
@@ -122,61 +122,48 @@ describe("isVertical", () => {
 describe("pickFill", () => {
   const px = (r: number, g: number, b: number): Rgb => [r, g, b];
 
-  it("takes the per-channel median, so a few dark outliers (the bubble outline) do not tint it", () => {
-    const samples = [px(250, 250, 250), px(252, 252, 252), px(251, 251, 251), px(0, 0, 0), px(20, 20, 20)];
-    expect(pickFill(samples).fill).toBe("rgb(250, 250, 250)");
-  });
-
-  it("picks dark ink on a light fill and light ink on a dark fill", () => {
-    expect(pickFill([px(255, 255, 255)]).ink).toBe("#111111");
-    expect(pickFill([px(20, 20, 30)]).ink).toBe("#ffffff");
-    expect(pickFill([px(255, 220, 0)]).ink).toBe("#111111");
-    expect(pickFill([px(40, 60, 200)]).ink).toBe("#ffffff");
-  });
-
-  it("falls back to white with no samples", () => {
-    expect(pickFill([])).toEqual({ fill: "rgb(255, 255, 255)", ink: "#111111" });
+  it("fills with the background and picks ink that reads on it", () => {
+    expect(pickFill(px(250, 250, 250))).toEqual({ fill: "rgb(250, 250, 250)", ink: "#111111" });
+    expect(pickFill(px(20, 20, 30)).ink).toBe("#ffffff");
+    expect(pickFill(px(255, 220, 0)).ink).toBe("#111111");
+    expect(pickFill(px(40, 60, 200)).ink).toBe("#ffffff");
   });
 });
 
-describe("perimeterSamples", () => {
-  /** 100x100 grey page with a white bubble (20..80) holding black text (40..60). */
-  function page(): Uint8ClampedArray {
+describe("bubbleBackground", () => {
+  const size = { width: 100, height: 100 };
+  /** 100x100 page: `paint(x, y)` gives each pixel's grey level. */
+  function page(paint: (x: number, y: number) => number): Uint8ClampedArray {
     const data = new Uint8ClampedArray(100 * 100 * 4);
     for (let y = 0; y < 100; y++)
       for (let x = 0; x < 100; x++) {
-        const v = x >= 40 && x < 60 && y >= 40 && y < 60 ? 0 : x >= 20 && x < 80 && y >= 20 && y < 80 ? 255 : 128;
+        const v = paint(x, y);
         data.set([v, v, v, 255], (y * 100 + x) * 4);
       }
     return data;
   }
+  /** Vertical text: black columns 3 px wide every 8 px inside `box`, on `bg`. */
+  const text = (x: number, y: number, [x0, y0, x1, y1]: readonly [number, number, number, number], ink: number, bg: number) =>
+    x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) % 8 < 3 ? ink : bg;
 
-  it("samples the padded outline, which lies on the bubble background and not on the glyphs", () => {
-    const samples = perimeterSamples(page(), { width: 100, height: 100 }, [40, 40, 60, 60]);
-    expect(samples.length).toBeGreaterThan(20);
-    expect(samples.every(([r]) => r === 255)).toBe(true);
-    expect(pickFill(samples).fill).toBe("rgb(255, 255, 255)");
+  it("is the bubble's white behind black text", () => {
+    const rgba = page((x, y) => (x >= 20 && x < 80 && y >= 20 && y < 80 ? text(x, y, [30, 30, 70, 70], 0, 255) : 128));
+    expect(bubbleBackground(rgba, size, [30, 30, 70, 70])).toEqual([255, 255, 255]);
   });
 
-  it("samples just outside the glyphs, not on the wider box the overlay draws for tall text", () => {
-    // Grey page, white bubble x 35..65 / y 25..75 hugging tall black text x 40..60 / y 30..70.
-    const data = new Uint8ClampedArray(100 * 100 * 4);
-    for (let y = 0; y < 100; y++)
-      for (let x = 0; x < 100; x++) {
-        const v = x >= 40 && x < 60 && y >= 30 && y < 70 ? 0 : x >= 35 && x < 65 && y >= 25 && y < 75 ? 255 : 128;
-        data.set([v, v, v, 255], (y * 100 + x) * 4);
-      }
-    const box = [40, 30, 60, 70] as const;
-    // The overlay's padding for this box reaches the grey page...
-    expect(pickFill(perimeterSamples(data, { width: 100, height: 100 }, box, padFor(box))).fill).toBe("rgb(128, 128, 128)");
-    // ...the default sampling outline stays on the bubble.
-    expect(pickFill(perimeterSamples(data, { width: 100, height: 100 }, box)).fill).toBe("rgb(255, 255, 255)");
+  it("stays white when the box spills past the bubble onto dark artwork (sunday-webry: a black door beside the bubble)", () => {
+    // White bubble x 20..60 beside a black panel x 60..100; the model boxed the text out to x 75.
+    const rgba = page((x, y) => (x >= 60 ? 20 : text(x, y, [25, 20, 55, 80], 0, 255)));
+    expect(bubbleBackground(rgba, size, [25, 15, 75, 85])).toEqual([255, 255, 255]);
   });
 
-  it("stays inside the image when the padded box reaches past its edge", () => {
-    const samples = perimeterSamples(page(), { width: 100, height: 100 }, [90, 90, 100, 100]);
-    expect(samples.length).toBeGreaterThan(0);
-    expect(samples.every((s) => s.every((c) => Number.isFinite(c)))).toBe(true);
+  it("is black for white text on a black caption box", () => {
+    const rgba = page((x, y) => text(x, y, [20, 20, 80, 80], 255, 0));
+    expect(bubbleBackground(rgba, size, [20, 20, 80, 80])).toEqual([0, 0, 0]);
+  });
+
+  it("is white for a box with no pixels inside the image", () => {
+    expect(bubbleBackground(page(() => 0), size, [120, 120, 130, 130])).toEqual([255, 255, 255]);
   });
 });
 

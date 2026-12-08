@@ -99,57 +99,38 @@ export function isVertical(pxBox: readonly [number, number, number, number], tar
 
 export type Rgb = readonly [number, number, number];
 
-const median = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 255;
+/** Grey levels are counted in this many bands to find the colour most of the box shows. */
+const LUMA_BANDS = 8;
 
-/** Per-channel median: a few dark outliers (the bubble outline, a glyph) do not tint it. */
-export function medianRgb(samples: readonly Rgb[]): Rgb {
-  if (!samples.length) return [255, 255, 255];
-  return [0, 1, 2].map((c) => median(samples.map((s) => s[c]!))) as unknown as Rgb;
-}
-
-/** Background colour as the per-channel median of `samples`, and the text colour that reads on it. */
-export function pickFill(samples: readonly Rgb[]): { fill: string; ink: string } {
-  const [r, g, b] = medianRgb(samples);
-  // Rec. 709 relative luminance on the gamma-encoded values: enough to pick black or white.
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return { fill: `rgb(${r}, ${g}, ${b})`, ink: luminance > 0.5 ? "#111111" : "#ffffff" };
-}
+const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /**
- * Pixels along the outline of `box` (px of an RGBA image `width` wide), every
- * `step` px. The outline sits just outside the glyphs (SAMPLE_PAD), on the
- * bubble's background: the wider padding the overlay draws with reaches past
- * the bubble into the artwork and sampled grey screentone (mangaz, 2026-11-27).
+ * The bubble's own colour: the colour most of the middle half of the text box shows (the same part
+ * coverFor seeds from). Inside a bubble the background outweighs the strokes of the glyphs on it.
+ * Sampling around the box instead read the artwork whenever the model's box reached past the
+ * bubble, and painted white bubbles black or grey (sunday-webry, 2026-12-08).
  */
-export function perimeterSamples(
-  rgba: Uint8ClampedArray,
-  size: Size,
-  box: readonly [number, number, number, number],
-  pad: number | Pad = SAMPLE_PAD,
-  step = 2,
-): Rgb[] {
-  const [x0, y0, x1, y1] = box;
-  const p = asPad(pad);
-  const dx = (x1 - x0) * p.x;
-  const dy = (y1 - y0) * p.y;
-  const left = clampInt(x0 - dx, size.width);
-  const right = clampInt(x1 + dx, size.width);
-  const top = clampInt(y0 - dy, size.height);
-  const bottom = clampInt(y1 + dy, size.height);
-  const out: Rgb[] = [];
-  const at = (x: number, y: number) => {
-    const i = (y * size.width + x) * 4;
-    out.push([rgba[i]!, rgba[i + 1]!, rgba[i + 2]!]);
-  };
-  for (let x = left; x <= right; x += step) {
-    at(x, top);
-    at(x, bottom);
-  }
-  for (let y = top; y <= bottom; y += step) {
-    at(left, y);
-    at(right, y);
-  }
-  return out;
+export function bubbleBackground(rgba: Uint8ClampedArray, size: Size, [x0, y0, x1, y1]: PxBox): Rgb {
+  const [qx, qy] = [(x1 - x0) / 4, (y1 - y0) / 4];
+  const bands: Rgb[][] = Array.from({ length: LUMA_BANDS }, () => []);
+  for (let y = Math.max(0, Math.round(y0 + qy)); y <= Math.min(size.height - 1, y1 - qy); y += 2)
+    for (let x = Math.max(0, Math.round(x0 + qx)); x <= Math.min(size.width - 1, x1 - qx); x += 2) {
+      const i = (y * size.width + x) * 4;
+      const px: Rgb = [rgba[i]!, rgba[i + 1]!, rgba[i + 2]!];
+      bands[Math.min(LUMA_BANDS - 1, Math.floor((luminance(px) / 256) * LUMA_BANDS))]!.push(px);
+    }
+  const most = bands.reduce((a, band) => (band.length > a.length ? band : a));
+  if (!most.length) return [255, 255, 255];
+  // Per-channel median within that band: anti-aliased glyph edges in it do not tint it.
+  const median = (c: number) => most.map((px) => px[c]!).sort((a, b) => a - b)[Math.floor(most.length / 2)]!;
+  return [median(0), median(1), median(2)];
+}
+
+/** The fill for a region on `background`, and the text colour that reads on it. */
+export function pickFill(background: Rgb): { fill: string; ink: string } {
+  const [r, g, b] = background;
+  // Rec. 709 relative luminance on the gamma-encoded values: enough to pick black or white.
+  return { fill: `rgb(${r}, ${g}, ${b})`, ink: luminance(background) / 255 > 0.5 ? "#111111" : "#ffffff" };
 }
 
 const clampInt = (v: number, size: number) => Math.min(size - 1, Math.max(0, Math.round(v)));
