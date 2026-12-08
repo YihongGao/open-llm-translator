@@ -249,10 +249,60 @@ describe("coverFor", () => {
     // White artwork (a road) below the bubble, which the box reaches into.
     for (let y = 160; y < 200; y++) for (let x = 0; x < 200; x++) data.set([255, 255, 255, 255], (y * 200 + x) * 4);
     const { shape } = coverFor(data, size, [85, 60, 115, 175], white);
-    // On the road rows only the box itself is covered, not the road around it.
-    const road = shape.filter(([, y]) => y >= 166);
-    expect(road.length).toBeGreaterThan(0);
-    expect(road.every(([x]) => x >= 84 && x <= 116)).toBe(true);
+    // Not even the part of the box on the road: the glyphs are all inside the bubble.
+    expect(shape.every(insideEllipse)).toBe(true);
+  });
+
+  /** Pixels whose centre the polygon covers (even-odd rule). */
+  function covered(shape: readonly (readonly [number, number])[]): [number, number][] {
+    const out: [number, number][] = [];
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const [cx, cy] = [x + 0.5, y + 0.5];
+        let inside = false;
+        for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+          const [xi, yi] = shape[i]!;
+          const [xj, yj] = shape[j]!;
+          if (yi > cy !== yj > cy && cx < ((xj - xi) * (cy - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+        if (inside) out.push([x, y]);
+      }
+    return out;
+  }
+  const onOutline = ([x, y]: [number, number]) => {
+    const e = ((x - 100) / 28) ** 2 + ((y - 100) / 55) ** 2; // as bubble() draws it
+    return e > 1 && e <= 1.08;
+  };
+
+  it("keeps the bubble's outline: it paints no outline pixel (sunday-webry, outlines erased)", () => {
+    const { shape } = coverFor(bubble(), size, [85, 60, 115, 140], white);
+    const pixels = covered(shape);
+    expect(pixels.length).toBeGreaterThan(30 * 80);
+    expect(pixels.filter(onOutline)).toEqual([]);
+  });
+
+  it("stays inside the bubble when the model's box sticks out of its side onto the artwork", () => {
+    const { shape } = coverFor(bubble(), size, [85, 60, 150, 140], white);
+    expect(Math.max(...shape.map(([x]) => x))).toBeLessThanOrEqual(128);
+  });
+
+  it("lays the text out inside the bubble even when the model's box reaches into its narrow top", () => {
+    const { text } = coverFor(bubble(), size, [85, 46, 115, 140], white);
+    expect(text[2] - text[0]).toBeGreaterThanOrEqual(30);
+    for (const corner of [[text[0], text[1]], [text[2], text[1]], [text[0], text[3]], [text[2], text[3]]] as const)
+      expect(((corner[0] - 100) / 28) ** 2 + ((corner[1] - 100) / 55) ** 2).toBeLessThanOrEqual(1);
+  });
+
+  it("covers text on open coloured artwork with a rounded rectangle, not a ragged shape", () => {
+    // Speckled green artwork: the flood of its colour runs out of the search area on every side.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let i = 0; i < 200 * 200; i++) data.set(i % 7 === 0 ? [20, 60, 20, 255] : [60, 140, 60, 255], i * 4);
+    const box = [85, 60, 115, 140] as const;
+    const { shape, text } = coverFor(data, size, box, [60, 140, 60]);
+    const [xs, ys] = [shape.map(([x]) => x), shape.map(([, y]) => y)];
+    expect([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]).toEqual([...text]);
+    // Rounded: no vertex sits on a corner of the rectangle.
+    expect(shape.some(([x, y]) => (x === text[0] || x === text[2]) && (y === text[1] || y === text[3]))).toBe(false);
   });
 
   it("without an outline (text on open white), stays within the padded rectangle", () => {

@@ -158,8 +158,10 @@ function searchPad([x0, y0, x1, y1]: PxBox): Pad {
 const BACKGROUND_TOLERANCE = 48;
 /** Share of a side of the search area the flood may reach before it counts as having leaked out there. */
 const LEAK_SHARE = 0.03;
-/** Rows per vertex pair of the cover outline at most this many bands tall. */
-const MAX_BANDS = 24;
+/** The cover outline has at most this many bands of rows. */
+const MAX_BANDS = 64;
+/** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
+const INSET = 1;
 
 /**
  * Where to paint over the original text (`shape`, a polygon) and where to lay the
@@ -168,10 +170,9 @@ const MAX_BANDS = 24;
  * A padded rectangle around the text reaches past round bubbles into the artwork
  * (mangaz, 2026-11-27). Instead the bubble's background is flooded from the text
  * box (pixels within BACKGROUND_TOLERANCE of `background`) and the cover follows
- * it row by row, so it stops at the bubble outline. Where the flood runs out of
- * the search area along a side it found no outline there (text on open artwork,
- * screentone, a bubble joined to the next one): that side is cut to the padded
- * rectangle the overlay used before.
+ * it row by row, inside the outline, which stays. Where the flood runs out of the
+ * search area along any side there is no closed outline (text on open artwork,
+ * screentone, a burst with gaps): the cover is the padded rectangle, rounded.
  */
 export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb): { shape: Point[]; text: PxBox } {
   const [bx0, by0, bx1, by1] = box.map(Math.round) as [number, number, number, number];
@@ -221,84 +222,105 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
     return hit / n;
   };
   const leaks = (onBorder: boolean, n: number, at: (i: number) => number) => !onBorder && share(n, at) > LEAK_SHARE;
-  const lx0 = leaks(sx0 === 0, h, (i) => i * w) ? padded[0] : sx0;
-  const lx1 = leaks(sx1 === size.width - 1, h, (i) => i * w + w - 1) ? padded[2] : sx1;
-  const ly0 = leaks(sy0 === 0, w, (i) => i) ? padded[1] : sy0;
-  const ly1 = leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i) ? padded[3] : sy1;
+  const open =
+    leaks(sx0 === 0, h, (i) => i * w) ||
+    leaks(sx1 === size.width - 1, h, (i) => i * w + w - 1) ||
+    leaks(sy0 === 0, w, (i) => i) ||
+    leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i);
 
-  // Row spans of the flood, always covering the text box itself.
+  // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET.
   const spans: ([number, number] | null)[] = [];
-  for (let y = ly0; y <= ly1; y++) {
+  for (let y = sy0; y <= sy1; y++) {
     let lo = Infinity;
     let hi = -Infinity;
-    for (let x = lx0; x <= lx1; x++)
+    for (let x = sx0; x <= sx1; x++)
       if (reached[(y - sy0) * w + (x - sx0)]) {
         lo = Math.min(lo, x);
-        hi = Math.max(hi, x);
+        hi = Math.max(hi, x + 1);
       }
-    if (y >= by0 && y <= by1) {
-      lo = Math.min(lo, Math.max(bx0, lx0));
-      hi = Math.max(hi, Math.min(bx1, lx1));
-    }
-    spans.push(lo <= hi ? [lo, hi] : null);
+    spans.push(lo + INSET < hi - INSET ? [lo + INSET, hi - INSET] : null);
   }
-  const rowOf = (y: number) => spans[y - ly0] ?? null;
-
+  const rowOf = (y: number) => spans[y - sy0] ?? null;
   // The flood is connected and contains text box rows, so its rows are one run.
-  const rows = spans.flatMap((s, i) => (s ? [ly0 + i] : []));
-  if (!rows.length) return { shape: corners(padded), text: padded };
-  const top = rows[0]!;
-  const bottom = rows.at(-1)! + 1;
+  const rows = spans.flatMap((s, i) => (s ? [sy0 + i] : []));
 
-  // Outline: the union of each band's spans, left side down, right side up.
+  // No outline all round (text on open artwork, screentone, a burst with gaps): a shape that follows
+  // the colours there comes out ragged, so cover the padded rectangle, with round corners.
+  if (open || !rows.length) return { shape: roundedCorners(padded), text: padded };
+
+  // A closed bubble: the cover is its inside and nothing else, even where the model's box sticks out
+  // of it, so the outline and the artwork around it stay. Each band of rows takes its narrowest row:
+  // its widest would step out over the outline wherever the bubble curves.
+  const top = rows[0]! + INSET;
+  const bottom = rows.at(-1)! + 1 - INSET;
   const band = Math.max(1, Math.ceil((bottom - top) / MAX_BANDS));
   const left: Point[] = [];
   const right: Point[] = [];
   for (let y = top; y < bottom; y += band) {
     const end = Math.min(bottom, y + band);
-    let lo = Infinity;
-    let hi = -Infinity;
+    let lo = -Infinity;
+    let hi = Infinity;
     for (let r = y; r < end; r++) {
       const s = rowOf(r);
       if (s) {
-        lo = Math.min(lo, s[0]);
-        hi = Math.max(hi, s[1] + 1);
+        lo = Math.max(lo, s[0]);
+        hi = Math.min(hi, s[1]);
       }
     }
-    // One vertex per band, at its middle row: corners at the band's edges would step out past a
-    // round bubble wherever its outline curves.
-    left.push([lo, (y + end) / 2]);
-    right.push([hi, (y + end) / 2]);
+    if (lo >= hi) continue;
+    left.push([lo, y], [lo, end]);
+    right.push([hi, y], [hi, end]);
   }
-  // The first and last rows close it off at their own width, not their band's.
-  const [first, last] = [rowOf(top)!, rowOf(bottom - 1)!];
-  left.unshift([first[0], top]);
-  right.unshift([first[1] + 1, top]);
-  left.push([last[0], bottom]);
-  right.push([last[1] + 1, bottom]);
   const shape = [...left, ...right.reverse()];
 
-  // Text: as wide as the bubble is on every row of the text box, then as tall as that width allows,
-  // inside the padded rectangle so it reads like the overlay did before.
-  let tx0 = padded[0];
-  let tx1 = padded[2] + 1;
-  for (let y = Math.max(by0, top); y < Math.min(by1, bottom); y++) {
-    const s = rowOf(y);
-    if (!s) continue;
-    tx0 = Math.max(tx0, s[0]);
-    tx1 = Math.min(tx1, s[1] + 1);
+  return { shape, text: largestRectIn(rowOf, top, bottom) };
+}
+
+/** Share of the rectangle left free on each side, so the translation does not touch the outline. */
+const TEXT_MARGIN = 0.06;
+
+/**
+ * The largest rectangle inside the bubble, less a margin. Not the model's box alone: where it
+ * reaches a narrow end of a round bubble, the rows there would squeeze the translation into a sliver.
+ */
+function largestRectIn(rowOf: (y: number) => readonly [number, number] | null, top: number, bottom: number): PxBox {
+  let best: [number, number, number, number] = [0, top, 0, bottom];
+  let bestArea = -1;
+  for (let y0 = top; y0 < bottom; y0++) {
+    let lo = -Infinity;
+    let hi = Infinity;
+    for (let y1 = y0; y1 < bottom; y1++) {
+      const s = rowOf(y1);
+      if (!s) break;
+      lo = Math.max(lo, s[0]);
+      hi = Math.min(hi, s[1]);
+      if (lo >= hi) break;
+      const area = (hi - lo) * (y1 + 1 - y0);
+      if (area > bestArea) {
+        bestArea = area;
+        best = [lo, y0, hi, y1 + 1];
+      }
+    }
   }
-  tx0 = Math.min(tx0, bx0);
-  tx1 = Math.max(tx1, bx1);
-  const fits = (y: number) => {
-    const s = rowOf(y);
-    return !!s && s[0] <= tx0 && s[1] + 1 >= tx1;
-  };
-  let ty0 = by0;
-  let ty1 = by1;
-  while (ty0 > Math.max(padded[1], top) && fits(ty0 - 1)) ty0--;
-  while (ty1 < Math.min(padded[3] + 1, bottom) && fits(ty1)) ty1++;
-  return { shape, text: [tx0, ty0, tx1, ty1] };
+  const [x0, y0, x1, y1] = best;
+  const [mx, my] = [(x1 - x0) * TEXT_MARGIN, (y1 - y0) * TEXT_MARGIN];
+  return [x0 + mx, y0 + my, x1 - mx, y1 - my];
+}
+
+/** The rectangle as a polygon with its corners rounded off, by a quarter of its short side. */
+function roundedCorners([x0, y0, x1, y1]: PxBox): Point[] {
+  const r = Math.min(x1 - x0, y1 - y0) / 4;
+  const arc = (cx: number, cy: number, from: number): Point[] =>
+    [0, 1, 2, 3].map((k) => {
+      const t = from + (k * Math.PI) / 6;
+      return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    });
+  return [
+    ...arc(x1 - r, y0 + r, -Math.PI / 2),
+    ...arc(x1 - r, y1 - r, 0),
+    ...arc(x0 + r, y1 - r, Math.PI / 2),
+    ...arc(x0 + r, y0 + r, Math.PI),
+  ];
 }
 
 /** `box` padded by `pad`, in whole px inside the image (last pixel inclusive). */
@@ -309,7 +331,6 @@ function paddedBox(box: PxBox, pad: Pad, size: Size): [number, number, number, n
   return [clampInt(x0 - dx, size.width), clampInt(y0 - dy, size.height), clampInt(x1 + dx, size.width), clampInt(y1 + dy, size.height)];
 }
 
-const corners = ([x0, y0, x1, y1]: PxBox): Point[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 /** A point in px of the sent image as fractions (0-1) of the image element's box. */
 export function toImagePoint([px, py]: Point, sent: Size, visible: ViewRect, image: ViewRect): [number, number] {
