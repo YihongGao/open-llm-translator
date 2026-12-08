@@ -51,7 +51,7 @@ const CSS = `
   padding: ${BOX_PADDING_PX}px; text-align: center; line-height: 1.2;
   font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif; font-weight: 600;
 }
-.t { flex: none; width: 100%; overflow-wrap: anywhere; }
+.t { flex: none; width: 100%; word-break: keep-all; text-wrap: balance; }
 .region.vertical .t { width: auto; height: 100%; writing-mode: vertical-rl; text-orientation: upright; }
 .tcy { text-combine-upright: all; }
 .patch { position: absolute; }
@@ -360,8 +360,8 @@ function addRegion(job: Job, region: ImageRegion): void {
   const box = el("div", region.vertical ? "region vertical" : "region");
   const inner = el("div", "t");
   // Text nodes only: the text came from a model reading untrusted pixels.
-  if (region.vertical) inner.append(...verticalRuns(region.text));
-  else inner.textContent = region.text;
+  inner.append(...textNodes(region.text, region.lang, region.vertical));
+  if (region.lang) box.lang = region.lang;
   box.style.cssText = `${placeAt(region.box)};color:${region.ink}`;
   box.append(inner);
   // Before the chip, so the chip stays on top.
@@ -392,6 +392,37 @@ function coverPatch(region: ImageRegion): HTMLElement {
 
 /** Runs of one or two half-width letters or digits ("50", "L2"), set side by side in one vertical cell. */
 const TATE_CHU_YOKO = /(?<![0-9A-Za-z])([0-9A-Za-z]{1,2})(?![0-9A-Za-z])/;
+
+/** Opening brackets stay with the word after them; any other punctuation stays with the word before. */
+const OPENING = /^[「『（(〔【《〈“‘\[]+$/u;
+
+/** The text cut into words that lines may break between; null when this browser cannot tell. */
+function wordChunks(text: string, lang: string): string[] | null {
+  if (!lang || typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return null;
+  try {
+    const chunks: string[] = [];
+    let glueNext = false;
+    for (const { segment, isWordLike } of new Intl.Segmenter(lang, { granularity: "word" }).segment(text)) {
+      const attach = chunks.length > 0 && (glueNext || (!isWordLike && segment.trim() !== "" && !OPENING.test(segment)));
+      if (attach) chunks[chunks.length - 1] += segment;
+      else chunks.push(segment);
+      glueNext = !isWordLike && OPENING.test(segment);
+    }
+    return chunks;
+  } catch {
+    return null; // a language tag the browser rejects
+  }
+}
+
+/**
+ * The region's text as nodes: a <wbr> between words, which (with word-break: keep-all)
+ * are the only places a line may break in CJK text. Without a Segmenter, the plain text.
+ */
+export function textNodes(text: string, lang: string, vertical: boolean): Node[] {
+  const chunks = wordChunks(text, lang) ?? [text];
+  const run = (chunk: string) => (vertical ? verticalRuns(chunk) : [document.createTextNode(chunk)]);
+  return chunks.flatMap((chunk, i) => (i === 0 ? run(chunk) : [document.createElement("wbr"), ...run(chunk)]));
+}
 
 /** Text nodes for vertical text, with short Latin runs wrapped for tate-chu-yoko. */
 export function verticalRuns(text: string): Node[] {
@@ -596,7 +627,11 @@ function fit(entry: RegionEntry): void {
   const availW = box.clientWidth - 2 * BOX_PADDING_PX;
   const availH = box.clientHeight - 2 * BOX_PADDING_PX;
   if (availW <= 0 || availH <= 0) return; // no layout yet (hidden or detached); position() fits again later
-  const fits = () => (vertical ? inner.offsetWidth <= availW : inner.offsetHeight <= availH) && inner.scrollWidth <= inner.clientWidth + 1;
+  // A word that cannot break (word-break: keep-all) overflows its line along the inline axis, so shrink until it fits.
+  const fits = () =>
+    (vertical ? inner.offsetWidth <= availW : inner.offsetHeight <= availH) &&
+    inner.scrollWidth <= inner.clientWidth + 1 &&
+    inner.scrollHeight <= inner.clientHeight + 1;
   let lo = MIN_FONT_PX;
   let hi = Math.max(MIN_FONT_PX, Math.min(MAX_FONT_PX, Math.floor(vertical ? availW : availH)));
   while (lo < hi) {

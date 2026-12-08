@@ -6,7 +6,7 @@
 // the mode off and removes everything, and a later page turn costs nothing.
 // Usage: node .claude/skills/verify/scripts/journey-image-continuous.mjs
 // Exit 0 = every check passed. Evidence in the printed artifacts dir.
-import { MOCK_PREFIX, hasImage, launch } from "./harness.mjs";
+import { MOCK_IMAGE_REGIONS, MOCK_PREFIX, hasImage, launch } from "./harness.mjs";
 
 const results = [];
 const check = (name, ok, detail) => {
@@ -69,7 +69,7 @@ try {
   await popup.click("#images");
   const first = await waitFor(() => state(page), (st) => st.pill && !st.pill.hidden && st.images.length === 1 && st.images[0].status === DONE, { label: "page 1 translated" });
   await run.screenshot(page, "01-first-page.png");
-  check("the first page on screen is translated, with its overlay over it", !!overlayOn(first, 0) && overlayOn(first, 0).texts.join() === `${MOCK_PREFIX}region 1,${MOCK_PREFIX}region 2`, first.images);
+  check("the first page on screen is translated, with its overlay over it", !!overlayOn(first, 0) && overlayOn(first, 0).texts.join() === MOCK_IMAGE_REGIONS.map((r) => r.text).join(), first.images);
   check("the indicator shows while on", first.pill.text.includes("連續翻譯圖片中"), first.pill);
   check("one API call so far", apiCalls(run) === 1, apiCalls(run));
 

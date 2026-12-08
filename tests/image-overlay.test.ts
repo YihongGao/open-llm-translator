@@ -54,6 +54,7 @@ const region = (over: Partial<ImageRegion> = {}): ImageRegion => ({
   fill: "rgb(255, 255, 255)",
   ink: "#111111",
   vertical: false,
+  lang: "zh-TW",
   ...over,
 });
 
@@ -328,6 +329,56 @@ describe("regions", () => {
     const { jobId } = await started();
     handleImageMessage({ type: "llmt-image-region", jobId, region: region({ vertical: true }) }, () => {});
     expect(regions()[0]!.classList.contains("vertical")).toBe(true);
+  });
+
+  describe("line breaks", () => {
+    const words = (text: string, lang: string) => [...new Intl.Segmenter(lang, { granularity: "word" }).segment(text)].map((s) => s.segment);
+    /** The text between <wbr>s: the pieces a line may break between. */
+    const pieces = (e: Element) => e.innerHTML.replaceAll(/<span class="tcy">(.*?)<\/span>/g, "$1").split("<wbr>");
+
+    async function draw(over: Partial<ImageRegion>) {
+      const { jobId } = await started();
+      handleImageMessage({ type: "llmt-image-region", jobId, region: region(over) }, () => {});
+      return regions()[0]!;
+    }
+
+    it("breaks vertical zh-TW only between words, and sets lang", async () => {
+      const box = await draw({ vertical: true, text: "是魔法收集之旅嗎。" });
+      expect(box.lang).toBe("zh-TW");
+      expect(box.textContent).toBe("是魔法收集之旅嗎。");
+      const got = pieces(box.querySelector(".t")!);
+      expect(got.join("")).toBe("是魔法收集之旅嗎。");
+      // No break inside a word the Segmenter finds; punctuation stays with the word before it.
+      for (const w of words("是魔法收集之旅嗎。", "zh-TW").filter((w) => w.length > 1)) expect(got.some((p) => p.includes(w))).toBe(true);
+      expect(got.length).toBeGreaterThan(1);
+      expect(got.at(-1)).toMatch(/。$/);
+    });
+
+    it("keeps the tate-chu-yoko run for digits inside the segmented text", async () => {
+      const box = await draw({ vertical: true, text: "第50話" });
+      expect(box.querySelector(".tcy")?.textContent).toBe("50");
+      expect(box.querySelector(".t wbr")).not.toBeNull();
+    });
+
+    it("keeps an opening bracket with the word after it", async () => {
+      const got = pieces((await draw({ text: "他說「你好」" })).querySelector(".t")!);
+      expect(got.every((p) => !p.endsWith("「"))).toBe(true);
+    });
+
+    it("leaves English text readable and breaks only at spaces", async () => {
+      const box = await draw({ text: "Hello brave world", lang: "en" });
+      expect(box.textContent).toBe("Hello brave world");
+      expect(box.lang).toBe("en");
+    });
+
+    it("falls back to the plain text without Intl.Segmenter", async () => {
+      vi.spyOn(Intl, "Segmenter").mockImplementation(() => {
+        throw new Error("unsupported");
+      });
+      const box = await draw({ text: "是魔法收集之旅嗎。" });
+      expect(box.querySelector("wbr")).toBeNull();
+      expect(box.textContent).toBe("是魔法收集之旅嗎。");
+    });
   });
 
   it("lets clicks through the boxes to the page", async () => {

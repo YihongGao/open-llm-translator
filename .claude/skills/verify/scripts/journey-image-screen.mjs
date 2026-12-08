@@ -13,7 +13,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { FIXTURES, MOCK_IMAGE_REGIONS, MOCK_PREFIX, hasImage, imageSizeOf, launch, pageState } from "./harness.mjs";
+import { FIXTURES, MOCK_IMAGE_REGIONS, hasImage, imageSizeOf, launch, pageState } from "./harness.mjs";
 
 const results = [];
 const check = (name, ok, detail) => {
@@ -95,7 +95,7 @@ function farImageServer() {
 function overlayFor(state, img) {
   const container = state.images.find((c) => sameRect(c.box, img));
   const want = expectedBoxes(img);
-  return { container, placed: container?.regions.length === 2 && container.regions.every((r, i) => within(r, want[i]) && r.text === `${MOCK_PREFIX}region ${i + 1}`) };
+  return { container, placed: container?.regions.length === 2 && container.regions.every((r, i) => within(r, want[i]) && r.text === MOCK_IMAGE_REGIONS[i].text) };
 }
 
 async function openSpread(run, { farUrl } = {}) {
@@ -244,7 +244,7 @@ async function openSpread(run, { farUrl } = {}) {
     const onCanvas = s.images.find((c) => sameRect(c.box, s.canvas));
     const onPage = s.images.find((c) => sameRect(c.box, s.page));
     const want = (img) => expectedBoxes(img);
-    const placed = (c, img) => c?.regions.length === 2 && c.regions.every((r, i) => within(r, want(img)[i]) && r.text === `${MOCK_PREFIX}region ${i + 1}`);
+    const placed = (c, img) => c?.regions.length === 2 && c.regions.every((r, i) => within(r, want(img)[i]) && r.text === MOCK_IMAGE_REGIONS[i].text);
     check("an overlay with two regions sits over the canvas and over the background page, ±2px", !!onCanvas && !!onPage && placed(onCanvas, s.canvas) && placed(onPage, s.page), s);
 
     // A viewer turns pages by transforming an ancestor: no scroll, resize or mutation event.

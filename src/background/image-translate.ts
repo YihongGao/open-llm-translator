@@ -159,6 +159,7 @@ async function translateOne(
             text: ev.text,
             ...pickFill(background),
             vertical: isVertical(ev.box, settings.targetLang),
+            lang: settings.targetLang,
           };
           count++;
           // The tab closed or navigated away: stop paying for output nobody sees.

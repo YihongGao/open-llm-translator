@@ -78,7 +78,7 @@ export const hasImage = (body) => (body?.messages?.at(-1)?.content ?? []).some?.
  */
 export const MOCK_IMAGE_REGIONS = [
   { box: [0.1, 0.1, 0.4, 0.2], text: `${MOCK_PREFIX}region 1` },
-  { box: [0.55, 0.6, 0.75, 0.9], text: `${MOCK_PREFIX}region 2` },
+  { box: [0.55, 0.6, 0.75, 0.9], text: `${MOCK_PREFIX}所以，我想找你商量一件事。` },
 ];
 
 /** The size the prompt states for the image ("this 422×600 image"). */

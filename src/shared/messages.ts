@@ -171,6 +171,8 @@ export interface ImageRegion {
   ink: string;
   /** Lay the text out top-to-bottom (target zh/ja and the box is clearly taller than wide, measured in pixels). */
   vertical: boolean;
+  /** The target language code ("zh-TW"): the overlay breaks lines between this language's words and picks its glyph forms. */
+  lang: string;
 }
 
 /** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */
