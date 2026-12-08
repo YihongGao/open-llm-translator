@@ -43,7 +43,7 @@ function addBackground(url: string, rect: { left: number; top: number; width: nu
 const frames = (n = 4) => new Promise((r) => setTimeout(r, 20 * n));
 
 function locateTarget(target: ImageTarget): Promise<ImageLocateResult> {
-  return new Promise((resolve) => handleImageMessage({ type: "llmt-image-locate", target, uiLanguage: "auto" }, resolve));
+  return new Promise((resolve) => handleImageMessage({ type: "llmt-image-locate", target, uiLanguage: "auto" }, (r) => resolve(r as ImageLocateResult)));
 }
 const locate = (srcUrl = SRC) => locateTarget({ kind: "src", srcUrl });
 

@@ -6,12 +6,17 @@
 // page's own DOM is never touched, and the boxes ignore pointer events so
 // manga viewers still turn pages on click.
 //
-// Known limit: a canvas redrawn in place (same size, new page) cannot be told
+// Continuous mode (one shortcut press per tab, not per page): while it is on, a poll watches the
+// pictures' boxes; once they stop moving and a picture that is nearly all on screen has no translation,
+// it asks the background to scan. Translated pictures keep their overlay when they leave the screen.
+//
+// Known limits: a picture taller than the screen is never translated in continuous mode (it is never 90%
+// visible; the shortcut-per-page request still takes its visible part); a canvas redrawn in place (same size, new page) cannot be told
 // from the old one, so its overlay stays until the user presses the chip's ✕
 // or translates again.
 
 import { parseUiLanguage, setUiLanguage, t } from "../shared/i18n";
-import type { ImageLocateResult, ImageMessage, ImageRegion, ImageTarget, LocatedImage, ViewRect } from "../shared/messages";
+import type { ImageAutoReply, ImageAutoScanMessage, ImageAutoScanReply, ImageLocateResult, ImageMessage, ImageRegion, ImageTarget, LocatedImage, ViewRect } from "../shared/messages";
 import {
   MAX_SCREEN_IMAGES,
   MIN_SCREEN_IMAGE_PX,
@@ -20,6 +25,7 @@ import {
   pickScreenImages,
   pictureKind,
   pictureSource,
+  rectsSignature,
   type PictureKind,
 } from "./image-source";
 import { hideToast, showToast } from "./toast";
@@ -31,6 +37,9 @@ const MIN_VISIBLE_PX = 64;
 const MIN_FONT_PX = 9;
 const MAX_FONT_PX = 40;
 const BOX_PADDING_PX = 3;
+/** How often continuous mode looks at the pictures, and how long they must sit still before a scan. */
+const POLL_MS = 200;
+const SETTLE_MS = 400;
 /** Gives up waiting for animation frames in a background tab, where none are delivered. */
 const FRAME_WAIT_MS = 250;
 
@@ -52,12 +61,17 @@ const CSS = `
   padding: 2px 4px 2px 10px; border-radius: 999px; background: rgba(24, 24, 27, .88); color: #fff;
   font: 12px/1.4 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
 }
-.chip[hidden], .chip button[hidden] { display: none; }
+.chip[hidden], .chip button[hidden], .pill[hidden] { display: none; }
 .status { margin-right: 4px; }
-.chip button {
+.pill {
+  position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  padding: 4px 6px 4px 12px; border-radius: 999px; background: rgba(24, 24, 27, .88); color: #fff;
+  font: 12px/1.4 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.chip button, .pill button {
   all: unset; cursor: pointer; padding: 1px 8px; border-radius: 999px; font-size: 12px;
 }
-.chip button:hover, .chip button:focus-visible { background: rgba(255, 255, 255, .22); }
+.chip button:hover, .chip button:focus-visible, .pill button:hover, .pill button:focus-visible { background: rgba(255, 255, 255, .22); }
 .chip.error .status { color: #ffb4a9; }
 `;
 
@@ -100,11 +114,15 @@ export function isImageMessage(msg: unknown): msg is ImageMessage {
   return typeof (msg as { type?: unknown } | null)?.type === "string" && (msg as { type: string }).type.startsWith("llmt-image-");
 }
 
-/** Returns true when it will answer asynchronously (only "locate" is answered). */
-export function handleImageMessage(msg: ImageMessage, sendResponse: (r: ImageLocateResult) => void): boolean {
+/** Returns true when it will answer asynchronously (only "locate" is). */
+export function handleImageMessage(msg: ImageMessage, sendResponse: (r: ImageLocateResult | ImageAutoReply) => void): boolean {
   // Content scripts cannot read storage: the chip and toasts follow the language the job was started in.
   if (msg.type === "llmt-image-locate" || msg.type === "llmt-image-end") setUiLanguage(parseUiLanguage(msg.uiLanguage));
+  if (msg.type === "llmt-image-auto") setUiLanguage(parseUiLanguage(msg.uiLanguage));
   switch (msg.type) {
+    case "llmt-image-auto":
+      sendResponse({ on: toggleAuto(msg.shortcut) });
+      return false;
     case "llmt-image-locate":
       void locateImages(msg.target).then(sendResponse);
       return true;
@@ -302,10 +320,15 @@ function removeJob(job: Job): void {
   job.box.remove();
   jobs.delete(job.el);
   byId.delete(job.id);
+  updatePill();
   if (jobs.size) return;
-  // Last one: leave nothing behind.
   cancelAnimationFrame(frame);
   frame = 0;
+  // Last one: leave nothing behind, unless continuous mode still shows its indicator.
+  if (!auto) dropLayer();
+}
+
+function dropLayer(): void {
   layer?.host.remove();
   layer = null;
 }
@@ -329,6 +352,7 @@ function render(job: Job): void {
         : n === 0
           ? t("imageStatusNone")
           : t(job.partial ? "imageStatusPartial" : "imageStatusDone", String(n));
+  updatePill();
 }
 
 function addRegion(job: Job, region: ImageRegion): void {
@@ -400,6 +424,8 @@ function endJob(msg: Extract<ImageMessage, { type: "llmt-image-end" }>): void {
     }
     // A job that never started (iframe, image not found) has only the toast to say so.
     if (job || msg.jobId === "") showImageError(msg.error.message, msg.error.settings);
+    // No key or a rejected key: every later scan would fail the same way and pay for nothing.
+    if (msg.error.settings) stopAuto();
     return;
   }
   if (!job) return;
@@ -415,6 +441,101 @@ function showImageError(message: string, settings: boolean): void {
       : undefined,
     autoHideMs: settings ? undefined : 10000,
   });
+}
+
+// --- continuous mode ------------------------------------------------------------
+
+interface Auto {
+  pill: HTMLElement;
+  timer: ReturnType<typeof setInterval>;
+  /** Boxes of the candidate pictures at the last poll; null before the first. */
+  signature: string | null;
+  /** When `signature` last changed. */
+  since: number;
+  /** This settle is done: a scan was asked for, or there was nothing new. The next change of `signature` re-arms it. */
+  handled: boolean;
+  /** A scan request has not been answered yet. */
+  asking: boolean;
+}
+
+let auto: Auto | null = null;
+
+/** Turns continuous mode on or off; returns whether it is on now. */
+function toggleAuto(shortcut: string): boolean {
+  if (auto) {
+    stopAuto();
+    return false;
+  }
+  const pill = el("div", "pill");
+  const text = el("span");
+  text.textContent = shortcut ? t("imageAutoOnWithShortcut", shortcut) : t("imageAutoOn");
+  const stop = el("button") as HTMLButtonElement;
+  stop.type = "button";
+  stop.textContent = "✕";
+  stop.setAttribute("aria-label", t("imageAutoStop"));
+  stop.title = t("imageAutoStop");
+  stop.addEventListener("click", stopAuto);
+  pill.append(text, stop);
+  // Over the page, like the chip: its clicks are ours.
+  for (const type of ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "dblclick"])
+    pill.addEventListener(type, (e) => e.stopPropagation());
+  ensureLayer().append(pill);
+  auto = { pill, timer: setInterval(poll, POLL_MS), signature: null, since: 0, handled: false, asking: false };
+  poll();
+  return true;
+}
+
+/** Ends continuous mode: the indicator and every translation go, as if the page were fresh. */
+function stopAuto(): void {
+  const a = auto;
+  if (!a) return;
+  auto = null;
+  clearInterval(a.timer);
+  a.pill.remove();
+  for (const job of [...jobs.values()]) removeJob(job);
+  dropLayer();
+}
+
+/** The indicator stays out of screenshots: hidden while any picture waits for its capture. */
+function updatePill(): void {
+  if (auto) auto.pill.hidden = [...jobs.values()].some((j) => j.state === "waiting");
+}
+
+function poll(): void {
+  const a = auto;
+  // A background tab has no frames to look at and its screenshot would be of another tab.
+  if (!a || a.asking || document.hidden) return;
+  if (!a.pill.isConnected) ensureLayer().append(a.pill);
+  const vp = viewport();
+  const candidates = candidatesOnScreen(vp, Infinity);
+  const now = Date.now();
+  const signature = rectsSignature(candidates.map((c) => rectOf(c.rect)), vp);
+  if (signature !== a.signature) {
+    // The first look counts as settled: the user asked for it just now.
+    a.since = a.signature === null ? now - SETTLE_MS : now;
+    a.signature = signature;
+    a.handled = false;
+  }
+  if (a.handled || now - a.since < SETTLE_MS) return;
+  a.handled = true;
+  if (!candidates.some((c) => !jobs.has(c.img) && mostlyVisible(c.visible, rectOf(c.rect)))) return;
+  a.asking = true;
+  const request: ImageAutoScanMessage = { type: "llmt-image-auto-scan" };
+  void Promise.resolve()
+    .then(() => chrome.runtime.sendMessage(request) as Promise<ImageAutoScanReply | undefined>)
+    .then(
+      (reply) => {
+        // The background was still busy with an earlier scan: look again after another settle.
+        if (auto === a && reply?.started === false) {
+          a.handled = false;
+          a.since = Date.now();
+        }
+      },
+      () => {}, // the extension was reloaded or the worker is gone; the next page turn tries again
+    )
+    .finally(() => {
+      a.asking = false;
+    });
 }
 
 // --- layout ---------------------------------------------------------------------

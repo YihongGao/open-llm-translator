@@ -589,6 +589,23 @@
   "imageRemove": {
     "message": "移除翻譯"
   },
+  "imageAutoOn": {
+    "message": "連續翻譯圖片中",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "連續翻譯圖片中・按 $shortcut$ 停止",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "停止連續翻譯圖片",
+    "description": "Indicator button: turn continuous image translation off"
+  },
   "toastImageFailed": {
     "message": "無法翻譯這張圖片：$message$",
     "placeholders": {

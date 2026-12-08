@@ -123,7 +123,7 @@ export type TestConnectionResult = { ok: true; sample: string } | { ok: false; m
 
 // ---------------------------------------------------------------------------
 // Image translation (right-click on an <img>, or on the page for the images on screen). Background -> content over
-// chrome.tabs.sendMessage to the top frame; only "llmt-image-locate" is answered.
+// chrome.tabs.sendMessage to the top frame; only "llmt-image-locate" and "llmt-image-auto" are answered.
 
 /** CSS px, relative to the viewport. */
 export interface ViewRect {
@@ -173,7 +173,26 @@ export interface ImageRegion {
   vertical: boolean;
 }
 
+/** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */
+export interface ImageAutoReply {
+  on: boolean;
+}
+
+/** Continuous mode: a content script asks the background to translate the pictures that are new on screen. */
+export interface ImageAutoScanMessage {
+  type: "llmt-image-auto-scan";
+}
+/** `started: false`: a scan for this tab is still locating and capturing; ask again later. */
+export interface ImageAutoScanReply {
+  started: boolean;
+}
+
 export type ImageMessage =
+  /**
+   * Turns continuous mode on or off for the page and answers with the new state. `shortcut` is what the user
+   * pressed (or "") so the on-page indicator can say how to stop.
+   */
+  | { type: "llmt-image-auto"; uiLanguage: UiLanguageSetting; shortcut: string }
   /** Content scripts cannot read storage, so the UI language travels with the messages that start or end a job. */
   | { type: "llmt-image-locate"; target: ImageTarget; uiLanguage: UiLanguageSetting }
   /** The screenshot is taken: the overlay may show its status chip now. */

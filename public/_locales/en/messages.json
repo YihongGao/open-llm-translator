@@ -635,6 +635,23 @@
     "message": "Remove translation",
     "description": "Chip button: remove the translation from this image"
   },
+  "imageAutoOn": {
+    "message": "Continuous image translation is on",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "Continuous image translation is on · $shortcut$ to stop",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "Stop continuous image translation",
+    "description": "Indicator button: turn continuous image translation off"
+  },
   "toastImageFailed": {
     "message": "Can't translate this image: $message$",
     "description": "Notice when image translation cannot run or fails; message is the reason",

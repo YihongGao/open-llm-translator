@@ -589,6 +589,23 @@
   "imageRemove": {
     "message": "翻訳を削除"
   },
+  "imageAutoOn": {
+    "message": "画像を連続翻訳中",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "画像を連続翻訳中・$shortcut$ で停止",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "画像の連続翻訳を停止",
+    "description": "Indicator button: turn continuous image translation off"
+  },
   "toastImageFailed": {
     "message": "この画像を翻訳できません：$message$",
     "placeholders": {
