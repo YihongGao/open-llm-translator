@@ -9,6 +9,8 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 - `img-original-fallback` an image served cross-origin without CORS taints the canvas: that image is sent as a screenshot crop while the others still send originals. The worker log line says `original WxH` or `screenshot WxH`.
 - `img-partial` an image scrolled partly out of view translates only the visible part; the chip says 僅可見部分 and the boxes still land on the whole image's box.
 - `img-toggle` the chip's 顯示原圖 hides the boxes and becomes 顯示翻譯; ✕ removes the overlay.
+- `img-canvas-bg` pictures that are not `<img>`: a `<canvas>`, or any element whose computed `background-image` has a `url(`, are found by the same on-screen path and always go by screenshot crop (no original). Stacked same-box backgrounds (pixiv) and a decorative wrapper around a canvas count once. A viewer that cancels `contextmenu` (sunday-webry) is reached with the popup button or Alt+I.
+- `img-follow` the overlay follows its element every animation frame, including a CSS transform on an ancestor (no scroll or resize event). A class or style change alone keeps it; a different `src` or `background-image`, a resized canvas, or removal from the DOM removes it. A canvas redrawn in place is not detected (accepted limit).
 - `img-replace` translating the same image again replaces its overlay. Changing the `<img>`'s `src` or removing it from the DOM removes the overlay.
 - `img-model` the request uses Settings → 圖片翻譯 model (`imageModel`, default Claude Sonnet 5.5, Anthropic models only), not the text model.
 - `img-no-key` with no Anthropic key the page shows a toast with 開啟設定 and nothing is sent or drawn.
@@ -18,6 +20,7 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 
 - Right-click an image on any page, choose 翻譯這張圖片 in the context menu.
 - On a viewer that covers its images, right-click the page and choose 翻譯畫面上的圖片.
+- On a viewer that cancels the right-click menu, press Alt+I or open the toolbar popup and press 翻譯畫面上的圖片.
 - Choose the model in the options page, 圖片翻譯 model.
 
 ## Driving it with harness.mjs
@@ -26,6 +29,7 @@ Preconditions:
 
 - `npm run build:e2e`. `launch({ name })` for the translation paths, `launch({ name, settings: { anthropicApiKey: "" } })` for `img-no-key`. The default mock answers an image request (one with an image block) with two regions at the fractions in `MOCK_IMAGE_REGIONS` (harness.mjs) of the image size the prompt states, text `〔譯〕region 1` and `〔譯〕region 2`. `hasImage(body)` and `imageSizeOf(body)` read those requests.
 - Fixture `run.fixture("manga-spread.html")`: two 900x1280 pages shown 300 px wide side by side (`#a`, `#b`) under a transparent `.screen` div, `contextmenu` cancelled on the `<img>`s, and a 100 px `#icon` that must be skipped. `journey-image-screen.mjs` serves `manga.png` from a second port with no CORS headers for the tainted case.
+- Fixture `run.fixture("manga-canvas.html")`: `#c`, a 900x1280 canvas shown 300x427, and `#bg-low` / `#bg-blob`, two stacked same-size divs with a background image, inside `#viewer` (transform it to move everything); the document cancels `contextmenu`. Start it with the popup button: `const popup = await run.openPopup(); await popup.click("#images")` (after `run.newPage`, which makes the tab active).
 - Fixture `run.fixture("manga.html")`: `#page`, a 900x1280 synthetic comic page shown 600 px tall at x=100, with a tall spacer below so a script can scroll it half out of view.
 
 - **Translate.** The context menu cannot be clicked from Playwright. Call the service worker's debug hook, which runs the same handler as the menu click: `run.sw.evaluate(([id, t]) => globalThis.llmtTranslateImage(id, t), [tabId, { kind: "src", srcUrl }])` (or `{ kind: "visible" }` for the page item), with `srcUrl = await page.evaluate(() => document.querySelector("#page").currentSrc)`. The hook exists only in E2E and watch builds. It resolves when the job is done. The page then has `llmt-image-layer` (open shadow root) with `.image` (one per translated image), `.region` boxes positioned in percent of the image box, and `.chip` with `.status` and buttons (toggle, ✕).
@@ -39,7 +43,7 @@ Preconditions:
 
 ## Gotchas
 
-- The context-menu item and its click are browser UI and are not verified by any run. Report them as not verified, for both items. So are images inside an iframe (the hook always passes frame 0) and a real model response.
+- The context-menu items and their click are browser UI, and the Alt+I key press cannot be sent either; neither is verified by any run. Report them as not verified. The popup button is driven for real. So are images inside an iframe (the hook always passes frame 0) and a real model response.
 - The E2E build has `<all_urls>`, so `captureVisibleTab` works without the `activeTab` grant a real right-click gives. A pass does not prove the shipped permission model.
 - The mock ignores the pixels: it only proves geometry, protocol and rendering. Box accuracy and translation quality need `mock: false` (costs money, ask first) or the spike in `prototypes/manga-spike/`.
 - Make the tab active (`run.newPage` does) before translating: `captureVisibleTab` captures the active tab of its window.
