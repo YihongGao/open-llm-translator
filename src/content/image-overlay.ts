@@ -460,6 +460,14 @@ interface Auto {
 
 let auto: Auto | null = null;
 
+const elementIds = new WeakMap<Element, number>();
+let nextElementId = 0;
+function elementId(e: Element): number {
+  let id = elementIds.get(e);
+  if (id === undefined) elementIds.set(e, (id = ++nextElementId));
+  return id;
+}
+
 /** Turns continuous mode on or off; returns whether it is on now. */
 function toggleAuto(shortcut: string): boolean {
   if (auto) {
@@ -509,7 +517,8 @@ function poll(): void {
   const vp = viewport();
   const candidates = candidatesOnScreen(vp, Infinity);
   const now = Date.now();
-  const signature = rectsSignature(candidates.map((c) => rectOf(c.rect)), vp);
+  // Which elements, not only where: a viewer may swap in the next pages at the old pages' exact boxes with no slide.
+  const signature = `${rectsSignature(candidates.map((c) => rectOf(c.rect)), vp)}#${candidates.map((c) => elementId(c.img)).join(",")}`;
   if (signature !== a.signature) {
     // The first look counts as settled: the user asked for it just now.
     a.since = a.signature === null ? now - SETTLE_MS : now;

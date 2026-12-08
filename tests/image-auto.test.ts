@@ -172,6 +172,18 @@ describe("watcher", () => {
     expect(scans()).toHaveLength(1);
   });
 
+  it("scans a page that appears in the old page's exact box with no slide in between (sunday-webry's second turn)", async () => {
+    const first = addCanvas(0);
+    await toggle();
+    await locate({ kind: "new" });
+    sendMessage.mockClear();
+    await elapse(1000);
+    moveTo(first, -2000); // turned at once: the old page leaves and the next takes its place between two looks
+    addCanvas(0);
+    await elapse(1000);
+    expect(scans()).toHaveLength(1);
+  });
+
   it("does not ask for a picture that is not mostly on screen", async () => {
     await toggle();
     addCanvas(0, 100, 300, 800); // 700 of 800 px visible
