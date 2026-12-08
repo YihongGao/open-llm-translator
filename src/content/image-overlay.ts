@@ -1,13 +1,18 @@
 // Draws translated text over speech bubbles. One Shadow DOM layer covers the
 // viewport (page CSS cannot restyle it, ours cannot leak); each translated
-// image gets a container that follows the <img>'s box, holding one box per
-// region and a small status chip. The page's own DOM is never touched: the
-// <img> keeps its src, and the boxes ignore pointer events so manga viewers
-// still turn pages on click.
+// picture gets a container that follows its element's box, holding one box per
+// region and a small status chip. A picture is an <img>, a <canvas> or any
+// element with a CSS background image (viewers draw pages in all three). The
+// page's own DOM is never touched, and the boxes ignore pointer events so
+// manga viewers still turn pages on click.
+//
+// Known limit: a canvas redrawn in place (same size, new page) cannot be told
+// from the old one, so its overlay stays until the user presses the chip's ✕
+// or translates again.
 
 import { parseUiLanguage, setUiLanguage, t } from "../shared/i18n";
 import type { ImageLocateResult, ImageMessage, ImageRegion, ImageTarget, LocatedImage, ViewRect } from "../shared/messages";
-import { captureOriginal, pickScreenImages } from "./image-source";
+import { MIN_SCREEN_IMAGE_PX, captureOriginal, pickScreenImages, pictureKind, pictureSource, type PictureKind } from "./image-source";
 import { hideToast, showToast } from "./toast";
 
 export const IMAGE_LAYER_TAG = "llmt-image-layer";
@@ -57,7 +62,9 @@ interface RegionEntry {
 
 interface Job {
   id: string;
-  img: HTMLImageElement;
+  el: Element;
+  /** What the element showed when the job started; a different value means a different picture. */
+  source: string | null;
   box: HTMLElement;
   chip: HTMLElement;
   status: HTMLElement;
@@ -69,15 +76,16 @@ interface Job {
   showingOriginal: boolean;
   /** Size the regions were last fitted at, to refit only when the image box changes. */
   fittedAt: { width: number; height: number } | null;
+  /** The element's box and the viewport at the last frame; nothing is written while they stay the same. */
+  placedAt: string;
   attrs: MutationObserver;
 }
 
-const jobs = new Map<HTMLImageElement, Job>();
+const jobs = new Map<Element, Job>();
 const byId = new Map<string, Job>();
 let layer: { host: HTMLElement; root: ShadowRoot } | null = null;
 let nextJob = 0;
 let frame = 0;
-let resizes: ResizeObserver | null = null;
 
 export function isImageMessage(msg: unknown): msg is ImageMessage {
   return typeof (msg as { type?: unknown } | null)?.type === "string" && (msg as { type: string }).type.startsWith("llmt-image-");
@@ -122,7 +130,8 @@ function visibleRect(r: DOMRect, vp: { width: number; height: number }): ViewRec
 const rectOf = (r: DOMRect): ViewRect => ({ x: r.left, y: r.top, width: r.width, height: r.height });
 
 interface Found {
-  img: HTMLImageElement;
+  img: Element;
+  kind: PictureKind;
   rect: DOMRect;
   visible: ViewRect;
 }
@@ -150,7 +159,9 @@ async function locateImages(target: ImageTarget): Promise<ImageLocateResult> {
     created.map(async ({ img, job }): Promise<LocatedImage> => {
       const rect = img.getBoundingClientRect();
       const visible = visibleRect(rect, vp);
-      return { jobId: job.id, image: rectOf(rect), visible, original: await captureOriginal(img, rect, visible) };
+      // Only an <img> has pixels of its own to read; canvas and background pictures are cropped from the screenshot.
+      const original = img instanceof HTMLImageElement ? await captureOriginal(img, rect, visible) : undefined;
+      return { jobId: job.id, image: rectOf(rect), visible, original };
     }),
   );
   return { ok: true, viewport: vp, images };
@@ -163,7 +174,7 @@ function findBySrc(srcUrl: string, vp: { width: number; height: number }): Found
     const rect = img.getBoundingClientRect();
     const visible = visibleRect(rect, vp);
     // The same picture can appear several times (thumbnails, repeated panels): take the one most on screen.
-    if (!best || visible.width * visible.height > best.visible.width * best.visible.height) best = { img, rect, visible };
+    if (!best || visible.width * visible.height > best.visible.width * best.visible.height) best = { img, kind: "img", rect, visible };
   }
   if (!best) return { ok: false, reason: "not-found" };
   if (best.visible.width < MIN_VISIBLE_PX || best.visible.height < MIN_VISIBLE_PX) return { ok: false, reason: "not-visible" };
@@ -172,10 +183,13 @@ function findBySrc(srcUrl: string, vp: { width: number; height: number }): Found
 
 function findOnScreen(vp: { width: number; height: number }): Found[] | Extract<ImageLocateResult, { ok: false }> {
   const all: Found[] = [];
-  for (const img of document.querySelectorAll("img")) {
-    if (getComputedStyle(img).visibility === "hidden") continue;
+  for (const img of document.body.querySelectorAll("*")) {
     const rect = img.getBoundingClientRect();
-    all.push({ img, rect, visible: visibleRect(rect, vp) });
+    const visible = visibleRect(rect, vp);
+    // Cheap test first: most elements are small, and a computed style per element is not free.
+    if (visible.width < MIN_SCREEN_IMAGE_PX || visible.height < MIN_SCREEN_IMAGE_PX) continue;
+    if (getComputedStyle(img).visibility === "hidden" || pictureSource(img) === null) continue;
+    all.push({ img, kind: pictureKind(img), rect, visible });
   }
   const picked = pickScreenImages(all);
   return picked.length ? picked : { ok: false, reason: "no-images" };
@@ -198,13 +212,10 @@ function ensureLayer(): ShadowRoot {
   root.append(style);
   document.documentElement.append(host);
   layer = { host, root };
-  window.addEventListener("scroll", schedule, { capture: true, passive: true });
-  window.addEventListener("resize", schedule, { passive: true });
-  resizes = new ResizeObserver(schedule);
   return root;
 }
 
-function createJob(img: HTMLImageElement): Job {
+function createJob(img: Element): Job {
   const root = ensureLayer();
   const box = el("div", "image");
   const chip = el("div", "chip");
@@ -225,7 +236,8 @@ function createJob(img: HTMLImageElement): Job {
 
   const job: Job = {
     id: `img-${++nextJob}`,
-    img,
+    el: img,
+    source: pictureSource(img),
     box,
     chip,
     status,
@@ -235,7 +247,11 @@ function createJob(img: HTMLImageElement): Job {
     partial: false,
     showingOriginal: false,
     fittedAt: null,
-    attrs: new MutationObserver(() => removeJob(job)),
+    placedAt: "",
+    attrs: new MutationObserver(() => {
+      // Class and style churn is routine in viewers; only a different picture makes the translation wrong.
+      if (pictureSource(img) !== job.source) removeJob(job);
+    }),
   };
   toggle.addEventListener("click", () => {
     job.showingOriginal = !job.showingOriginal;
@@ -243,13 +259,12 @@ function createJob(img: HTMLImageElement): Job {
     render(job);
   });
   remove.addEventListener("click", () => removeJob(job));
-  // A different picture in the same <img> makes the translation wrong.
-  job.attrs.observe(img, { attributes: true, attributeFilter: ["src", "srcset"] });
-  resizes?.observe(img);
+  job.attrs.observe(img, { attributes: true, attributeFilter: ["src", "srcset", "style", "class", "width", "height"] });
   jobs.set(img, job);
   byId.set(job.id, job);
   render(job);
   position(job);
+  frame ||= requestAnimationFrame(tick);
   return job;
 }
 
@@ -261,16 +276,11 @@ function el(tag: string, className?: string): HTMLElement {
 
 function removeJob(job: Job): void {
   job.attrs.disconnect();
-  resizes?.unobserve(job.img);
   job.box.remove();
-  jobs.delete(job.img);
+  jobs.delete(job.el);
   byId.delete(job.id);
   if (jobs.size) return;
   // Last one: leave nothing behind.
-  window.removeEventListener("scroll", schedule, { capture: true });
-  window.removeEventListener("resize", schedule);
-  resizes?.disconnect();
-  resizes = null;
   cancelAnimationFrame(frame);
   frame = 0;
   layer?.host.remove();
@@ -386,20 +396,25 @@ function showImageError(message: string, settings: boolean): void {
 
 // --- layout ---------------------------------------------------------------------
 
-/** One reposition per frame, however many scroll/resize events arrive. */
-function schedule(): void {
-  if (frame) return;
-  frame = requestAnimationFrame(() => {
-    frame = 0;
-    for (const job of [...jobs.values()]) position(job);
-  });
+/**
+ * Follows the pictures every frame while any job exists. Viewers move pages with
+ * CSS transforms on ancestors, which fire no scroll, resize or mutation event;
+ * the only way to see them is to look. position() writes nothing when nothing moved.
+ */
+function tick(): void {
+  frame = 0;
+  for (const job of [...jobs.values()]) position(job);
+  if (jobs.size) frame = requestAnimationFrame(tick);
 }
 
 /** Puts the job's container on the image's current box, clipped to the viewport. */
 function position(job: Job): void {
-  if (!job.img.isConnected) return removeJob(job);
-  const r = job.img.getBoundingClientRect();
+  if (!job.el.isConnected) return removeJob(job);
+  const r = job.el.getBoundingClientRect();
   const vp = viewport();
+  const placedAt = `${r.left},${r.top},${r.width},${r.height},${vp.width},${vp.height}`;
+  if (placedAt === job.placedAt) return;
+  job.placedAt = placedAt;
   const s = job.box.style;
   s.display = r.width > 0 && r.height > 0 ? "" : "none";
   s.left = `${r.left}px`;

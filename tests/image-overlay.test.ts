@@ -19,6 +19,28 @@ function addImage(src: string, rect: { left: number; top: number; width: number;
   return img;
 }
 
+function stub(el: Element, rect: { left: number; top: number; width: number; height: number }): void {
+  (el as HTMLElement).getBoundingClientRect = () =>
+    ({ ...rect, x: rect.left, y: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height, toJSON() {} }) as DOMRect;
+}
+
+function addCanvas(rect: { left: number; top: number; width: number; height: number }): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  stub(canvas, rect);
+  document.body.append(canvas);
+  return canvas;
+}
+
+function addBackground(url: string, rect: { left: number; top: number; width: number; height: number }): HTMLDivElement {
+  const div = document.createElement("div");
+  div.style.backgroundImage = `url("${url}")`;
+  stub(div, rect);
+  document.body.append(div);
+  return div;
+}
+
+const frames = (n = 4) => new Promise((r) => setTimeout(r, 20 * n));
+
 function locateTarget(target: ImageTarget): Promise<ImageLocateResult> {
   return new Promise((resolve) => handleImageMessage({ type: "llmt-image-locate", target, uiLanguage: "auto" }, resolve));
 }
@@ -54,8 +76,7 @@ beforeEach(() => {
 afterEach(async () => {
   // Jobs outlive a test: removing the images ends them on the next reposition, and the layer goes with the last one.
   document.body.innerHTML = "";
-  window.dispatchEvent(new Event("resize"));
-  await new Promise((r) => setTimeout(r, 30));
+  await frames();
   document.querySelector("llmt-toast")?.remove();
   vi.restoreAllMocks();
 });
@@ -163,6 +184,27 @@ describe("locate: images on screen", () => {
 
   it("skips images that are hidden", async () => {
     addImage("https://img.test/a.png", { left: 0, top: 0, width: 300, height: 425 }).style.visibility = "hidden";
+    expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("finds a <canvas> and a background-image element, which have no original to send", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    addBackground("https://img.test/bg.png", { left: 310, top: 0, width: 300, height: 400 });
+    const r = await locateTarget({ kind: "visible" });
+    expect(xs(r)).toEqual([0, 310]);
+    expect(r.ok && r.images.map((i) => i.original)).toEqual([undefined, undefined]);
+  });
+
+  it("takes the canvas, not the decorated wrapper around it", async () => {
+    addBackground("https://img.test/texture.png", { left: 0, top: 0, width: 400, height: 500 });
+    addCanvas({ left: 20, top: 20, width: 360, height: 460 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([20]);
+  });
+
+  it("ignores elements without a background image", async () => {
+    const plain = document.createElement("div");
+    stub(plain, { left: 0, top: 0, width: 300, height: 425 });
+    document.body.append(plain);
     expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
   });
 
@@ -343,27 +385,77 @@ describe("cleanup", () => {
     await ok();
     expect(layer()).not.toBeNull();
     img.src = "https://img.test/page-2.png";
-    await new Promise((r) => setTimeout(r, 0));
+    await frames();
     expect(document.querySelector("llmt-image-layer")).toBeNull();
   });
 
-  it("removes the overlay when the image leaves the DOM (on the next reposition)", async () => {
+  it("keeps the overlay through class and style changes that leave the picture alone", async () => {
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    img.className = "zoomed";
+    img.style.opacity = "0.9";
+    await frames();
+    expect(layer()).not.toBeNull();
+  });
+
+  it("removes a background picture's overlay when its background-image changes, not when other styles do", async () => {
+    const div = addBackground("https://img.test/p1.png", { left: 0, top: 0, width: 300, height: 425 });
+    const r = await locateTarget({ kind: "visible" });
+    expect(r.ok).toBe(true);
+    div.style.opacity = "0.5";
+    div.className = "turning";
+    await frames();
+    expect(layer()).not.toBeNull();
+    div.style.backgroundImage = 'url("https://img.test/p2.png")';
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
+  it("removes a canvas's overlay when the canvas is resized", async () => {
+    const canvas = addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    await locateTarget({ kind: "visible" });
+    canvas.width = 640;
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
+  it("removes the overlay when the image leaves the DOM", async () => {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
     await ok();
     img.remove();
-    window.dispatchEvent(new Event("resize"));
-    await new Promise((r) => setTimeout(r, 50));
+    await frames();
     expect(document.querySelector("llmt-image-layer")).toBeNull();
   });
 
-  it("repositions on resize", async () => {
+  it("follows an element that moves with no scroll or resize event", async () => {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
     await ok();
-    img.getBoundingClientRect = () => ({ left: 10, top: 20, width: 200, height: 300, right: 210, bottom: 320 }) as DOMRect;
-    window.dispatchEvent(new Event("resize"));
-    await new Promise((r) => setTimeout(r, 50));
+    stub(img, { left: 10, top: 20, width: 200, height: 300 });
+    await frames();
     const container = layer()!.querySelector<HTMLElement>(".image")!;
     expect(container.style.left).toBe("10px");
+    expect(container.style.top).toBe("20px");
     expect(container.style.width).toBe("200px");
+  });
+
+  it("writes nothing to the page's layer while the element stands still", async () => {
+    addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    await frames();
+    const container = layer()!.querySelector<HTMLElement>(".image")!;
+    container.style.left = "999px"; // a sentinel: an unconditional rewrite would reset it
+    await frames();
+    expect(container.style.left).toBe("999px");
+  });
+
+  it("stops looking once the last overlay is gone", async () => {
+    const raf = vi.spyOn(window, "requestAnimationFrame");
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    img.remove();
+    await frames();
+    raf.mockClear();
+    await frames();
+    expect(raf).not.toHaveBeenCalled();
   });
 });

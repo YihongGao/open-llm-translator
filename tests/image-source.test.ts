@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { canSendOriginal, pickScreenImages, type OriginalFacts } from "../src/content/image-source";
 
-const vis = (width: number, height: number) => ({ visible: { x: 0, y: 0, width, height } });
+// Each call lands in its own column: candidates that share a spot are one picture drawn twice (tested below).
+let column = 0;
+const vis = (width: number, height: number) => ({ visible: { x: 1000 * column++, y: 0, width, height } });
 
 describe("pickScreenImages", () => {
   it("keeps images whose visible part is at least 160 px on both sides", () => {
@@ -21,6 +23,43 @@ describe("pickScreenImages", () => {
 
   it("returns nothing for no candidates", () => {
     expect(pickScreenImages([])).toEqual([]);
+  });
+
+  const at = (x: number, y: number, width: number, height: number) => ({ visible: { x, y, width, height } });
+
+  it("counts stacked backgrounds of the same box once, keeping the first", () => {
+    // pixiv: a low-res div and a blob: div of the same size per page.
+    const picked = pickScreenImages([
+      { n: "low", kind: "background" as const, ...at(0, 0, 300, 425) },
+      { n: "blob", kind: "background" as const, ...at(0, 0, 300, 425) },
+      { n: "next", kind: "background" as const, ...at(310, 0, 300, 425) },
+    ]);
+    expect(picked.map((p) => p.n)).toEqual(["low", "next"]);
+  });
+
+  it("prefers the canvas over a larger decorative background wrapper around it", () => {
+    const picked = pickScreenImages([
+      { n: "wrapper", kind: "background" as const, ...at(0, 0, 400, 500) },
+      { n: "canvas", kind: "canvas" as const, ...at(20, 20, 360, 460) },
+    ]);
+    expect(picked.map((p) => p.n)).toEqual(["canvas"]);
+  });
+
+  it("drops a background that mostly contains a smaller picture, even when the picture is under 80% of it", () => {
+    const picked = pickScreenImages([
+      { n: "wrapper", kind: "background" as const, ...at(0, 0, 600, 600) },
+      { n: "canvas", kind: "canvas" as const, ...at(50, 50, 500, 500) },
+    ]);
+    expect(picked.map((p) => p.n)).toEqual(["canvas"]);
+  });
+
+  it("keeps pictures that only touch or overlap a little", () => {
+    const picked = pickScreenImages([
+      { n: "a", kind: "canvas" as const, ...at(0, 0, 300, 400) },
+      { n: "b", kind: "img" as const, ...at(290, 0, 300, 400) },
+      { n: "c", kind: "background" as const, ...at(600, 0, 300, 400) },
+    ]);
+    expect(picked.map((p) => p.n).sort()).toEqual(["a", "b", "c"]);
   });
 });
 

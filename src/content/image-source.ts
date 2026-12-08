@@ -12,11 +12,41 @@ export const MAX_SCREEN_IMAGES = 4;
 const MAX_EDGE = 1568;
 const JPEG_QUALITY = 0.9;
 
-/** Images worth translating: visible part big enough on both sides, largest visible area first (ties keep page order), at most `max`. */
-export function pickScreenImages<T extends { visible: ViewRect }>(items: readonly T[], min = MIN_SCREEN_IMAGE_PX, max = MAX_SCREEN_IMAGES): T[] {
-  return items
+/** What a picture is made of. Canvas and background pictures have no file the page lets us read. */
+export type PictureKind = "img" | "canvas" | "background";
+
+/** Two candidates are the same picture when one's visible box is at least this much inside the other's. */
+const SAME_PICTURE = 0.8;
+
+const rank = (k: PictureKind | undefined) => (k === "background" ? 1 : 0);
+const areaOf = (r: ViewRect) => r.width * r.height;
+
+function overlapArea(a: ViewRect, b: ViewRect): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/**
+ * Pictures worth translating: visible part big enough on both sides, largest visible area first (ties keep
+ * page order), at most `max`. A picture drawn twice in one place counts once: stacked backgrounds of the
+ * same box (a low-res layer under the real one), and a decorative background on a wrapper around an
+ * <img> or canvas. An <img> or canvas wins over a background; otherwise the larger, then the earlier.
+ */
+export function pickScreenImages<T extends { visible: ViewRect; kind?: PictureKind }>(items: readonly T[], min = MIN_SCREEN_IMAGE_PX, max = MAX_SCREEN_IMAGES): T[] {
+  const big = items
     .filter((i) => i.visible.width >= min && i.visible.height >= min)
-    .map((item, order) => ({ item, order, area: item.visible.width * item.visible.height }))
+    .map((item, order) => ({ item, order, area: areaOf(item.visible) }));
+  const kept: typeof big = [];
+  for (const c of [...big].sort((a, b) => rank(a.item.kind) - rank(b.item.kind) || b.area - a.area || a.order - b.order)) {
+    const duplicate = kept.some((k) => {
+      const shared = overlapArea(k.item.visible, c.item.visible);
+      // c lies mostly inside k, or c is a background that mostly contains the real picture k.
+      return shared >= SAME_PICTURE * c.area || (rank(k.item.kind) < rank(c.item.kind) && shared >= SAME_PICTURE * k.area);
+    });
+    if (!duplicate) kept.push(c);
+  }
+  return kept
     .sort((a, b) => b.area - a.area || a.order - b.order)
     .slice(0, max)
     .map((e) => e.item);
@@ -48,6 +78,18 @@ export function canSendOriginal(f: OriginalFacts): boolean {
 }
 
 // --- measuring (needs a DOM) ------------------------------------------------------
+
+/** A picture: an <img>, a <canvas>, or any element whose CSS background shows an image. */
+export function pictureSource(el: Element): string | null {
+  if (el instanceof HTMLImageElement) return el.currentSrc || el.src;
+  if (el instanceof HTMLCanvasElement) return `canvas:${el.width}x${el.height}`;
+  const bg = getComputedStyle(el).backgroundImage;
+  return bg.includes("url(") ? bg : null;
+}
+
+export function pictureKind(el: Element): PictureKind {
+  return el instanceof HTMLImageElement ? "img" : el instanceof HTMLCanvasElement ? "canvas" : "background";
+}
 
 function isFlipOrRotation(transform: string): boolean {
   if (transform === "none") return false;
