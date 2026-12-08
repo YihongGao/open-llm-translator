@@ -134,7 +134,7 @@ async function openSpread(run, { farUrl } = {}) {
     const b = overlayFor(s, s.imgs.b);
     check("an overlay with two regions sits over each page, boxes where the mock said, ±2px", !!a.container && !!b.container && a.placed && b.placed, { a, b });
     check("no overlay over the icon", !s.images.some((c) => sameRect(c.box, s.imgs.icon)), s.images.map((c) => c.box));
-    check("fill was sampled from the sent pixels (white bubbles)", s.images.every((c) => c.fills.length === 2 && c.fills.every((f) => /^rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)$/.test(f))), s.images.map((c) => c.fills));
+    check("fill was sampled from the sent pixels (white bubbles)", s.images.every((c) => c.fills.length === 2 && c.fills.every((f) => /^rgba?\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}(, 0\.[0-9]+)?\)$/.test(f))), s.images.map((c) => c.fills));
 
     const logs = (await run.logs()).filter((l) => l.includes("[llmt] image"));
     await run.writeJson("02-worker-logs.json", logs);

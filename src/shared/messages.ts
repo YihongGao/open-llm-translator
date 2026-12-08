@@ -173,6 +173,8 @@ export interface ImageRegion {
   vertical: boolean;
   /** The target language code ("zh-TW"): the overlay breaks lines between this language's words and picks its glyph forms. */
   lang: string;
+  /** Inside a closed bubble: the cover hides the original. Otherwise text on open artwork: the cover blurs it, so the artwork still shows. */
+  bubble: boolean;
 }
 
 /** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */

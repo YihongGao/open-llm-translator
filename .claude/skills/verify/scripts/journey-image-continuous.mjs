@@ -32,7 +32,8 @@ const state = (page) =>
       layer: root !== null,
       pill: pill ? { hidden: pill.hidden, text: pill.textContent } : null,
       images: [...(root?.querySelectorAll(".image") ?? [])].map((c) => ({
-        box: rect(c),
+        // Where the overlay puts it (style), which holds while it is hidden off screen.
+        box: { x: parseFloat(c.style.left), y: parseFloat(c.style.top), width: parseFloat(c.style.width), height: parseFloat(c.style.height) },
         shown: getComputedStyle(c).display !== "none",
         status: c.querySelector(".status")?.textContent ?? null,
         texts: [...c.querySelectorAll(".region")].map((e) => e.textContent),
@@ -79,7 +80,7 @@ try {
   const second = await waitFor(() => state(page), (st) => st.images.length === 2 && st.images.every((c) => c.status === DONE) && st.pages[1].x > 100 && st.pages[1].x < 900, { label: "page 2 translated" });
   await run.screenshot(page, "02-second-page.png");
   check("the next page is translated with no further action", !!overlayOn(second, 1) && overlayOn(second, 1).shown, second.images);
-  check("the first page keeps its overlay after leaving the screen (still there, off to the side)", !!overlayOn(second, 0) && second.pages[0].x < 0, second);
+  check("the first page keeps its overlay after leaving the screen, hidden off to the side", !!overlayOn(second, 0) && second.pages[0].x < 0 && !overlayOn(second, 0).shown, second);
   check("two API calls in all", apiCalls(run) === 2, apiCalls(run));
 
   // 3. Back to the first page: shown at once, no request.

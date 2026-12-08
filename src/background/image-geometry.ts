@@ -158,10 +158,31 @@ function searchPad([x0, y0, x1, y1]: PxBox): Pad {
 const BACKGROUND_TOLERANCE = 48;
 /** Share of a side of the search area the flood may reach before it counts as having leaked out there. */
 const LEAK_SHARE = 0.03;
+/**
+ * A bubble's inside is at least this share of the text box's area. On colour artwork the flood of
+ * one colour can stay inside the search area in scraps; it is no bubble (sunday-webry cover, a cover
+ * one row tall across the page).
+ */
+const MIN_BUBBLE_SHARE = 0.5;
+/**
+ * A bubble's inside is flat: its pixels are on average this close to the background (largest
+ * channel difference). Measured on sunday-webry pages, 2026-12-08: bubbles 1.6 to 5, paper texture
+ * and tone up to 14; a tree trunk and grass on the colour cover, closed in by darker leaves, 27 to 30.
+ */
+const MAX_BUBBLE_ROUGHNESS = 20;
 /** The cover outline has at most this many bands of rows. */
 const MAX_BANDS = 64;
 /** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
 const INSET = 1;
+
+export interface Cover {
+  /** Polygon to paint over the original text, px of the sent image. */
+  shape: Point[];
+  /** Where the translation is laid out, inside `shape`. */
+  text: PxBox;
+  /** A closed bubble, painted over solid. Otherwise text on open artwork, which the overlay blurs. */
+  bubble: boolean;
+}
 
 /**
  * Where to paint over the original text (`shape`, a polygon) and where to lay the
@@ -174,21 +195,19 @@ const INSET = 1;
  * search area along any side there is no closed outline (text on open artwork,
  * screentone, a burst with gaps): the cover is the padded rectangle, rounded.
  */
-export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb): { shape: Point[]; text: PxBox } {
+export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb): Cover {
   const [bx0, by0, bx1, by1] = box.map(Math.round) as [number, number, number, number];
   const padded = paddedBox(box, padFor(box), size);
   const search = paddedBox(box, searchPad(box), size);
   const [sx0, sy0, sx1, sy1] = search;
   const w = sx1 - sx0 + 1;
   const h = sy1 - sy0 + 1;
-  const isBackground = (x: number, y: number) => {
+  // How far a pixel is from the background: its largest channel difference.
+  const distance = (x: number, y: number) => {
     const i = (y * size.width + x) * 4;
-    return (
-      Math.abs(rgba[i]! - background[0]) <= BACKGROUND_TOLERANCE &&
-      Math.abs(rgba[i + 1]! - background[1]) <= BACKGROUND_TOLERANCE &&
-      Math.abs(rgba[i + 2]! - background[2]) <= BACKGROUND_TOLERANCE
-    );
+    return Math.max(Math.abs(rgba[i]! - background[0]), Math.abs(rgba[i + 1]! - background[1]), Math.abs(rgba[i + 2]! - background[2]));
   };
+  const isBackground = (x: number, y: number) => distance(x, y) <= BACKGROUND_TOLERANCE;
 
   // Flood fill from the background pixels in the middle half of the text box. The model's box can
   // stick out of the bubble (mangaz, a burst bubble boxed down into the white road below it);
@@ -202,9 +221,11 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
         reached[(y - sy0) * w + (x - sx0)] = 1;
         queue.push(x, y);
       }
+  let spread = 0;
   for (let q = 0; q < queue.length; q += 2) {
     const x = queue[q]!;
     const y = queue[q + 1]!;
+    spread += distance(x, y);
     for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
       if (nx < sx0 || nx > sx1 || ny < sy0 || ny > sy1) continue;
       const k = (ny - sy0) * w + (nx - sx0);
@@ -246,7 +267,9 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
 
   // No outline all round (text on open artwork, screentone, a burst with gaps): a shape that follows
   // the colours there comes out ragged, so cover the padded rectangle, with round corners.
-  if (open || !rows.length) return { shape: roundedCorners(padded), text: padded };
+  const flooded = queue.length / 2;
+  if (open || !rows.length || flooded < MIN_BUBBLE_SHARE * (bx1 - bx0) * (by1 - by0) || spread / flooded > MAX_BUBBLE_ROUGHNESS)
+    return { shape: roundedCorners(padded), text: padded, bubble: false };
 
   // A closed bubble: the cover is its inside and nothing else, even where the model's box sticks out
   // of it, so the outline and the artwork around it stay. Each band of rows takes its narrowest row:
@@ -273,7 +296,7 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
   }
   const shape = [...left, ...right.reverse()];
 
-  return { shape, text: largestRectIn(rowOf, top, bottom) };
+  return { shape, text: largestRectIn(rowOf, top, bottom), bubble: true };
 }
 
 /** Share of the rectangle left free on each side, so the translation does not touch the outline. */

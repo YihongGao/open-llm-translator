@@ -37,6 +37,9 @@ const MIN_VISIBLE_PX = 64;
 const MIN_FONT_PX = 9;
 const MAX_FONT_PX = 40;
 const BOX_PADDING_PX = 3;
+/** Blur and tint of the cover over text on open artwork: enough to drown the original glyphs. */
+const OPEN_BLUR_PX = 6;
+const OPEN_TINT = 0.45;
 /** How often continuous mode looks at the pictures, and how long they must sit still before a scan. */
 const POLL_MS = 200;
 const SETTLE_MS = 400;
@@ -45,7 +48,8 @@ const FRAME_WAIT_MS = 250;
 
 const CSS = `
 :host { all: initial; position: fixed; inset: 0; pointer-events: none; z-index: 2147483646; }
-.image { position: absolute; pointer-events: none; }
+/* overflow, not clip-path: a clip-path would make it a backdrop root and stop the blur of open covers. */
+.image { position: absolute; pointer-events: none; overflow: clip; }
 .region {
   position: absolute; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center;
   padding: ${BOX_PADDING_PX}px; text-align: center; line-height: 1.2;
@@ -55,9 +59,11 @@ const CSS = `
 .region.vertical .t { width: auto; height: 100%; writing-mode: vertical-rl; text-orientation: upright; }
 .tcy { text-combine-upright: all; }
 .patch { position: absolute; }
+.patch.open { backdrop-filter: blur(${OPEN_BLUR_PX}px); }
+.region.open .t { text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 1px var(--halo); }
 .image.original .region, .image.original .patch { display: none; }
 .chip {
-  position: absolute; display: flex; align-items: center; gap: 2px; pointer-events: auto;
+  position: absolute; display: flex; align-items: center; gap: 2px; pointer-events: auto; white-space: nowrap;
   padding: 2px 4px 2px 10px; border-radius: 999px; background: rgba(24, 24, 27, .88); color: #fff;
   font: 12px/1.4 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
 }
@@ -357,12 +363,12 @@ function render(job: Job): void {
 
 function addRegion(job: Job, region: ImageRegion): void {
   const [x0, y0, x1, y1] = region.box;
-  const box = el("div", region.vertical ? "region vertical" : "region");
+  const box = el("div", `region${region.vertical ? " vertical" : ""}${region.bubble ? "" : " open"}`);
   const inner = el("div", "t");
   // Text nodes only: the text came from a model reading untrusted pixels.
   inner.append(...textNodes(region.text, region.lang, region.vertical));
   if (region.lang) box.lang = region.lang;
-  box.style.cssText = `${placeAt(region.box)};color:${region.ink}`;
+  box.style.cssText = `${placeAt(region.box)};color:${region.ink};--halo:${region.fill}`;
   box.append(inner);
   // Before the chip, so the chip stays on top.
   job.box.insertBefore(box, job.chip);
@@ -378,15 +384,20 @@ function addRegion(job: Job, region: ImageRegion): void {
 const placeAt = ([x0, y0, x1, y1]: readonly number[]) =>
   `left:${x0! * 100}%;top:${y0! * 100}%;width:${(x1! - x0!) * 100}%;height:${(y1! - y0!) * 100}%`;
 
-/** The region's fill, clipped to its cover polygon (the bubble's inside). */
+/**
+ * The region's fill, clipped to its cover polygon: solid inside a bubble. On open artwork a solid card
+ * hid the picture around the text (sunday-webry cover, 2026-12-08), so there it is a tint over a blur
+ * of the page: the original text is unreadable, the artwork's colours stay.
+ */
 function coverPatch(region: ImageRegion): HTMLElement {
   const xs = region.cover.map(([x]) => x);
   const ys = region.cover.map(([, y]) => y);
   const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   const rel = (v: number, lo: number, hi: number) => (hi > lo ? Math.round(((v - lo) / (hi - lo)) * 10000) / 100 : 0);
   const points = region.cover.map(([x, y]) => `${rel(x, x0, x1)}% ${rel(y, y0, y1)}%`).join(",");
-  const patch = el("div", "patch");
-  patch.style.cssText = `${placeAt([x0, y0, x1, y1])};background:${region.fill};clip-path:polygon(${points})`;
+  const patch = el("div", region.bubble ? "patch" : "patch open");
+  const background = region.bubble ? region.fill : region.fill.replace(/^rgb\((.*)\)$/, `rgba($1, ${OPEN_TINT})`);
+  patch.style.cssText = `${placeAt([x0, y0, x1, y1])};background:${background};clip-path:polygon(${points})`;
   return patch;
 }
 
@@ -600,13 +611,14 @@ function position(job: Job): void {
   if (placedAt === job.placedAt) return;
   job.placedAt = placedAt;
   const s = job.box.style;
-  s.display = r.width > 0 && r.height > 0 ? "" : "none";
+  // Off screen (a page the viewer slid away): hidden, or its chip would squeeze in at the edge.
+  const onScreen = r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < vp.width && r.top < vp.height;
+  s.display = onScreen ? "" : "none";
   s.left = `${r.left}px`;
   s.top = `${r.top}px`;
   s.width = `${r.width}px`;
   s.height = `${r.height}px`;
-  const cut = { top: Math.max(0, -r.top), right: Math.max(0, r.right - vp.width), bottom: Math.max(0, r.bottom - vp.height), left: Math.max(0, -r.left) };
-  s.clipPath = `inset(${cut.top}px ${cut.right}px ${cut.bottom}px ${cut.left}px)`;
+  const cut = { top: Math.max(0, -r.top), right: Math.max(0, r.right - vp.width) };
   // Keep the chip on screen while the image's corner is scrolled out of view.
   job.chip.style.top = `${cut.top + 6}px`;
   job.chip.style.right = `${cut.right + 6}px`;

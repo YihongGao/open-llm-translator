@@ -144,7 +144,7 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     const want = expectedBoxes(s1.img, s1.img);
     check("two regions with the mock's text", s1.regions.length === 2 && s1.regions.every((r, i) => r.text === MOCK_IMAGE_REGIONS[i].text), s1.regions);
     check(`text boxes hold the mock's boxes and stay inside them padded per padFor, ±${TOLERANCE_PX}px`, s1.regions.every((r, i) => within(r, want[i])), { got: s1.regions.map(({ x, y, width, height }) => ({ x, y, width, height })), want });
-    check("fill was sampled from the image (white bubbles), not left empty", s1.patches.length === 2 && s1.patches.every((p) => /^rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)$/.test(p.fill)), s1.patches.map((p) => p.fill));
+    check("fill was sampled from the image (white bubbles), not left empty", s1.patches.length === 2 && s1.patches.every((p) => /^rgba?\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}(, 0\.[0-9]+)?\)$/.test(p.fill)), s1.patches.map((p) => p.fill));
     check("each cover is clipped to a polygon and covers the mock's box (the original text)", s1.patches.every((p) => p.clip.startsWith("polygon(")) && want.every((w) => s1.patches.some((p) => holds(p, w.inner))), s1.patches);
     check("text was fitted to the boxes (a font size was chosen)", s1.regions.every((r) => /^\d+px$/.test(r.fontSize)), s1.regions.map((r) => r.fontSize));
     check("a box that is much taller than wide is laid out vertically, the other is not", s1.regions[0].vertical === false && s1.regions[1].vertical === true, s1.regions.map((r) => r.vertical));

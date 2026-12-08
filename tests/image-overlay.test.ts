@@ -55,6 +55,7 @@ const region = (over: Partial<ImageRegion> = {}): ImageRegion => ({
   ink: "#111111",
   vertical: false,
   lang: "zh-TW",
+  bubble: true,
   ...over,
 });
 
@@ -308,6 +309,23 @@ describe("regions", () => {
     expect(patch.compareDocumentPosition(regions()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("on open artwork, tints and blurs the picture under the text instead of hiding it", async () => {
+    const { jobId } = await started();
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region({ bubble: false, fill: "rgb(40, 120, 40)" }) }, () => {});
+    const patch = layer()!.querySelector<HTMLElement>(".patch")!;
+    expect(patch.classList.contains("open")).toBe(true);
+    expect(patch.style.background.replace(/\s/g, "")).toContain("rgba(40,120,40,0.45)");
+    expect(regions()[0]!.classList.contains("open")).toBe(true);
+    expect(layer()!.querySelector("style")!.textContent).toMatch(/\.patch\.open \{ backdrop-filter: blur\(\d+px\); \}/);
+  });
+
+  it("gives the image's box no clip-path, which would leave the blur nothing to blur", async () => {
+    const { jobId } = await started();
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region({ bubble: false }) }, () => {});
+    await frames();
+    expect(layer()!.querySelector<HTMLElement>(".image")!.style.clipPath).toBe("");
+  });
+
   it("follows the image box", async () => {
     const { jobId } = await started();
     const container = layer()!.querySelector<HTMLElement>(".image")!;
@@ -316,6 +334,15 @@ describe("regions", () => {
     expect(container.style.width).toBe("400px");
     expect(container.style.height).toBe("600px");
     expect(jobId).toBeTruthy();
+  });
+
+  it("hides the job of a picture the viewer slid off screen, chip included", async () => {
+    const { img } = await started();
+    const container = layer()!.querySelector<HTMLElement>(".image")!;
+    expect(container.style.display).toBe("");
+    stub(img, { left: 1100, top: 50, width: 400, height: 600 });
+    await frames();
+    expect(container.style.display).toBe("none");
   });
 
   it("renders text as text, never as markup", async () => {

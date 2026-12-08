@@ -293,6 +293,32 @@ describe("coverFor", () => {
       expect(((corner[0] - 100) / 28) ** 2 + ((corner[1] - 100) / 55) ** 2).toBeLessThanOrEqual(1);
   });
 
+  it("tells a closed bubble from text on open artwork", () => {
+    expect(coverFor(bubble(), size, [85, 60, 115, 140], white).bubble).toBe(true);
+    expect(coverFor(new Uint8ClampedArray(200 * 200 * 4).fill(255), size, [85, 60, 115, 140], white).bubble).toBe(false);
+  });
+
+  it("is no bubble where a closed area of one colour is textured (a tree trunk on a colour cover)", () => {
+    // The bubble's shape, closed by its outline, but its inside is bark: within the flood's tolerance
+    // of the colour everywhere, yet rough.
+    const data = bubble();
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] === 255) data.set((i / 4) % 3 ? [230, 130, 60, 255] : [190, 100, 30, 255], i);
+    const cover = coverFor(data, size, [85, 60, 115, 140], [190, 100, 30]);
+    expect(cover.bubble).toBe(false);
+  });
+
+  it("is no bubble where the flood of the colour stays in scraps (colour artwork)", () => {
+    // Dark artwork with small green specks: the flood from the box never leaves the search area, but
+    // reaches only the specks.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) data.set(x % 6 < 3 && y % 6 < 3 ? [60, 140, 60, 255] : [10, 30, 10, 255], (y * 200 + x) * 4);
+    const cover = coverFor(data, size, [85, 60, 115, 140], [60, 140, 60]);
+    expect(cover.bubble).toBe(false);
+    expect(cover.text[0]).toBeLessThan(85); // the padded rectangle, not a scrap
+  });
+
   it("covers text on open coloured artwork with a rounded rectangle, not a ragged shape", () => {
     // Speckled green artwork: the flood of its colour runs out of the search area on every side.
     const data = new Uint8ClampedArray(200 * 200 * 4);
