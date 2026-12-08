@@ -28,7 +28,7 @@ content script (injected on click)            background service worker
 
 ## Image translation flow
 
-A separate feature from page translation, with three entry points that resolve to one `ImageTarget` (`{kind:"src", srcUrl}` or `{kind:"visible"}`) and one handler (`translateImages`). Two are menu items (`contextMenus`): "Translate this image" (context `image`) and "Translate images on screen" (context `page`). The third needs no right-click: the `translate-images` command (`Alt+I`) and a popup button (a `llmt-translate-screen-images` message to the background, accepted only from `popup.html`) both run `{kind:"visible"}`. Each grants `activeTab` for the tab, so no permission was added. It runs on single requests, not a Port.
+A separate feature from page translation, with entry points that resolve to one `ImageTarget` (`{kind:"src", srcUrl}`, `{kind:"visible"}` or `{kind:"new"}`) and one handler (`translateImages`). Two are one-shot menu items (`contextMenus`): "Translate this image" (context `image`) and "Translate images on screen" (context `page`). The other two need no right-click and toggle *continuous mode* (below): the `translate-images` command (`Alt+I`) and a popup button (a `llmt-translate-screen-images` message to the background, accepted only from `popup.html`). Each grants `activeTab` for the tab, so no permission was added. It runs on single requests, not a Port.
 
 The page item exists because manga viewers cover images with transparent elements and cancel `contextmenu` on the `<img>` itself (measured on vw.mangaz.com, 2026-11), so Chrome reports the page context, never the image, and the image item cannot appear. The content script therefore finds pictures by geometry (`getBoundingClientRect`), never by hit testing or URL.
 
@@ -57,6 +57,14 @@ background (image-translate.ts)                      content script (image-overl
 3. The background takes at most one screenshot per click (`captureVisibleTab` is rate-limited to about 2 calls per second) and crops each image out of it (scale = screenshot width / viewport width, which absorbs devicePixelRatio and page zoom), or uses the original as sent, then sends it with the prompt from `image-protocol.ts`, and converts each returned pixel box into fractions of the whole image element (`image-geometry.ts`), with a fill colour sampled just outside the text and a text colour that reads on it. The fill is not a rectangle: `coverFor` floods the bubble's background from the middle of the box and the overlay clips the fill to that outline (`clip-path: polygon`), so it covers the whole bubble, including a column the model's box missed, without spilling onto the artwork around a round bubble. A side where the flood escapes (a gap in a burst's outline, text on open artwork) is cut back to the box padded 15% per side, 30% left and right for vertical text.
 4. Each image is its own job with its own overlay and chip; its failure shows on its own chip. The API calls run inside the same 3-request cap as page translation (`withSlot`).
 
+### Continuous mode
+
+Turning pages in a manga viewer needed one `Alt+I` per page. The shortcut and the popup button now toggle a mode that lives in the content script (module state in `image-overlay.ts`, per document: navigating away ends it, and so does the loss of `activeTab`; nothing is stored). The background (`image-auto.ts`) ensures the content script, reads the user's real shortcut with `chrome.commands.getAll`, and sends `llmt-image-auto`, which the page answers with `{on}`.
+
+While on and the tab is visible, a 200 ms poll collects the candidate pictures (same discovery as `visible`, uncapped) and signs their boxes (`rectsSignature`). When the signature has held for 400 ms and some candidate with no job has at least 90% of its box on screen (`mostlyVisible`), the page sends `llmt-image-auto-scan` once for that settle; it asks again only after the signature changes (so a ✕ is not undone at once), or 400 ms after the background answered `started: false`. The background runs `translateImages(tab, {kind:"new"})`, accepting one request per tab until the locate and screenshot are done (the model calls run on, so the next page turn is not kept waiting). `{kind:"new"}` locates only job-less, mostly visible pictures, leaves every other overlay alone, and finding nothing is silent.
+
+Overlays are never removed for leaving the viewport (`position()` clips them), so going back to a translated page shows it at once with no request. A pill in the overlay layer (bottom right, with ✕) shows the mode and is hidden while any job is `waiting` for its screenshot, as the new overlays are. A settings error (no key, rejected key) ends the mode and shows its toast once; other per-image errors only mark that image, and are retried at a later settle once the user removes it with ✕. Limits: a picture taller than the screen is never 90% visible, so continuous mode skips it; pages that are not on screen cannot be translated ahead (canvases are tainted and `captureVisibleTab` sees only the viewport). Each poll measures every element's box, which was not profiled on very large pages.
+
 ## Files
 
 | File | Responsibility |
@@ -78,7 +86,8 @@ background (image-translate.ts)                      content script (image-overl
 | `src/background/providers/anthropic-image.ts` | The vision call (Anthropic only); not a `TranslationProvider`, which is text-only |
 | `src/background/concurrency.ts` | The shared cap on simultaneous API requests |
 | `src/content/image-source.ts` | Which on-screen images to translate (size threshold, cap, order) and whether the page lets us read an image's own pixels (pure decision, then a canvas read) |
-| `src/content/image-overlay.ts` | Overlay layer (Shadow DOM): boxes over the image, status chip, original/translation toggle, cleanup |
+| `src/content/image-overlay.ts` | Overlay layer (Shadow DOM): boxes over the image, status chip, original/translation toggle, cleanup; continuous-mode watcher and indicator |
+| `src/background/image-auto.ts` | Continuous mode, background side: toggles it in a tab, accepts scan requests (one per tab until captured) |
 | `src/page/youtube-hook.ts` | Read-only hook in YouTube's main world: reads the captions the player downloads itself (`/api/timedtext`) and forwards them to the content script |
 | `src/shared/youtube-bridge.ts` | Message format between the hook and the content script (JSON-string `CustomEvent`s on `document`) and its validation |
 | `src/content/youtube/captions.ts` | json3 parsing, merging captions into sentences, picking the source track |

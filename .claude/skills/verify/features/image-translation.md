@@ -16,11 +16,13 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 - `img-no-key` with no Anthropic key the page shows a toast with 開啟設定 and nothing is sent or drawn.
 - `img-not-found` a url the page no longer has, an image with less than 64 CSS px visible on a side, and an image inside an iframe each show a toast that says why.
 
+- `img-continuous` Alt+I or the popup button 連續翻譯畫面上的圖片 turns continuous mode on for the tab (again to turn it off). A pill at the bottom right (連續翻譯圖片中, with ✕) shows it. The pictures on screen are translated; after each page turn, once the pictures sit still for 400 ms, the newly on-screen ones (at least 90% visible) are translated with no key press. Translated pictures keep their overlay when they leave the screen, so going back costs no request. A missing key turns the mode off with the toast. Pictures taller than the screen are skipped. Fixture `manga-viewer.html`, journey `journey-image-continuous.mjs`; count requests with `run.calls.filter((c) => hasImage(c.body))`.
+
 ## How to get to it (user POV)
 
 - Right-click an image on any page, choose 翻譯這張圖片 in the context menu.
 - On a viewer that covers its images, right-click the page and choose 翻譯畫面上的圖片.
-- On a viewer that cancels the right-click menu, press Alt+I or open the toolbar popup and press 翻譯畫面上的圖片.
+- On a viewer that cancels the right-click menu, press Alt+I or open the toolbar popup and press 連續翻譯畫面上的圖片: it translates every page you turn to until you press it again or click the pill's ✕.
 - Choose the model in the options page, 圖片翻譯 model.
 
 ## Driving it with harness.mjs
@@ -30,6 +32,7 @@ Preconditions:
 - `npm run build:e2e`. `launch({ name })` for the translation paths, `launch({ name, settings: { anthropicApiKey: "" } })` for `img-no-key`. The default mock answers an image request (one with an image block) with two regions at the fractions in `MOCK_IMAGE_REGIONS` (harness.mjs) of the image size the prompt states, text `〔譯〕region 1` and `〔譯〕region 2`. `hasImage(body)` and `imageSizeOf(body)` read those requests.
 - Fixture `run.fixture("manga-spread.html")`: two 900x1280 pages shown 300 px wide side by side (`#a`, `#b`) under a transparent `.screen` div, `contextmenu` cancelled on the `<img>`s, and a 100 px `#icon` that must be skipped. `journey-image-screen.mjs` serves `manga.png` from a second port with no CORS headers for the tainted case.
 - Fixture `run.fixture("manga-canvas.html")`: `#c`, a 900x1280 canvas shown 300x427, and `#bg-low` / `#bg-blob`, two stacked same-size divs with a background image, inside `#viewer` (transform it to move everything); the document cancels `contextmenu`. Start it with the popup button: `const popup = await run.openPopup(); await popup.click("#images")` (after `run.newPage`, which makes the tab active).
+- Fixture `run.fixture("manga-viewer.html")`: three 900x1280 canvases `#p0`..`#p2`, each in a full-width slot of a strip that ArrowLeft / ArrowRight move with a 600 ms CSS transform; `contextmenu` cancelled. Start continuous mode with the popup button, then press the arrow keys in the page (`page.keyboard`, after `bringToFront`).
 - Fixture `run.fixture("manga.html")`: `#page`, a 900x1280 synthetic comic page shown 600 px tall at x=100, with a tall spacer below so a script can scroll it half out of view.
 
 - **Translate.** The context menu cannot be clicked from Playwright. Call the service worker's debug hook, which runs the same handler as the menu click: `run.sw.evaluate(([id, t]) => globalThis.llmtTranslateImage(id, t), [tabId, { kind: "src", srcUrl }])` (or `{ kind: "visible" }` for the page item), with `srcUrl = await page.evaluate(() => document.querySelector("#page").currentSrc)`. The hook exists only in E2E and watch builds. It resolves when the job is done. The page then has `llmt-image-layer` (open shadow root) with `.image` (one per translated image), `.region` boxes positioned in percent of the image box, and `.chip` with `.status` and buttons (toggle, ✕).
