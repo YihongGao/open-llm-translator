@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMAGE_MENU_ID, SCREEN_MENU_ID, targetForClick } from "../src/background/image-translate";
+import { IMAGE_MENU_ID, SCREEN_MENU_ID, locateFailureNotice, targetForClick } from "../src/background/image-translate";
 
 describe("targetForClick", () => {
   it("maps the image item to the clicked image's url", () => {
@@ -16,5 +16,16 @@ describe("targetForClick", () => {
 
   it("ignores other menu items", () => {
     expect(targetForClick({ menuItemId: "someone-else" })).toBeNull();
+  });
+});
+
+describe("locateFailureNotice", () => {
+  it("tells the user when their own request found nothing", () => {
+    expect(locateFailureNotice({ kind: "visible" }, "no-images")).toBeTruthy();
+    expect(locateFailureNotice({ kind: "src", srcUrl: "x" }, "not-found")).toBeTruthy();
+  });
+
+  it("stays silent when continuous mode finds nothing new", () => {
+    expect(locateFailureNotice({ kind: "new" }, "no-images")).toBeNull();
   });
 });

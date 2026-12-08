@@ -52,6 +52,21 @@ export function pickScreenImages<T extends { visible: ViewRect; kind?: PictureKi
     .map((e) => e.item);
 }
 
+/** Continuous mode translates a picture only when this much of its box is on screen; a taller-than-screen page is never that visible. */
+const MOSTLY_VISIBLE = 0.9;
+
+/** True when at least 90% of the picture's box is inside the viewport. */
+export function mostlyVisible(visible: ViewRect, box: ViewRect): boolean {
+  const total = areaOf(box);
+  return total > 0 && areaOf(visible) >= MOSTLY_VISIBLE * total;
+}
+
+/** Equal while no picture moved or resized (to the pixel); a page turn changes it on every frame. */
+export function rectsSignature(rects: readonly ViewRect[], viewport: { width: number; height: number }): string {
+  const px = Math.round;
+  return [`${viewport.width}x${viewport.height}`, ...rects.map((r) => `${px(r.x)},${px(r.y)},${px(r.width)},${px(r.height)}`)].join("|");
+}
+
 export interface OriginalFacts {
   complete: boolean;
   naturalWidth: number;

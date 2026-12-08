@@ -40,6 +40,13 @@ export function targetForClick(info: MenuClick): ImageTarget | null {
   return null;
 }
 
+/** The notice for a locate that found nothing, or null when it should pass quietly (continuous mode finding no new picture). */
+export function locateFailureNotice(target: ImageTarget, reason: Extract<ImageLocateResult, { ok: false }>["reason"]): string | null {
+  if (target.kind === "new") return null;
+  const key = { "not-found": "imageErrNotFound", "not-visible": "imageErrNotVisible", "no-images": "imageErrNoneOnScreen" } as const;
+  return t(key[reason]);
+}
+
 let nextJob = 0;
 
 /** The pixels that will be sent for one image. */
@@ -75,8 +82,8 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
   if (!answer) return;
   const located = answer.reply as ImageLocateResult;
   if (!located.ok) {
-    const key = { "not-found": "imageErrNotFound", "not-visible": "imageErrNotVisible", "no-images": "imageErrNoneOnScreen" } as const;
-    return noJob(t(key[located.reason]));
+    const message = locateFailureNotice(target, located.reason);
+    return message === null ? undefined : noJob(message);
   }
 
   // One screenshot for all of them (captureVisibleTab is rate-limited), taken only when some image has no original.

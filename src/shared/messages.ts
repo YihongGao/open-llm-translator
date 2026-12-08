@@ -133,8 +133,11 @@ export interface ViewRect {
   height: number;
 }
 
-/** What to translate: the image a context-menu click carries, or whatever images are on screen. */
-export type ImageTarget = { kind: "src"; srcUrl: string } | { kind: "visible" };
+/**
+ * What to translate: the image a context-menu click carries, whatever images are on screen, or (continuous
+ * mode) only the mostly visible pictures that have no translation yet, leaving the other overlays alone.
+ */
+export type ImageTarget = { kind: "src"; srcUrl: string } | { kind: "visible" } | { kind: "new" };
 
 /** The image's own pixels, read in the page (JPEG, long edge capped), when the page allows it. */
 export interface OriginalImage {

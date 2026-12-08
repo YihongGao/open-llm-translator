@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backgroundFillsBox, canSendOriginal, pickScreenImages, type OriginalFacts } from "../src/content/image-source";
+import { backgroundFillsBox, canSendOriginal, mostlyVisible, pickScreenImages, rectsSignature, type OriginalFacts } from "../src/content/image-source";
 
 // Each call lands in its own column: candidates that share a spot are one picture drawn twice (tested below).
 let column = 0;
@@ -120,5 +120,35 @@ describe("backgroundFillsBox", () => {
   it("reads the first layer of several", () => {
     expect(backgroundFillsBox("contain, 20px 20px", box)).toBe(true);
     expect(backgroundFillsBox("20px 20px, contain", box)).toBe(false);
+  });
+});
+
+describe("mostlyVisible", () => {
+  const box = { x: 0, y: 0, width: 300, height: 400 };
+
+  it("accepts a picture with 90% or more of its box in view", () => {
+    expect(mostlyVisible(box, box)).toBe(true);
+    expect(mostlyVisible({ ...box, height: 360 }, box)).toBe(true);
+  });
+
+  it("rejects less than 90%, and an empty box", () => {
+    expect(mostlyVisible({ ...box, height: 359 }, box)).toBe(false);
+    expect(mostlyVisible({ x: 0, y: 0, width: 0, height: 0 }, { x: 0, y: 0, width: 0, height: 0 })).toBe(false);
+  });
+});
+
+describe("rectsSignature", () => {
+  const vp = { width: 1000, height: 800 };
+  const r = { x: 10, y: 20, width: 300, height: 400 };
+
+  it("is the same for the same boxes, and ignores sub-pixel jitter", () => {
+    expect(rectsSignature([r], vp)).toBe(rectsSignature([{ ...r, x: 10.2 }], vp));
+  });
+
+  it("changes when a box moves, when one appears, and when the viewport resizes", () => {
+    const base = rectsSignature([r], vp);
+    expect(rectsSignature([{ ...r, x: 12 }], vp)).not.toBe(base);
+    expect(rectsSignature([r, r], vp)).not.toBe(base);
+    expect(rectsSignature([r], { width: 900, height: 800 })).not.toBe(base);
   });
 });

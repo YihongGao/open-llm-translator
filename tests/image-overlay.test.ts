@@ -222,6 +222,60 @@ describe("locate: images on screen", () => {
   });
 });
 
+describe("locate: new pictures (continuous mode)", () => {
+  const xs = (r: ImageLocateResult) => (r.ok ? r.images.map((i) => i.image.x) : r);
+  const jobCount = () => layer()?.querySelectorAll(".image").length ?? 0;
+
+  it("skips a picture that already has a job and leaves every job in place", async () => {
+    const a = addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([0]);
+    addCanvas({ left: 310, top: 0, width: 300, height: 425 });
+    const r = await locateTarget({ kind: "new" });
+    expect(xs(r)).toEqual([310]);
+    expect(jobCount()).toBe(2);
+    expect(a.isConnected).toBe(true);
+  });
+
+  it("does not re-create the overlay of a picture that is already translated", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    const first = await locateTarget({ kind: "visible" });
+    const jobId = first.ok ? first.images[0]!.jobId : "";
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region() }, () => {});
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+    expect(regions()).toHaveLength(1);
+  });
+
+  it("takes only pictures with at least 90% of their box on screen", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    addCanvas({ left: 310, top: 100, width: 300, height: 800 }); // 700 of 800 px visible: 87%
+    addCanvas({ left: 620, top: 440, width: 300, height: 400 }); // 360 of 400 px visible: 90%
+    expect(xs(await locateTarget({ kind: "new" }))).toEqual([0, 620]);
+  });
+
+  it("never takes a picture taller than the screen", async () => {
+    addCanvas({ left: 0, top: -100, width: 300, height: 1000 });
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("does not take a wrapper around a translated picture as new", async () => {
+    const wrapper = addBackground("https://img.test/texture.png", { left: 0, top: 0, width: 400, height: 500 });
+    const canvas = addCanvas({ left: 20, top: 20, width: 360, height: 460 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([20]);
+    expect(wrapper.isConnected && canvas.isConnected).toBe(true);
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("leaves a notice on screen alone, unlike a request from the user", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    handleImageMessage({ type: "llmt-image-end", jobId: "", count: 0, partial: false, error: { message: "x", settings: false }, uiLanguage: "auto" }, () => {});
+    expect(document.querySelector("llmt-toast")).not.toBeNull();
+    await locateTarget({ kind: "new" });
+    expect(document.querySelector("llmt-toast")).not.toBeNull();
+    await locateTarget({ kind: "visible" });
+    expect(document.querySelector("llmt-toast")?.shadowRoot?.textContent ?? "").not.toContain("x");
+  });
+});
+
 describe("regions", () => {
   async function started() {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });

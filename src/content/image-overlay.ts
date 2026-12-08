@@ -12,7 +12,16 @@
 
 import { parseUiLanguage, setUiLanguage, t } from "../shared/i18n";
 import type { ImageLocateResult, ImageMessage, ImageRegion, ImageTarget, LocatedImage, ViewRect } from "../shared/messages";
-import { MIN_SCREEN_IMAGE_PX, captureOriginal, pickScreenImages, pictureKind, pictureSource, type PictureKind } from "./image-source";
+import {
+  MAX_SCREEN_IMAGES,
+  MIN_SCREEN_IMAGE_PX,
+  captureOriginal,
+  mostlyVisible,
+  pickScreenImages,
+  pictureKind,
+  pictureSource,
+  type PictureKind,
+} from "./image-source";
 import { hideToast, showToast } from "./toast";
 
 export const IMAGE_LAYER_TAG = "llmt-image-layer";
@@ -143,9 +152,10 @@ interface Found {
  * with transparent elements and cancel right-clicks on the <img>.
  */
 async function locateImages(target: ImageTarget): Promise<ImageLocateResult> {
-  hideToast();
+  // A continuous-mode scan runs unasked: it must not wipe a notice the user is reading.
+  if (target.kind !== "new") hideToast();
   const vp = viewport();
-  const found = target.kind === "src" ? findBySrc(target.srcUrl, vp) : findOnScreen(vp);
+  const found = target.kind === "src" ? findBySrc(target.srcUrl, vp) : target.kind === "new" ? findNew(vp) : findOnScreen(vp);
   if (!Array.isArray(found)) return found;
 
   for (const { img } of found) {
@@ -181,7 +191,8 @@ function findBySrc(srcUrl: string, vp: { width: number; height: number }): Found
   return [best];
 }
 
-function findOnScreen(vp: { width: number; height: number }): Found[] | Extract<ImageLocateResult, { ok: false }> {
+/** Every picture on screen that is big enough, one per place (see pickScreenImages), not yet capped. */
+function candidatesOnScreen(vp: { width: number; height: number }, max: number): Found[] {
   const all: Found[] = [];
   for (const img of document.body.querySelectorAll("*")) {
     const rect = img.getBoundingClientRect();
@@ -191,8 +202,20 @@ function findOnScreen(vp: { width: number; height: number }): Found[] | Extract<
     if (getComputedStyle(img).visibility === "hidden" || pictureSource(img) === null) continue;
     all.push({ img, kind: pictureKind(img), rect, visible });
   }
-  const picked = pickScreenImages(all);
+  return pickScreenImages(all, MIN_SCREEN_IMAGE_PX, max);
+}
+
+function findOnScreen(vp: { width: number; height: number }): Found[] | Extract<ImageLocateResult, { ok: false }> {
+  const picked = candidatesOnScreen(vp, MAX_SCREEN_IMAGES);
   return picked.length ? picked : { ok: false, reason: "no-images" };
+}
+
+/** Pictures with no job that are nearly all on screen. Deduped against the translated ones first, so a wrapper around one is not "new". */
+function findNew(vp: { width: number; height: number }): Found[] | Extract<ImageLocateResult, { ok: false }> {
+  const fresh = candidatesOnScreen(vp, Infinity)
+    .filter((c) => !jobs.has(c.img) && mostlyVisible(c.visible, rectOf(c.rect)))
+    .slice(0, MAX_SCREEN_IMAGES);
+  return fresh.length ? fresh : { ok: false, reason: "no-images" };
 }
 
 function twoFrames(): Promise<void> {
