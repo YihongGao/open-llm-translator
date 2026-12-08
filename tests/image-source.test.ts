@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSendOriginal, pickScreenImages, type OriginalFacts } from "../src/content/image-source";
+import { backgroundFillsBox, canSendOriginal, pickScreenImages, type OriginalFacts } from "../src/content/image-source";
 
 // Each call lands in its own column: candidates that share a spot are one picture drawn twice (tested below).
 let column = 0;
@@ -96,5 +96,29 @@ describe("canSendOriginal", () => {
   it("accepts cover or contain when the shapes match within 1%", () => {
     expect(canSendOriginal({ ...manga, objectFit: "contain", renderedHeight: 425.5 })).toBe(true);
     expect(canSendOriginal({ ...manga, objectFit: "cover", renderedHeight: 440 })).toBe(false);
+  });
+});
+
+describe("backgroundFillsBox", () => {
+  const box = { width: 446, height: 758 };
+  it("takes a page drawn to fit its box (pixivコミック: contain)", () => {
+    expect(backgroundFillsBox("contain", box)).toBe(true);
+    expect(backgroundFillsBox("cover", box)).toBe(true);
+    expect(backgroundFillsBox("100% 100%", box)).toBe(true);
+    expect(backgroundFillsBox("100% auto", box)).toBe(true);
+    expect(backgroundFillsBox("400px 700px", box)).toBe(true);
+  });
+  it("skips an icon on a large button (sunday-webry's page arrow: 27px 49.5px)", () => {
+    expect(backgroundFillsBox("27px 49.5px", box)).toBe(false);
+    expect(backgroundFillsBox("10%", box)).toBe(false);
+    expect(backgroundFillsBox("400px 40px", box)).toBe(false);
+  });
+  it("skips a background at its own size, which cannot be measured without loading it", () => {
+    expect(backgroundFillsBox("auto", box)).toBe(false);
+    expect(backgroundFillsBox("auto auto", box)).toBe(false);
+  });
+  it("reads the first layer of several", () => {
+    expect(backgroundFillsBox("contain, 20px 20px", box)).toBe(true);
+    expect(backgroundFillsBox("20px 20px, contain", box)).toBe(false);
   });
 });

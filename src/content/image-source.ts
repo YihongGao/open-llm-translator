@@ -79,14 +79,32 @@ export function canSendOriginal(f: OriginalFacts): boolean {
 
 // --- measuring (needs a DOM) ------------------------------------------------------
 
-/** A picture: an <img>, a <canvas>, or any element whose CSS background shows an image. */
+/** Below this share of its box, a background is an icon on a control (a page arrow), not a page. */
+const MIN_BACKGROUND_SHARE = 0.5;
+
+/**
+ * True when the first background layer is drawn at least half the size of the element's box on
+ * every side it sets. `auto` sizes depend on the image's own size, which the style does not give.
+ */
+export function backgroundFillsBox(backgroundSize: string, box: { width: number; height: number }): boolean {
+  const layer = (backgroundSize.split(",")[0] ?? "").trim();
+  if (layer === "cover" || layer === "contain") return true;
+  const [w = "auto", h = "auto"] = layer.split(/\s+/);
+  const share = (v: string, side: number): number | null =>
+    v.endsWith("%") ? parseFloat(v) / 100 : v.endsWith("px") && side > 0 ? parseFloat(v) / side : null;
+  const known = [share(w, box.width), share(h, box.height)].filter((s) => s !== null);
+  return known.length > 0 && known.every((s) => s >= MIN_BACKGROUND_SHARE);
+}
+
+/** A picture: an <img>, a <canvas>, or any element whose CSS background shows an image that fills it. */
 export function pictureSource(el: Element): string | null {
   // currentSrc lags behind a new src until the file loads; src alone misses a srcset choice. Both change the key.
   if (el instanceof HTMLImageElement) return `${el.currentSrc}
 ${el.src}`;
   if (el instanceof HTMLCanvasElement) return `canvas:${el.width}x${el.height}`;
-  const bg = getComputedStyle(el).backgroundImage;
-  return bg.includes("url(") ? bg : null;
+  const style = getComputedStyle(el);
+  const bg = style.backgroundImage;
+  return bg.includes("url(") && backgroundFillsBox(style.backgroundSize, el.getBoundingClientRect()) ? bg : null;
 }
 
 export function pictureKind(el: Element): PictureKind {

@@ -34,6 +34,7 @@ function addCanvas(rect: { left: number; top: number; width: number; height: num
 function addBackground(url: string, rect: { left: number; top: number; width: number; height: number }): HTMLDivElement {
   const div = document.createElement("div");
   div.style.backgroundImage = `url("${url}")`;
+  div.style.backgroundSize = "contain"; // a page drawn to fit its box, as pixivコミック does
   stub(div, rect);
   document.body.append(div);
   return div;
@@ -205,6 +206,12 @@ describe("locate: images on screen", () => {
     const plain = document.createElement("div");
     stub(plain, { left: 0, top: 0, width: 300, height: 425 });
     document.body.append(plain);
+    expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("ignores a large page-turn button whose background is a small arrow icon", async () => {
+    const arrow = addBackground("https://img.test/arrow.svg", { left: 0, top: 0, width: 446, height: 758 });
+    arrow.style.backgroundSize = "27px 49.5px";
     expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
   });
 
