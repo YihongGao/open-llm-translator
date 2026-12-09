@@ -99,7 +99,7 @@ describe("the content script gets the UI language in its messages (it cannot rea
     vi.stubGlobal("chrome", {
       i18n: i18nStub(),
       storage: { local: { get: async () => ({ uiLanguage: "ja", targetLang: "ko" }), setAccessLevel: async () => {} } },
-      tabs: { sendMessage: async (_id: number, msg: unknown) => (sent.push(msg), { active: true, subtitles: null }) },
+      tabs: { sendMessage: async (_id: number, msg: unknown) => (sent.push(msg), { active: true, subtitles: null, images: false }) },
     });
   });
 

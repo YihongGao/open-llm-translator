@@ -13,14 +13,12 @@ import { setUiLanguage, t } from "../shared/i18n";
 import { loadSettings, resolveImageModel, type Settings } from "../shared/settings";
 import { ensureContentScript, getTabState } from "../shared/tab-control";
 import { withSlot } from "./concurrency";
-import { coverFor, cropFor, isVertical, medianRgb, perimeterSamples, pickFill, sentSize, toImageFractions, toImagePoint } from "./image-geometry";
+import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, toImageFractions, toImagePoint } from "./image-geometry";
 import { estimateCostUsd } from "./pricing";
 import { describeAnthropicError, isAbort } from "./providers/anthropic";
 import { streamImageRegions, type ImageInput } from "./providers/anthropic-image";
 import { redactSecrets } from "./redact";
 
-/** Long edge of the image sent to the model. Larger images are downscaled; ~2.5k input tokens per page. */
-const MAX_EDGE = 1568;
 const JPEG_QUALITY = 0.9;
 
 /** Context menu entries; created on install/update (items persist across worker restarts). */
@@ -40,6 +38,13 @@ export function targetForClick(info: MenuClick): ImageTarget | null {
   return null;
 }
 
+/** The notice for a locate that found nothing, or null when it should pass quietly (continuous mode finding no new picture). */
+export function locateFailureNotice(target: ImageTarget, reason: Extract<ImageLocateResult, { ok: false }>["reason"]): string | null {
+  if (target.kind === "new") return null;
+  const key = { "not-found": "imageErrNotFound", "not-visible": "imageErrNotVisible", "no-images": "imageErrNoneOnScreen" } as const;
+  return t(key[reason]);
+}
+
 let nextJob = 0;
 
 /** The pixels that will be sent for one image. */
@@ -50,7 +55,11 @@ interface Prepared {
   rgba: Uint8ClampedArray;
 }
 
-export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget, frameId = 0): Promise<void> {
+/**
+ * `onCaptured` runs once the pictures are located and the screenshot is taken (or none was needed), before
+ * the model calls: after that the page may change without spoiling this request.
+ */
+export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget, frameId = 0, onCaptured?: () => void): Promise<void> {
   const tabId = tab.id;
   if (tabId === undefined) return;
 
@@ -75,8 +84,8 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
   if (!answer) return;
   const located = answer.reply as ImageLocateResult;
   if (!located.ok) {
-    const key = { "not-found": "imageErrNotFound", "not-visible": "imageErrNotVisible", "no-images": "imageErrNoneOnScreen" } as const;
-    return noJob(t(key[located.reason]));
+    const message = locateFailureNotice(target, located.reason);
+    return message === null ? undefined : noJob(message);
   }
 
   // One screenshot for all of them (captureVisibleTab is rate-limited), taken only when some image has no original.
@@ -90,6 +99,7 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
       shotError = err instanceof Error ? err : new Error(String(err));
     }
   }
+  onCaptured?.();
   try {
     await Promise.all(images.map((image) => translateOne(tabId, settings, image, viewport, shot ?? shotError)));
   } finally {
@@ -139,14 +149,16 @@ async function translateOne(
       const started = Date.now();
       for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
         if (ev.kind === "region") {
-          const samples = perimeterSamples(sent.rgba, sent.size, ev.box);
-          const cover = coverFor(sent.rgba, sent.size, ev.box, medianRgb(samples));
+          const background = bubbleBackground(sent.rgba, sent.size, ev.box);
+          const cover = coverFor(sent.rgba, sent.size, ev.box, background, ev.sitsOn);
           const region: ImageRegion = {
             box: toImageFractions(cover.text, sent.size, shows, image, 0),
             cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
             text: ev.text,
-            ...pickFill(samples),
+            ...pickFill(background),
             vertical: isVertical(ev.box, settings.targetLang),
+            lang: settings.targetLang,
+            bubble: cover.bubble,
           };
           count++;
           // The tab closed or navigated away: stop paying for output nobody sees.
@@ -171,13 +183,13 @@ async function translateOne(
 }
 
 /** True when the tab has a content script (injecting one if needed). */
-async function ensureReady(tabId: number): Promise<boolean> {
+export async function ensureReady(tabId: number): Promise<boolean> {
   if (await getTabState(tabId)) return true;
   return ensureContentScript(tabId);
 }
 
 /** Sends to the top frame. null: nobody received it (tab closed or navigated). */
-async function tell(tabId: number, msg: ImageMessage): Promise<{ reply: unknown } | null> {
+export async function tell(tabId: number, msg: ImageMessage): Promise<{ reply: unknown } | null> {
   try {
     return { reply: await chrome.tabs.sendMessage(tabId, msg, { frameId: 0 }) };
   } catch {
@@ -202,11 +214,11 @@ async function prepareOriginal(original: OriginalImage): Promise<Prepared> {
   }
 }
 
-/** Crops the visible part of the image out of the tab screenshot, downscales it, encodes it as JPEG. */
+/** Crops the visible part of the image out of the tab screenshot, scales it (`sentSize`), encodes it as JPEG. */
 async function prepareCrop(bitmap: ImageBitmap, visible: ViewRect, viewport: { width: number; height: number }): Promise<Prepared> {
   const crop = cropFor(visible, viewport, bitmap);
   if (crop.width < 1 || crop.height < 1) throw new Error("empty crop");
-  const size = sentSize(crop, MAX_EDGE);
+  const size = sentSize(crop);
   const canvas = new OffscreenCanvas(size.width, size.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);

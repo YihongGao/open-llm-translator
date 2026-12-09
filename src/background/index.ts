@@ -4,10 +4,13 @@
 
 import {
   PORT_NAME,
+  type ImageAutoScanMessage,
+  type ImageAutoScanReply,
   type ImageTarget,
   type OpenOptionsMessage,
   type TestConnectionMessage,
   type TestConnectionResult,
+  type TranslateScreenImagesMessage,
   type TranslateEvent,
   type TranslateRequest,
 } from "../shared/messages";
@@ -23,6 +26,7 @@ import { estimateCostUsd } from "./pricing";
 import { redactSecrets } from "./redact";
 import { withSlot } from "./concurrency";
 import { registerImageMenu, targetForClick, translateImages } from "./image-translate";
+import { startAutoScan, toggleImageAuto } from "./image-auto";
 
 const warmupGate = new CacheWarmupGate();
 import { runBatch, type BatchStats } from "./translator";
@@ -182,6 +186,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
       // chrome://, the Web Store and similar pages cannot be scripted.
       if (!res.ok) console.info("[llmt] this tab cannot be translated:", describeTabOrigin(tab.url));
     });
+  } else if (command === "translate-images") {
+    // Works where right-click does not: viewers that cancel contextmenu. The shortcut grants activeTab.
+    void toggleImageAuto(tab);
   } else if (command === "toggle-subtitles") {
     // Only offered on YouTube; elsewhere the shortcut does nothing. The URL is
     // read after the shortcut granted activeTab, rather than trusting the
@@ -195,7 +202,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 
 // ---------------------------------------------------------------------------
 // Right-click "translate this image" / "translate images on screen". The click grants activeTab for the tab,
-// which allows injection and captureVisibleTab.
+// which allows injection and captureVisibleTab. The shortcut and the popup button reach the same handler.
 
 chrome.runtime.onInstalled.addListener(registerImageMenu);
 
@@ -217,9 +224,23 @@ if (__LLMT_DEBUG__) {
 // Options page "Test connection".
 
 chrome.runtime.onMessage.addListener(
-  (msg: TestConnectionMessage | OpenOptionsMessage, sender, sendResponse) => {
+  (msg: TestConnectionMessage | OpenOptionsMessage | TranslateScreenImagesMessage | ImageAutoScanMessage, sender, sendResponse) => {
     if (msg?.type === "llmt-open-options") {
       void chrome.runtime.openOptionsPage();
+      return false;
+    }
+    if (msg?.type === "llmt-translate-screen-images") {
+      // Only our popup: opening it granted activeTab for this tab, which captureVisibleTab needs.
+      if (!sender.url?.startsWith(chrome.runtime.getURL("popup.html")) || typeof msg.tabId !== "number") return false;
+      void chrome.tabs.get(msg.tabId).then(toggleImageAuto);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (msg?.type === "llmt-image-auto-scan") {
+      // Only our content script, in a tab: the scan is a screenshot and model calls on the user's key.
+      if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined) return false;
+      const reply: ImageAutoScanReply = { started: startAutoScan(sender.tab) };
+      sendResponse(reply);
       return false;
     }
     if (msg?.type !== "llmt-test-connection") return false;

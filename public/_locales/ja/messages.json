@@ -5,6 +5,9 @@
   "cmdTogglePage": {
     "message": "このページの翻訳を切り替え"
   },
+  "cmdTranslateImages": {
+    "message": "漫画翻訳をオン・オフ"
+  },
   "cmdToggleSubtitles": {
     "message": "YouTube の対訳字幕を切り替え"
   },
@@ -91,11 +94,11 @@
   "popupShowOriginal": {
     "message": "原文を表示"
   },
-  "popupSubsOn": {
-    "message": "対訳字幕をオンにする"
+  "popupSubtitles": {
+    "message": "対訳字幕"
   },
-  "popupSubsOff": {
-    "message": "対訳字幕をオフにする"
+  "popupTranslateImages": {
+    "message": "漫画翻訳"
   },
   "popupWithShortcut": {
     "message": "$label$（$shortcut$）",
@@ -582,6 +585,23 @@
   },
   "imageRemove": {
     "message": "翻訳を削除"
+  },
+  "imageAutoOn": {
+    "message": "漫画翻訳オン",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "漫画翻訳オン・$shortcut$ で停止",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "漫画翻訳を停止",
+    "description": "Indicator button: turn continuous image translation off"
   },
   "toastImageFailed": {
     "message": "この画像を翻訳できません：$message$",

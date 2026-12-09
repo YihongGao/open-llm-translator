@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  bubbleBackground,
   coverFor,
   cropFor,
   isVertical,
   padFor,
-  perimeterSamples,
   pickFill,
   sentSize,
   toImageFractions,
@@ -43,13 +43,13 @@ describe("cropFor", () => {
 });
 
 describe("sentSize", () => {
-  it("leaves a small crop alone", () => {
-    expect(sentSize({ width: 800, height: 1200 }, 1568)).toEqual({ width: 800, height: 1200 });
+  it("scales a small crop (a low-DPR screenshot) up to a 1024 px long edge", () => {
+    expect(sentSize({ width: 533, height: 766 })).toEqual({ width: 713, height: 1024 });
   });
 
-  it("scales the long edge down to the limit, keeping the aspect ratio", () => {
-    expect(sentSize({ width: 2000, height: 3136 }, 1568)).toEqual({ width: 1000, height: 1568 });
-    expect(sentSize({ width: 4000, height: 1000 }, 1568)).toEqual({ width: 1568, height: 392 });
+  it("scales a page down to a 1024 px long edge, where the model places boxes best", () => {
+    expect(sentSize({ width: 1066, height: 1532 })).toEqual({ width: 713, height: 1024 });
+    expect(sentSize({ width: 4096, height: 1024 })).toEqual({ width: 1024, height: 256 });
   });
 });
 
@@ -122,61 +122,48 @@ describe("isVertical", () => {
 describe("pickFill", () => {
   const px = (r: number, g: number, b: number): Rgb => [r, g, b];
 
-  it("takes the per-channel median, so a few dark outliers (the bubble outline) do not tint it", () => {
-    const samples = [px(250, 250, 250), px(252, 252, 252), px(251, 251, 251), px(0, 0, 0), px(20, 20, 20)];
-    expect(pickFill(samples).fill).toBe("rgb(250, 250, 250)");
-  });
-
-  it("picks dark ink on a light fill and light ink on a dark fill", () => {
-    expect(pickFill([px(255, 255, 255)]).ink).toBe("#111111");
-    expect(pickFill([px(20, 20, 30)]).ink).toBe("#ffffff");
-    expect(pickFill([px(255, 220, 0)]).ink).toBe("#111111");
-    expect(pickFill([px(40, 60, 200)]).ink).toBe("#ffffff");
-  });
-
-  it("falls back to white with no samples", () => {
-    expect(pickFill([])).toEqual({ fill: "rgb(255, 255, 255)", ink: "#111111" });
+  it("fills with the background and picks ink that reads on it", () => {
+    expect(pickFill(px(250, 250, 250))).toEqual({ fill: "rgb(250, 250, 250)", ink: "#111111" });
+    expect(pickFill(px(20, 20, 30)).ink).toBe("#ffffff");
+    expect(pickFill(px(255, 220, 0)).ink).toBe("#111111");
+    expect(pickFill(px(40, 60, 200)).ink).toBe("#ffffff");
   });
 });
 
-describe("perimeterSamples", () => {
-  /** 100x100 grey page with a white bubble (20..80) holding black text (40..60). */
-  function page(): Uint8ClampedArray {
+describe("bubbleBackground", () => {
+  const size = { width: 100, height: 100 };
+  /** 100x100 page: `paint(x, y)` gives each pixel's grey level. */
+  function page(paint: (x: number, y: number) => number): Uint8ClampedArray {
     const data = new Uint8ClampedArray(100 * 100 * 4);
     for (let y = 0; y < 100; y++)
       for (let x = 0; x < 100; x++) {
-        const v = x >= 40 && x < 60 && y >= 40 && y < 60 ? 0 : x >= 20 && x < 80 && y >= 20 && y < 80 ? 255 : 128;
+        const v = paint(x, y);
         data.set([v, v, v, 255], (y * 100 + x) * 4);
       }
     return data;
   }
+  /** Vertical text: black columns 3 px wide every 8 px inside `box`, on `bg`. */
+  const text = (x: number, y: number, [x0, y0, x1, y1]: readonly [number, number, number, number], ink: number, bg: number) =>
+    x >= x0 && x < x1 && y >= y0 && y < y1 && (x - x0) % 8 < 3 ? ink : bg;
 
-  it("samples the padded outline, which lies on the bubble background and not on the glyphs", () => {
-    const samples = perimeterSamples(page(), { width: 100, height: 100 }, [40, 40, 60, 60]);
-    expect(samples.length).toBeGreaterThan(20);
-    expect(samples.every(([r]) => r === 255)).toBe(true);
-    expect(pickFill(samples).fill).toBe("rgb(255, 255, 255)");
+  it("is the bubble's white behind black text", () => {
+    const rgba = page((x, y) => (x >= 20 && x < 80 && y >= 20 && y < 80 ? text(x, y, [30, 30, 70, 70], 0, 255) : 128));
+    expect(bubbleBackground(rgba, size, [30, 30, 70, 70])).toEqual([255, 255, 255]);
   });
 
-  it("samples just outside the glyphs, not on the wider box the overlay draws for tall text", () => {
-    // Grey page, white bubble x 35..65 / y 25..75 hugging tall black text x 40..60 / y 30..70.
-    const data = new Uint8ClampedArray(100 * 100 * 4);
-    for (let y = 0; y < 100; y++)
-      for (let x = 0; x < 100; x++) {
-        const v = x >= 40 && x < 60 && y >= 30 && y < 70 ? 0 : x >= 35 && x < 65 && y >= 25 && y < 75 ? 255 : 128;
-        data.set([v, v, v, 255], (y * 100 + x) * 4);
-      }
-    const box = [40, 30, 60, 70] as const;
-    // The overlay's padding for this box reaches the grey page...
-    expect(pickFill(perimeterSamples(data, { width: 100, height: 100 }, box, padFor(box))).fill).toBe("rgb(128, 128, 128)");
-    // ...the default sampling outline stays on the bubble.
-    expect(pickFill(perimeterSamples(data, { width: 100, height: 100 }, box)).fill).toBe("rgb(255, 255, 255)");
+  it("stays white when the box spills past the bubble onto dark artwork (sunday-webry: a black door beside the bubble)", () => {
+    // White bubble x 20..60 beside a black panel x 60..100; the model boxed the text out to x 75.
+    const rgba = page((x, y) => (x >= 60 ? 20 : text(x, y, [25, 20, 55, 80], 0, 255)));
+    expect(bubbleBackground(rgba, size, [25, 15, 75, 85])).toEqual([255, 255, 255]);
   });
 
-  it("stays inside the image when the padded box reaches past its edge", () => {
-    const samples = perimeterSamples(page(), { width: 100, height: 100 }, [90, 90, 100, 100]);
-    expect(samples.length).toBeGreaterThan(0);
-    expect(samples.every((s) => s.every((c) => Number.isFinite(c)))).toBe(true);
+  it("is black for white text on a black caption box", () => {
+    const rgba = page((x, y) => text(x, y, [20, 20, 80, 80], 255, 0));
+    expect(bubbleBackground(rgba, size, [20, 20, 80, 80])).toEqual([0, 0, 0]);
+  });
+
+  it("is white for a box with no pixels inside the image", () => {
+    expect(bubbleBackground(page(() => 0), size, [120, 120, 130, 130])).toEqual([255, 255, 255]);
   });
 });
 
@@ -262,10 +249,240 @@ describe("coverFor", () => {
     // White artwork (a road) below the bubble, which the box reaches into.
     for (let y = 160; y < 200; y++) for (let x = 0; x < 200; x++) data.set([255, 255, 255, 255], (y * 200 + x) * 4);
     const { shape } = coverFor(data, size, [85, 60, 115, 175], white);
-    // On the road rows only the box itself is covered, not the road around it.
-    const road = shape.filter(([, y]) => y >= 166);
-    expect(road.length).toBeGreaterThan(0);
-    expect(road.every(([x]) => x >= 84 && x <= 116)).toBe(true);
+    // Not even the part of the box on the road: the glyphs are all inside the bubble.
+    expect(shape.every(insideEllipse)).toBe(true);
+  });
+
+  /** Pixels whose centre the polygon covers (even-odd rule). */
+  function covered(shape: readonly (readonly [number, number])[], side = 200): [number, number][] {
+    const out: [number, number][] = [];
+    for (let y = 0; y < side; y++)
+      for (let x = 0; x < side; x++) {
+        const [cx, cy] = [x + 0.5, y + 0.5];
+        let inside = false;
+        for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+          const [xi, yi] = shape[i]!;
+          const [xj, yj] = shape[j]!;
+          if (yi > cy !== yj > cy && cx < ((xj - xi) * (cy - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+        if (inside) out.push([x, y]);
+      }
+    return out;
+  }
+  const onOutline = ([x, y]: [number, number]) => {
+    const e = ((x - 100) / 28) ** 2 + ((y - 100) / 55) ** 2; // as bubble() draws it
+    return e > 1 && e <= 1.08;
+  };
+
+  it("keeps the bubble's outline: it paints no outline pixel (sunday-webry, outlines erased)", () => {
+    const { shape } = coverFor(bubble(), size, [85, 60, 115, 140], white);
+    const pixels = covered(shape);
+    expect(pixels.length).toBeGreaterThan(30 * 80);
+    expect(pixels.filter(onOutline)).toEqual([]);
+  });
+
+  it("stays inside the bubble when the model's box sticks out of its side onto the artwork", () => {
+    const { shape } = coverFor(bubble(), size, [85, 60, 150, 140], white);
+    expect(Math.max(...shape.map(([x]) => x))).toBeLessThanOrEqual(128);
+  });
+
+  it("lays the text out inside the bubble even when the model's box reaches into its narrow top", () => {
+    const { text } = coverFor(bubble(), size, [85, 46, 115, 140], white);
+    expect(text[2] - text[0]).toBeGreaterThanOrEqual(30);
+    for (const corner of [[text[0], text[1]], [text[2], text[1]], [text[0], text[3]], [text[2], text[3]]] as const)
+      expect(((corner[0] - 100) / 28) ** 2 + ((corner[1] - 100) / 55) ** 2).toBeLessThanOrEqual(1);
+  });
+
+  it("covers text on a plain page solid, within the padded box", () => {
+    // Nothing but paper round it: painting it over hides nothing else.
+    const cover = coverFor(new Uint8ClampedArray(200 * 200 * 4).fill(255), size, [85, 60, 115, 140], white);
+    expect(cover.bubble).toBe(true);
+    const ys = cover.shape.map(([, y]) => y);
+    expect(Math.min(...ys)).toBeGreaterThan(40);
+    expect(Math.max(...ys)).toBeLessThan(160);
+  });
+
+  it("blurs text on light hatching rather than painting it over", () => {
+    // No outline: the flood runs off over the hatching on every side. A cover cut at the padded box
+    // would hide the hatching, light as it is.
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const text = x >= 175 && x < 225 && y >= 145 && y < 255 && x % 6 < 4 && y % 8 < 6;
+        const v = text ? 0 : (x + y) % 6 < 1 ? 220 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    expect(coverFor(data, { width: 400, height: 400 }, [175, 145, 225, 255], white).bubble).toBe(false);
+  });
+
+  /** Inside a white ellipse bubble 90x160 in the middle of a 400x400 page, its outline thin and black. */
+  const inOpenBubble = ([x, y]: readonly [number, number]) => ((x - 200) / 46) ** 2 + ((y - 200) / 82) ** 2 <= 1;
+  /** That bubble on white paper, open at the bottom (x 194..206), with text in [175, 145, 225, 255]. */
+  function openBubble(): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const e = ((x - 200) / 45) ** 2 + ((y - 200) / 80) ** 2;
+        const gap = y > 240 && Math.abs(x - 200) < 6;
+        const text = x >= 175 && x < 225 && y >= 145 && y < 255 && x % 6 < 4 && y % 8 < 6;
+        const v = (e > 1 && e <= 1.08 && !gap) || text ? 0 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    return data;
+  }
+
+  it("covers a bubble that opens onto the page solid, inside its outline", () => {
+    // The flood runs out through the gap and round the outside, but the outline, long and thin,
+    // stops the cover (sunday-webry, 2026-12-09: a cover spilling past a bubble onto a girl's hair).
+    const cover = coverFor(openBubble(), { width: 400, height: 400 }, [175, 145, 225, 255], white);
+    expect(cover.bubble).toBe(true);
+    // Past the outline only at the bottom, where it is open.
+    expect(covered(cover.shape, 400).filter((p) => !inOpenBubble(p) && p[1] < 240)).toEqual([]);
+  });
+
+  it("leaves a panel alone that the page margin's flood runs round", () => {
+    // A caption printed on the white margin, x 150..180. To its left a framed panel (x 105..140, grey)
+    // stands in the margin, and further left a large dark panel closes the search area.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const panel = x >= 105 && x < 140 && y >= 40 && y < 170;
+        const text = x >= 150 && x < 180 && y >= 40 && y < 160 && x % 10 < 6 && y % 8 < 6;
+        const v = x < 100 ? 20 : panel ? 128 : text ? 0 : 255;
+        data.set([v, v, v, 255], (y * 200 + x) * 4);
+      }
+    const { shape, text } = coverFor(data, size, [150, 40, 180, 160], white);
+    // Its white rows above and below the panel may be covered; no pixel of the panel.
+    expect(covered(shape).filter(([x, y]) => x >= 105 && x < 140 && y >= 40 && y < 170)).toEqual([]);
+    expect(text[0]).toBeGreaterThanOrEqual(140);
+  });
+
+  /** White between dark walls at x < 25 and x >= 175, with small glyphs in the box [80, 40, 120, 160]. */
+  function panel(dark: (x: number, y: number) => boolean): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) {
+        const glyph = x >= 85 && x < 115 && y >= 45 && y < 155 && x % 10 < 6 && y % 8 < 6;
+        const v = x < 25 || x >= 175 || glyph || dark(x, y) ? 0 : 255;
+        data.set([v, v, v, 255], (y * 200 + x) * 4);
+      }
+    return data;
+  }
+
+  it("cuts artwork out of the cover that reaches in beside the text (a figure in a white panel)", () => {
+    // Narrower than a glyph gap from the text, so the cover's rows would reach across it.
+    const data = panel((x, y) => x >= 125 && x < 160 && y >= 60 && y < 140);
+    const cover = coverFor(data, size, [80, 40, 120, 160], white);
+    expect(cover.bubble).toBe(true);
+    expect(covered(cover.shape).filter(([x, y]) => x >= 125 && x < 160 && y >= 60 && y < 140)).toEqual([]);
+  });
+
+  it("is no bubble where artwork reaches into the middle of the text", () => {
+    // An outline of the artwork (a strand of hair, 3 px thick) runs right across the text.
+    const data = panel((x, y) => y > 20 && y < 180 && Math.abs(x - 40 - ((y - 20) * 120) / 160) < 2);
+    expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
+  });
+
+  it("is no bubble where the flood runs on into a near colour (skin beside a bubble on a colour page)", () => {
+    // Beside the text the paper turns skin-coloured, within the flood's tolerance of white. The rest of
+    // the panel is plain paper, so the flood as a whole is flat; what the cover would paint over is not.
+    const data = panel(() => false);
+    for (let y = 40; y < 160; y++)
+      for (let x = 120; x < 175; x++) if (data[(y * 200 + x) * 4] === 255) data.set([255, 222, 207, 255], (y * 200 + x) * 4);
+    expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
+  });
+
+  /** Two columns of glyphs 8 px wide, 12 px apart, in the box [180, 145, 208, 255]. */
+  const glyphAt = (x: number, y: number) => x >= 180 && x < 208 && y >= 145 && y < 255 && (x - 180) % 20 < 8 && y % 10 < 8;
+  /** Hatching within the flood's tolerance of white, with openBubble()'s bubble on it, open at the bottom through a gap 6 px wide. */
+  function bubbleOnHatching(): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const e = ((x - 200) / 45) ** 2 + ((y - 200) / 80) ** 2;
+        const open = y > 240 && Math.abs(x - 200) < 3;
+        const text = glyphAt(x, y);
+        const v = (e > 1 && e <= 1.08 && !open) || text ? 0 : e > 1.08 && (x + y) % 3 < 1 ? 210 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    return data;
+  }
+
+  it("covers a bubble the model saw, whose outline opens onto light hatching, inside its outline", () => {
+    // Through the gap the flood runs out over the hatching, so on pixels alone this is text on art.
+    const data = bubbleOnHatching();
+    const box = [180, 145, 208, 255] as const;
+    expect(coverFor(data, { width: 400, height: 400 }, box, white).bubble).toBe(false);
+    const cover = coverFor(data, { width: 400, height: 400 }, box, white, "bubble");
+    expect(cover.bubble).toBe(true);
+    const pixels = covered(cover.shape, 400);
+    expect(pixels.filter((p) => !inOpenBubble(p))).toEqual([]);
+    // Every glyph is under it.
+    const under = new Set(pixels.map(([x, y]) => y * 400 + x));
+    for (let y = 145; y < 255; y++) for (let x = 180; x < 208; x++) if (glyphAt(x, y)) expect(under.has(y * 400 + x)).toBe(true);
+  });
+
+  it("cuts the flood where it runs out through a narrow gap, even where the model's box reaches past it", () => {
+    // The box sticks out over the right of the outline, which has a gap 6 px high at y 197..202.
+    const data = bubbleOnHatching();
+    for (let y = 197; y < 203; y++) for (let x = 238; x < 252; x++) if (data[(y * 400 + x) * 4] === 0) data.set([255, 255, 255, 255], (y * 400 + x) * 4);
+    const cover = coverFor(data, { width: 400, height: 400 }, [180, 145, 250, 255], white, "bubble");
+    expect(cover.bubble).toBe(true);
+    expect(covered(cover.shape, 400).filter((p) => !inOpenBubble(p))).toEqual([]);
+  });
+
+  it("blurs where the model saw a bubble but its box holds next to no text (the box is off the bubble)", () => {
+    // Hatching and one speck of ink: no bubble, nor text, to cover.
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let i = 0; i < 400 * 400; i++) {
+      const [x, y] = [i % 400, Math.floor(i / 400)];
+      const v = x >= 198 && x < 201 && y >= 198 && y < 201 ? 0 : (x + y) % 6 < 1 ? 220 : 255;
+      data.set([v, v, v, 255], i * 4);
+    }
+    expect(coverFor(data, { width: 400, height: 400 }, [175, 145, 225, 255], white, "bubble").bubble).toBe(false);
+  });
+
+  it("keeps the cover finite where rows of the flood are cut off from the text", () => {
+    // A bar from the right wall across the box's middle: the flood goes round it on the left, so its rows
+    // there hold no flood over the middle of the box.
+    const data = panel((x, y) => x >= 50 && y >= 95 && y < 110);
+    const { shape, text } = coverFor(data, size, [80, 40, 120, 160], white);
+    expect(shape.flat().every(Number.isFinite)).toBe(true);
+    expect(text.every(Number.isFinite)).toBe(true);
+  });
+
+  it("is no bubble where a closed area of one colour is textured (a tree trunk on a colour cover)", () => {
+    // The bubble's shape, closed by its outline, but its inside is bark: within the flood's tolerance
+    // of the colour everywhere, yet rough.
+    const data = bubble();
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] === 255) data.set((i / 4) % 3 ? [230, 130, 60, 255] : [190, 100, 30, 255], i);
+    const cover = coverFor(data, size, [85, 60, 115, 140], [190, 100, 30]);
+    expect(cover.bubble).toBe(false);
+  });
+
+  it("is no bubble where the flood of the colour stays in scraps (colour artwork)", () => {
+    // Dark artwork with small green specks: the flood from the box never leaves the search area, but
+    // reaches only the specks.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 200; x++) data.set(x % 6 < 3 && y % 6 < 3 ? [60, 140, 60, 255] : [10, 30, 10, 255], (y * 200 + x) * 4);
+    const cover = coverFor(data, size, [85, 60, 115, 140], [60, 140, 60]);
+    expect(cover.bubble).toBe(false);
+    expect(cover.text[0]).toBeLessThan(85); // the padded rectangle, not a scrap
+  });
+
+  it("covers text on open coloured artwork with a rounded rectangle, not a ragged shape", () => {
+    // Textured green artwork, every pixel within the flood's tolerance: it runs out of the search
+    // area on every side.
+    const data = new Uint8ClampedArray(200 * 200 * 4);
+    for (let i = 0; i < 200 * 200; i++) data.set(i % 2 ? [20, 100, 20, 255] : [60, 140, 60, 255], i * 4);
+    const box = [85, 60, 115, 140] as const;
+    const { shape, text } = coverFor(data, size, box, [60, 140, 60]);
+    const [xs, ys] = [shape.map(([x]) => x), shape.map(([, y]) => y)];
+    expect([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]).toEqual([...text]);
+    // Rounded: no vertex sits on a corner of the rectangle.
+    expect(shape.some(([x, y]) => (x === text[0] || x === text[2]) && (y === text[1] || y === text[3]))).toBe(false);
   });
 
   it("without an outline (text on open white), stays within the padded rectangle", () => {

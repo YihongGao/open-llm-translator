@@ -63,14 +63,14 @@ async function collect(model: string): Promise<ImageEvent[]> {
 
 describe("streamImageRegions", () => {
   it("streams parsed regions and sends one image plus the prompt", async () => {
-    reply = ["[1] 10,20,", "110,80 | 你好\n[2] 5,5,50,50 | 再見\n"];
+    reply = ["[1] bubble 10,20,", "110,80 | 你好\n[2] 5,5,50,50 | 再見\n"];
     stopReason = "end_turn";
     status = 200;
     const events = await collect("claude-sonnet-5-5");
 
     expect(events).toEqual([
-      { kind: "region", box: [10, 20, 110, 80], text: "你好" },
-      { kind: "region", box: [5, 5, 50, 50], text: "再見" },
+      { kind: "region", box: [10, 20, 110, 80], text: "你好", sitsOn: "bubble" },
+      { kind: "region", box: [5, 5, 50, 50], text: "再見", sitsOn: null },
       {
         kind: "end",
         reason: "complete",

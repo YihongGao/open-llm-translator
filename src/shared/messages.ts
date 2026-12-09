@@ -100,11 +100,19 @@ export interface TabState {
   active: boolean;
   /** Bilingual subtitles are on; null where they are not offered (not YouTube). */
   subtitles: boolean | null;
+  /** Continuous image translation is on. */
+  images: boolean;
 }
 
 // content -> background: content scripts cannot call openOptionsPage() themselves.
 export interface OpenOptionsMessage {
   type: "llmt-open-options";
+}
+
+// popup -> background: translate the images on screen in a tab (the same as the shortcut).
+export interface TranslateScreenImagesMessage {
+  type: "llmt-translate-screen-images";
+  tabId: number;
 }
 
 // any page -> background (chrome.runtime.sendMessage)
@@ -117,7 +125,7 @@ export type TestConnectionResult = { ok: true; sample: string } | { ok: false; m
 
 // ---------------------------------------------------------------------------
 // Image translation (right-click on an <img>, or on the page for the images on screen). Background -> content over
-// chrome.tabs.sendMessage to the top frame; only "llmt-image-locate" is answered.
+// chrome.tabs.sendMessage to the top frame; only "llmt-image-locate" and "llmt-image-auto" are answered.
 
 /** CSS px, relative to the viewport. */
 export interface ViewRect {
@@ -127,8 +135,11 @@ export interface ViewRect {
   height: number;
 }
 
-/** What to translate: the image a context-menu click carries, or whatever images are on screen. */
-export type ImageTarget = { kind: "src"; srcUrl: string } | { kind: "visible" };
+/**
+ * What to translate: the image a context-menu click carries, whatever images are on screen, or (continuous
+ * mode) only the mostly visible pictures that have no translation yet, leaving the other overlays alone.
+ */
+export type ImageTarget = { kind: "src"; srcUrl: string } | { kind: "visible" } | { kind: "new" };
 
 /** The image's own pixels, read in the page (JPEG, long edge capped), when the page allows it. */
 export interface OriginalImage {
@@ -162,9 +173,32 @@ export interface ImageRegion {
   ink: string;
   /** Lay the text out top-to-bottom (target zh/ja and the box is clearly taller than wide, measured in pixels). */
   vertical: boolean;
+  /** The target language code ("zh-TW"): the overlay breaks lines between this language's words and picks its glyph forms. */
+  lang: string;
+  /** Inside a closed bubble: the cover hides the original. Otherwise text on open artwork: the cover blurs it, so the artwork still shows. */
+  bubble: boolean;
+}
+
+/** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */
+export interface ImageAutoReply {
+  on: boolean;
+}
+
+/** Continuous mode: a content script asks the background to translate the pictures that are new on screen. */
+export interface ImageAutoScanMessage {
+  type: "llmt-image-auto-scan";
+}
+/** `started: false`: a scan for this tab is still locating and capturing; ask again later. */
+export interface ImageAutoScanReply {
+  started: boolean;
 }
 
 export type ImageMessage =
+  /**
+   * Turns continuous mode on or off for the page and answers with the new state. `shortcut` is what the user
+   * pressed (or "") so the on-page indicator can say how to stop.
+   */
+  | { type: "llmt-image-auto"; uiLanguage: UiLanguageSetting; shortcut: string }
   /** Content scripts cannot read storage, so the UI language travels with the messages that start or end a job. */
   | { type: "llmt-image-locate"; target: ImageTarget; uiLanguage: UiLanguageSetting }
   /** The screenshot is taken: the overlay may show its status chip now. */

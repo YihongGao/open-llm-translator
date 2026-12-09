@@ -4,13 +4,16 @@
 // llmtTranslateImage(tabId, { kind: "visible" }) (E2E builds only), which runs the same handler as the menu click.
 // The menu item and its click are NOT verified here.
 // Cases: (1) same-origin images send their original pixels, (2) one image served cross-origin without CORS taints
-// the canvas, so it falls back to the screenshot while the other still sends its original, (3) nothing big enough.
+// the canvas, so it falls back to the screenshot while the other still sends its original, (3) nothing big enough,
+// (4) a viewer that draws on <canvas> and stacked background-image divs and cancels contextmenu, started from the
+// popup's "translate images on screen" button (the entry point that needs no right-click), overlay following a CSS
+// transform with no scroll or resize event.
 // Usage: node .claude/skills/verify/scripts/journey-image-screen.mjs
 // Exit 0 = every check passed. Evidence in the printed artifacts dir.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { FIXTURES, MOCK_IMAGE_REGIONS, MOCK_PREFIX, hasImage, imageSizeOf, launch, pageState } from "./harness.mjs";
+import { FIXTURES, MOCK_IMAGE_REGIONS, hasImage, imageSizeOf, launch, pageState } from "./harness.mjs";
 
 const results = [];
 const check = (name, ok, detail) => {
@@ -92,7 +95,7 @@ function farImageServer() {
 function overlayFor(state, img) {
   const container = state.images.find((c) => sameRect(c.box, img));
   const want = expectedBoxes(img);
-  return { container, placed: container?.regions.length === 2 && container.regions.every((r, i) => within(r, want[i]) && r.text === `${MOCK_PREFIX}region ${i + 1}`) };
+  return { container, placed: container?.regions.length === 2 && container.regions.every((r, i) => within(r, want[i]) && r.text === MOCK_IMAGE_REGIONS[i].text) };
 }
 
 async function openSpread(run, { farUrl } = {}) {
@@ -124,18 +127,18 @@ async function openSpread(run, { farUrl } = {}) {
     const images = calls.map((c) => c.body.messages.at(-1).content.filter((x) => x.type === "image"));
     check("two API calls, each carrying exactly one JPEG", calls.length === 2 && images.every((i) => i.length === 1 && i[0].source.media_type === "image/jpeg" && i[0].source.data.length > 1000), { calls: calls.length });
     const sizes = calls.map((c) => imageSizeOf(c.body));
-    check("each carries the image at its NATURAL size (900x1280), not the 300x427 it is shown at", sizes.length === 2 && sizes.every((z) => z?.width === 900 && z?.height === 1280), sizes);
+    check("each carries the image from its NATURAL pixels (900x1280 file, sent at 720x1024), not the 300x427 it is shown at", sizes.length === 2 && sizes.every((z) => z?.width === 720 && z?.height === 1024), sizes);
     check("the icon (100x100) was not sent", calls.length === 2, calls.length);
 
     const a = overlayFor(s, s.imgs.a);
     const b = overlayFor(s, s.imgs.b);
     check("an overlay with two regions sits over each page, boxes where the mock said, ±2px", !!a.container && !!b.container && a.placed && b.placed, { a, b });
     check("no overlay over the icon", !s.images.some((c) => sameRect(c.box, s.imgs.icon)), s.images.map((c) => c.box));
-    check("fill was sampled from the sent pixels (white bubbles)", s.images.every((c) => c.fills.length === 2 && c.fills.every((f) => /^rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)$/.test(f))), s.images.map((c) => c.fills));
+    check("fill was sampled from the sent pixels (white bubbles)", s.images.every((c) => c.fills.length === 2 && c.fills.every((f) => /^rgba?\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}(, 0\.[0-9]+)?\)$/.test(f))), s.images.map((c) => c.fills));
 
     const logs = (await run.logs()).filter((l) => l.includes("[llmt] image"));
     await run.writeJson("02-worker-logs.json", logs);
-    check("the worker logged both as original 900x1280", logs.length === 2 && logs.every((l) => /original 900x1280/.test(l)), logs);
+    check("the worker logged both as original 720x1024", logs.length === 2 && logs.every((l) => /original 720x1024/.test(l)), logs);
     check("page translation was not started (no <llmt-translation> nodes)", (await pageState(page)).done === 0, null);
   } catch (err) {
     check("same-origin journey ran to completion", false, String(err?.stack ?? err));
@@ -159,13 +162,13 @@ async function openSpread(run, { farUrl } = {}) {
 
     const calls = run.calls.filter((c) => hasImage(c.body));
     const sizes = calls.map((c) => imageSizeOf(c.body));
-    const shotSize = sizes.find((z) => z && z.width !== 900);
-    check("two API calls: B sends its original (900x1280), A falls back to a screenshot of its box", calls.length === 2 && sizes.some((z) => z?.width === 900 && z?.height === 1280) && shotSize && near(shotSize.width, s.imgs.a.width) && near(shotSize.height, s.imgs.a.height), { sizes, a: s.imgs.a });
+    const shape = (z) => z && z.height === 1024 && near(z.width, (1024 * s.imgs.a.width) / s.imgs.a.height);
+    check("two API calls, both scaled to a 1024 px long edge: B from its original, A from a screenshot of its box", calls.length === 2 && sizes.every(shape), { sizes, a: s.imgs.a });
     const a = overlayFor(s, s.imgs.a);
     const b = overlayFor(s, s.imgs.b);
     check("both pages still get their overlay in the right place", !!a.container && !!b.container && a.placed && b.placed, { a, b });
     const logs = (await run.logs()).filter((l) => l.includes("[llmt] image"));
-    check("the worker logged one original and one screenshot", logs.length === 2 && logs.some((l) => /\| original 900x1280/.test(l)) && logs.some((l) => /\| screenshot /.test(l)), logs);
+    check("the worker logged one original and one screenshot", logs.length === 2 && logs.some((l) => /\| original 720x1024/.test(l)) && logs.some((l) => /\| screenshot /.test(l)), logs);
   } catch (err) {
     check("tainted-canvas journey ran to completion", false, String(err?.stack ?? err));
   } finally {
@@ -194,7 +197,76 @@ async function openSpread(run, { farUrl } = {}) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 4. Canvas + stacked background divs in a viewer that cancels contextmenu, started from the popup button.
+
+{
+  const run = await launch({ name: "image-screen-canvas" });
+  try {
+    const page = await run.newPage(run.fixture("manga-canvas.html"));
+    await page.waitForFunction(() => document.getElementById("c").getContext("2d").getImageData(450, 640, 1, 1).data[3] > 0);
+    const prevented = await page.evaluate(() => !document.getElementById("c").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+    check("fixture: the viewer cancels contextmenu (the right-click menu cannot be used)", prevented, prevented);
+
+    const popup = await run.openPopup();
+    const button = await popup.eval((w, doc) => {
+      const b = doc.getElementById("images");
+      return { shown: getComputedStyle(b).display !== "none", disabled: b.disabled, text: b.textContent };
+    });
+    check("the popup offers a translate-images button", button.shown && !button.disabled && button.text.includes("漫畫翻譯"), button);
+    await popup.click("#images");
+
+    const state = () =>
+      page.evaluate(() => {
+        const rect = (e) => {
+          const b = e.getBoundingClientRect();
+          return { x: b.x, y: b.y, width: b.width, height: b.height };
+        };
+        const root = document.querySelector("llmt-image-layer")?.shadowRoot ?? null;
+        return {
+          canvas: rect(document.getElementById("c")),
+          page: rect(document.getElementById("bg-blob")),
+          chips: [...(root?.querySelectorAll(".status") ?? [])].map((e) => e.textContent),
+          images: [...(root?.querySelectorAll(".image") ?? [])].map((c) => ({
+            box: rect(c),
+            regions: [...c.querySelectorAll(".region")].map((e) => ({ text: e.textContent, ...rect(e) })),
+          })),
+        };
+      });
+    const s = await waitFor(state, (st) => st.chips.length === 2 && st.chips.every((c) => c === "已翻譯 2 處文字"), { label: "two done chips" });
+    await run.writeJson("04-canvas.json", s);
+    await run.screenshot(page, "04-canvas.png");
+
+    const calls = run.calls.filter((c) => hasImage(c.body));
+    check("two API calls: the canvas and one of the stacked divs (not three)", calls.length === 2, calls.length);
+    const sizes = calls.map((c) => imageSizeOf(c.body));
+    check("both went by screenshot of their 300x427 box (no original for canvas or background), scaled to 1024 px tall", sizes.every((z) => z && z.height === 1024 && near((z.width * 427) / 1024, 300)), sizes);
+    const onCanvas = s.images.find((c) => sameRect(c.box, s.canvas));
+    const onPage = s.images.find((c) => sameRect(c.box, s.page));
+    const want = (img) => expectedBoxes(img);
+    const placed = (c, img) => c?.regions.length === 2 && c.regions.every((r, i) => within(r, want(img)[i]) && r.text === MOCK_IMAGE_REGIONS[i].text);
+    check("an overlay with two regions sits over the canvas and over the background page, ±2px", !!onCanvas && !!onPage && placed(onCanvas, s.canvas) && placed(onPage, s.page), s);
+
+    // A viewer turns pages by transforming an ancestor: no scroll, resize or mutation event.
+    await page.evaluate(() => void (document.getElementById("viewer").style.transform = "translate(60px, 25px)"));
+    const moved = await waitFor(state, (st) => st.images.some((c) => sameRect(c.box, st.canvas)) && st.images.some((c) => sameRect(c.box, st.page)) && st.canvas.x > 150, { label: "overlays to follow the transform" });
+    check("the overlays follow a CSS transform on the viewer", moved.images.length === 2, moved);
+
+    // A class change alone (a viewer toggling UI state) keeps the translation; a new background picture drops it.
+    await page.evaluate(() => document.getElementById("c").classList.add("zoomed"));
+    await sleep(500);
+    check("a class change keeps the overlays", (await state()).images.length === 2, null);
+    await page.evaluate(() => void (document.getElementById("bg-low").style.backgroundImage = "url(manga.png?next)"));
+    const after = await waitFor(state, (st) => st.images.length === 1, { label: "the changed background's overlay to go" });
+    check("a different background-image removes that overlay (the first of the stacked divs is the one translated) and keeps the canvas's", sameRect(after.images[0].box, after.canvas), after);
+  } catch (err) {
+    check("canvas/background journey ran to completion", false, String(err?.stack ?? err));
+  } finally {
+    await run.close();
+  }
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(failed.length ? `${failed.length} check(s) failed` : "all checks passed");
-console.log("NOT verified: the page-context menu item itself and its click (browser UI), a real API response.");
+console.log("NOT verified: the context menu items and their click (browser UI), the Alt+I key press, a real API response.");
 process.exit(failed.length ? 1 : 0);

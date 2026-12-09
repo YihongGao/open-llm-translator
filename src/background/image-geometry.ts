@@ -8,6 +8,7 @@
 // and zoom need no separate handling.
 
 import type { ViewRect } from "../shared/messages";
+import type { Surface } from "./image-protocol";
 
 export interface Size {
   width: number;
@@ -28,9 +29,17 @@ export function cropFor(visible: ViewRect, viewport: Size, bitmap: Size): Crop {
   return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
 }
 
-/** Size of the image sent to the model: the crop, scaled down so its long edge is at most `maxEdge`. */
-export function sentSize(crop: Size, maxEdge: number): Size {
-  const scale = Math.min(1, maxEdge / Math.max(crop.width, crop.height));
+/**
+ * Long edge of the image sent to the model. Measured on a manga episode (16 pages,
+ * Sonnet 5.5): at 1024 px the boxes land on their bubbles; at the full ~1500 px or at
+ * 768 px many land beside them, on the artwork. A 766 px page scaled up to 1024 did as
+ * well as a sharp one, so the pixel size counts, not the detail. ~1.4k input tokens.
+ */
+export const SENT_LONG_EDGE = 1024;
+
+/** Size of the image sent to the model: the crop scaled, up or down, to a long edge of `SENT_LONG_EDGE`. */
+export function sentSize(crop: Size): Size {
+  const scale = SENT_LONG_EDGE / Math.max(crop.width, crop.height);
   return { width: Math.max(1, Math.round(crop.width * scale)), height: Math.max(1, Math.round(crop.height * scale)) };
 }
 
@@ -99,57 +108,38 @@ export function isVertical(pxBox: readonly [number, number, number, number], tar
 
 export type Rgb = readonly [number, number, number];
 
-const median = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 255;
+/** Grey levels are counted in this many bands to find the colour most of the box shows. */
+const LUMA_BANDS = 8;
 
-/** Per-channel median: a few dark outliers (the bubble outline, a glyph) do not tint it. */
-export function medianRgb(samples: readonly Rgb[]): Rgb {
-  if (!samples.length) return [255, 255, 255];
-  return [0, 1, 2].map((c) => median(samples.map((s) => s[c]!))) as unknown as Rgb;
-}
-
-/** Background colour as the per-channel median of `samples`, and the text colour that reads on it. */
-export function pickFill(samples: readonly Rgb[]): { fill: string; ink: string } {
-  const [r, g, b] = medianRgb(samples);
-  // Rec. 709 relative luminance on the gamma-encoded values: enough to pick black or white.
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return { fill: `rgb(${r}, ${g}, ${b})`, ink: luminance > 0.5 ? "#111111" : "#ffffff" };
-}
+const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /**
- * Pixels along the outline of `box` (px of an RGBA image `width` wide), every
- * `step` px. The outline sits just outside the glyphs (SAMPLE_PAD), on the
- * bubble's background: the wider padding the overlay draws with reaches past
- * the bubble into the artwork and sampled grey screentone (mangaz, 2026-11-27).
+ * The bubble's own colour: the colour most of the middle half of the text box shows (the same part
+ * coverFor seeds from). Inside a bubble the background outweighs the strokes of the glyphs on it.
+ * Sampling around the box instead read the artwork whenever the model's box reached past the
+ * bubble, and painted white bubbles black or grey (sunday-webry, 2026-12-08).
  */
-export function perimeterSamples(
-  rgba: Uint8ClampedArray,
-  size: Size,
-  box: readonly [number, number, number, number],
-  pad: number | Pad = SAMPLE_PAD,
-  step = 2,
-): Rgb[] {
-  const [x0, y0, x1, y1] = box;
-  const p = asPad(pad);
-  const dx = (x1 - x0) * p.x;
-  const dy = (y1 - y0) * p.y;
-  const left = clampInt(x0 - dx, size.width);
-  const right = clampInt(x1 + dx, size.width);
-  const top = clampInt(y0 - dy, size.height);
-  const bottom = clampInt(y1 + dy, size.height);
-  const out: Rgb[] = [];
-  const at = (x: number, y: number) => {
-    const i = (y * size.width + x) * 4;
-    out.push([rgba[i]!, rgba[i + 1]!, rgba[i + 2]!]);
-  };
-  for (let x = left; x <= right; x += step) {
-    at(x, top);
-    at(x, bottom);
-  }
-  for (let y = top; y <= bottom; y += step) {
-    at(left, y);
-    at(right, y);
-  }
-  return out;
+export function bubbleBackground(rgba: Uint8ClampedArray, size: Size, [x0, y0, x1, y1]: PxBox): Rgb {
+  const [qx, qy] = [(x1 - x0) / 4, (y1 - y0) / 4];
+  const bands: Rgb[][] = Array.from({ length: LUMA_BANDS }, () => []);
+  for (let y = Math.max(0, Math.round(y0 + qy)); y <= Math.min(size.height - 1, y1 - qy); y += 2)
+    for (let x = Math.max(0, Math.round(x0 + qx)); x <= Math.min(size.width - 1, x1 - qx); x += 2) {
+      const i = (y * size.width + x) * 4;
+      const px: Rgb = [rgba[i]!, rgba[i + 1]!, rgba[i + 2]!];
+      bands[Math.min(LUMA_BANDS - 1, Math.floor((luminance(px) / 256) * LUMA_BANDS))]!.push(px);
+    }
+  const most = bands.reduce((a, band) => (band.length > a.length ? band : a));
+  if (!most.length) return [255, 255, 255];
+  // Per-channel median within that band: anti-aliased glyph edges in it do not tint it.
+  const median = (c: number) => most.map((px) => px[c]!).sort((a, b) => a - b)[Math.floor(most.length / 2)]!;
+  return [median(0), median(1), median(2)];
+}
+
+/** The fill for a region on `background`, and the text colour that reads on it. */
+export function pickFill(background: Rgb): { fill: string; ink: string } {
+  const [r, g, b] = background;
+  // Rec. 709 relative luminance on the gamma-encoded values: enough to pick black or white.
+  return { fill: `rgb(${r}, ${g}, ${b})`, ink: luminance(background) / 255 > 0.5 ? "#111111" : "#ffffff" };
 }
 
 const clampInt = (v: number, size: number) => Math.min(size - 1, Math.max(0, Math.round(v)));
@@ -158,19 +148,76 @@ export type PxBox = readonly [x0: number, y0: number, x1: number, y1: number];
 export type Point = readonly [x: number, y: number];
 
 /**
- * How far past the text box the bubble is searched for, per side: half the box's long side. A
- * one-column box can miss a column wider than itself, so a share of its own width is not enough.
+ * How far past the text box the bubble is searched for, per side: the box's long side. A one-column
+ * box can miss a column wider than itself, so a share of its own width is not enough; and a big
+ * bubble boxed tightly round its text needs the room to close (sunday-webry, 2026-12-09).
  */
 function searchPad([x0, y0, x1, y1]: PxBox): Pad {
-  const reach = Math.max(x1 - x0, y1 - y0) / 2;
+  const reach = Math.max(x1 - x0, y1 - y0);
   return { x: reach / Math.max(1, x1 - x0), y: reach / Math.max(1, y1 - y0) };
 }
 /** Largest per-channel difference from the sampled background that still counts as bubble background. */
 const BACKGROUND_TOLERANCE = 48;
 /** Share of a side of the search area the flood may reach before it counts as having leaked out there. */
 const LEAK_SHARE = 0.03;
-/** Rows per vertex pair of the cover outline at most this many bands tall. */
-const MAX_BANDS = 24;
+/**
+ * A bubble's inside is at least this share of the text box's area. On colour artwork the flood of
+ * one colour can stay inside the search area in scraps; it is no bubble (sunday-webry cover, a cover
+ * one row tall across the page).
+ */
+const MIN_BUBBLE_SHARE = 0.5;
+/**
+ * A bubble's inside is flat: the flooded pixels are on average this close to the background (largest
+ * channel difference). Measured on sunday-webry pages, 2026-12-08: bubbles 1.6 to 5, paper texture
+ * and tone up to 14; a tree trunk and grass on the colour cover, closed in by darker leaves, 27 to 30.
+ */
+const MAX_BUBBLE_ROUGHNESS = 12;
+/**
+ * The same, for the flooded pixels the cover paints over. Measured on sunday-webry pages, 2026-12-09:
+ * bubbles up to 6.2; a bubble on the colour cover whose flood ran on into a face's skin, 9.8.
+ */
+const MAX_COVERED_ROUGHNESS = 8;
+/**
+ * The same where the flood leaked: cut straight at the padded box, the cover reaches past the outline
+ * onto the page there, so the page must be plain paper. Measured on sunday-webry pages, 2026-12-09:
+ * bubbles open onto the page 1.3 to 3.4; text on artwork 10.6 and up; the journey's light hatching, 6.0.
+ */
+const MAX_OPEN_COVERED_ROUGHNESS = 4;
+/**
+ * A patch the flood went round inside the bubble is artwork, not a glyph, when it reaches out of the
+ * text box (by more than BOX_SLACK px) and is larger than MAX_GLYPH_AREA px or longer than
+ * MAX_GLYPH_SIDE px on a side (px of the sent image, SENT_LONG_EDGE long). Measured on sunday-webry
+ * pages, 2026-12-08: glyphs up to 392 px, a large title glyph 744; helmet horns poking into a bubble
+ * 1555. The side catches a bubble's own outline, thin but long, where the flood ran out round it.
+ */
+const MAX_GLYPH_AREA = 800;
+const MAX_GLYPH_SIDE = 60;
+const BOX_SLACK = 2;
+/**
+ * Where only the model sees a bubble, the flood is cut where it runs through a gap narrower than
+ * twice NECK px (an opening in the outline). On sunday-webry pages, 2026-12-09, 2 px left more
+ * covers out over the artwork beside the bubble.
+ */
+const NECK = 4;
+/**
+ * Where only the model sees a bubble, the part covered borders at least this many glyph pixels per px
+ * of the text box. Measured on sunday-webry pages, 2026-12-09: text 0.006 to 0.019 (typically 0.012);
+ * a text box the model put on the sky or on trees beside the text, 0 to 0.004.
+ */
+const MIN_TEXT_INK = 0.005;
+/** The cover outline has at most this many bands of rows. */
+const MAX_BANDS = 64;
+/** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
+const INSET = 1;
+
+export interface Cover {
+  /** Polygon to paint over the original text, px of the sent image. */
+  shape: Point[];
+  /** Where the translation is laid out, inside `shape`. */
+  text: PxBox;
+  /** A closed bubble, painted over solid. Otherwise text on open artwork, which the overlay blurs. */
+  bubble: boolean;
+}
 
 /**
  * Where to paint over the original text (`shape`, a polygon) and where to lay the
@@ -179,26 +226,25 @@ const MAX_BANDS = 24;
  * A padded rectangle around the text reaches past round bubbles into the artwork
  * (mangaz, 2026-11-27). Instead the bubble's background is flooded from the text
  * box (pixels within BACKGROUND_TOLERANCE of `background`) and the cover follows
- * it row by row, so it stops at the bubble outline. Where the flood runs out of
- * the search area along a side it found no outline there (text on open artwork,
- * screentone, a bubble joined to the next one): that side is cut to the padded
- * rectangle the overlay used before.
+ * it row by row, inside the outline, which stays. Artwork the flood went round is
+ * cut out of the cover; where it lies in the middle of the text, or the flood is
+ * no flat bubble, the cover is the padded rectangle, rounded, and blurs. Unless the
+ * model saw a bubble there (`sitsOn`): then the flood is cut at narrow gaps and the
+ * part round the glyphs is covered, as long as it holds enough of them.
  */
-export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb): { shape: Point[]; text: PxBox } {
+export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb, sitsOn: Surface | null = null): Cover {
   const [bx0, by0, bx1, by1] = box.map(Math.round) as [number, number, number, number];
   const padded = paddedBox(box, padFor(box), size);
   const search = paddedBox(box, searchPad(box), size);
   const [sx0, sy0, sx1, sy1] = search;
   const w = sx1 - sx0 + 1;
   const h = sy1 - sy0 + 1;
-  const isBackground = (x: number, y: number) => {
+  // How far a pixel is from the background: its largest channel difference.
+  const distance = (x: number, y: number) => {
     const i = (y * size.width + x) * 4;
-    return (
-      Math.abs(rgba[i]! - background[0]) <= BACKGROUND_TOLERANCE &&
-      Math.abs(rgba[i + 1]! - background[1]) <= BACKGROUND_TOLERANCE &&
-      Math.abs(rgba[i + 2]! - background[2]) <= BACKGROUND_TOLERANCE
-    );
+    return Math.max(Math.abs(rgba[i]! - background[0]), Math.abs(rgba[i + 1]! - background[1]), Math.abs(rgba[i + 2]! - background[2]));
   };
+  const isBackground = (x: number, y: number) => distance(x, y) <= BACKGROUND_TOLERANCE;
 
   // Flood fill from the background pixels in the middle half of the text box. The model's box can
   // stick out of the bubble (mangaz, a burst bubble boxed down into the white road below it);
@@ -206,15 +252,18 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
   const reached = new Uint8Array(w * h);
   const queue: number[] = [];
   const [qx, qy] = [(bx1 - bx0) / 4, (by1 - by0) / 4];
-  for (let y = Math.max(Math.round(by0 + qy), sy0); y <= Math.min(Math.round(by1 - qy), sy1); y++)
-    for (let x = Math.max(Math.round(bx0 + qx), sx0); x <= Math.min(Math.round(bx1 - qx), sx1); x++)
+  const [mx0, mx1, my0, my1] = [Math.round(bx0 + qx), Math.round(bx1 - qx), Math.round(by0 + qy), Math.round(by1 - qy)];
+  for (let y = Math.max(my0, sy0); y <= Math.min(my1, sy1); y++)
+    for (let x = Math.max(mx0, sx0); x <= Math.min(mx1, sx1); x++)
       if (isBackground(x, y)) {
         reached[(y - sy0) * w + (x - sx0)] = 1;
         queue.push(x, y);
       }
+  let spread = 0;
   for (let q = 0; q < queue.length; q += 2) {
     const x = queue[q]!;
     const y = queue[q + 1]!;
+    spread += distance(x, y);
     for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
       if (nx < sx0 || nx > sx1 || ny < sy0 || ny > sy1) continue;
       const k = (ny - sy0) * w + (nx - sx0);
@@ -223,6 +272,7 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
       queue.push(nx, ny);
     }
   }
+  const flooded = queue.length / 2;
 
   // A side leaked when the flood reached too much of it. A side on the image border does not count:
   // a bubble cut off by the page edge legitimately reaches it.
@@ -232,84 +282,283 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
     return hit / n;
   };
   const leaks = (onBorder: boolean, n: number, at: (i: number) => number) => !onBorder && share(n, at) > LEAK_SHARE;
-  const lx0 = leaks(sx0 === 0, h, (i) => i * w) ? padded[0] : sx0;
-  const lx1 = leaks(sx1 === size.width - 1, h, (i) => i * w + w - 1) ? padded[2] : sx1;
-  const ly0 = leaks(sy0 === 0, w, (i) => i) ? padded[1] : sy0;
-  const ly1 = leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i) ? padded[3] : sy1;
+  const open =
+    leaks(sx0 === 0, h, (i) => i * w) ||
+    leaks(sx1 === size.width - 1, h, (i) => i * w + w - 1) ||
+    leaks(sy0 === 0, w, (i) => i) ||
+    leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i);
 
-  // Row spans of the flood, always covering the text box itself.
-  const spans: ([number, number] | null)[] = [];
-  for (let y = ly0; y <= ly1; y++) {
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (let x = lx0; x <= lx1; x++)
-      if (reached[(y - sy0) * w + (x - sx0)]) {
-        lo = Math.min(lo, x);
-        hi = Math.max(hi, x);
+  // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET. A span is the
+  // run of flooded pixels over the middle of the text box, across gaps no wider than a glyph (the
+  // box's short side), and never across a wall. Not the flood's whole width: on a page margin the
+  // flood runs round a panel, which would be covered with it (sunday-webry page 2, 2026-12-08).
+  // Where the flood leaked, the spans stop at the padded box: the cover follows the outline where
+  // there is one and is cut straight where the bubble opens onto the page.
+  const glyph = Math.min(bx1 - bx0, by1 - by0);
+  const walls = new Uint8Array(w * h);
+  const spansOf = ([lx0, ly0, lx1, ly1]: PxBox) => {
+    const out: ([number, number] | null)[] = [];
+    for (let y = sy0; y <= sy1; y++) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      let runLo = -1;
+      let last = -Infinity;
+      const close = () => {
+        if (runLo >= 0 && runLo <= mx1 && last >= mx0) [lo, hi] = [Math.min(lo, runLo), Math.max(hi, last + 1)];
+      };
+      for (let x = Math.max(sx0, lx0); y >= ly0 && y <= ly1 && x <= Math.min(sx1, lx1); x++) {
+        const k = (y - sy0) * w + (x - sx0);
+        if (walls[k]) {
+          close();
+          [runLo, last] = [-1, -Infinity];
+        } else if (reached[k]) {
+          if (x - last - 1 > glyph) {
+            close();
+            runLo = x;
+          }
+          last = x;
+        }
       }
-    if (y >= by0 && y <= by1) {
-      lo = Math.min(lo, Math.max(bx0, lx0));
-      hi = Math.max(hi, Math.min(bx1, lx1));
+      close();
+      out.push(lo + INSET < hi - INSET ? [lo + INSET, hi - INSET] : null);
     }
-    spans.push(lo <= hi ? [lo, hi] : null);
+    return out;
+  };
+  // Walls are found on the unclipped spans: clipped, an outline falls apart into short pieces.
+  let spans = spansOf(search);
+  const rowOf = (y: number) => spans[y - sy0] ?? null;
+  const outsideBox = (x: number, y: number) => x < bx0 - BOX_SLACK || x >= bx1 + BOX_SLACK || y < by0 - BOX_SLACK || y >= by1 + BOX_SLACK;
+  const inMiddle = (x: number, y: number) => x >= mx0 && x < mx1 && y >= my0 && y < my1;
+  // Artwork in the middle of the text box: the text is not in a bubble at all.
+  const artInText = markWalls(reached, walls, search, rowOf, outsideBox, inMiddle);
+  if (!artInText && (open || walls.includes(1))) spans = spansOf(open ? padded : search);
+
+  let rows = spans.flatMap((s, i) => (s ? [sy0 + i] : []));
+  let [coveredSpread, covered] = [0, 0];
+  spans.forEach((s, i) => {
+    if (!s) return;
+    for (let x = Math.ceil(s[0]); x < s[1]; x++)
+      if (reached[i * w + (x - sx0)]) [coveredSpread, covered] = [coveredSpread + distance(x, sy0 + i), covered + 1];
+  });
+
+  // Not a bubble (no flood to follow, a scrap, rough colour, artwork where the text is): a shape that
+  // follows the colours there comes out ragged, so blur the padded rectangle, with round corners.
+  const bubble =
+    !artInText &&
+    rows.length > 0 &&
+    flooded >= MIN_BUBBLE_SHARE * (bx1 - bx0) * (by1 - by0) &&
+    spread <= MAX_BUBBLE_ROUGHNESS * flooded &&
+    coveredSpread <= (open ? MAX_OPEN_COVERED_ROUGHNESS : MAX_COVERED_ROUGHNESS) * covered;
+  const blur: Cover = { shape: roundedCorners(padded), text: padded, bubble: false };
+  if (!bubble && sitsOn !== "bubble") return blur;
+  if (!bubble) {
+    // The model saw a bubble the flood does not show: its outline opens onto a page of the same
+    // tone, or the text box runs onto a face. Blurred, a bubble reads worse than covered (user
+    // report, sunday-webry, 2026-12-09), so cover the bubble's part of the flood.
+    const at = (k: number) => [sx0 + (k % w), sy0 + Math.floor(k / w)] as const;
+    const { part, ink } = withoutNecks(reached, w, NECK, (k) => inMiddle(...at(k)), (k) => !outsideBox(...at(k)));
+    if (ink < MIN_TEXT_INK * (bx1 - bx0) * (by1 - by0)) return blur;
+    reached.set(part);
+    spans = spansOf(padded);
+    rows = spans.flatMap((s, i) => (s ? [sy0 + i] : []));
+    if (!rows.length) return blur;
   }
-  const rowOf = (y: number) => spans[y - ly0] ?? null;
 
-  // The flood is connected and contains text box rows, so its rows are one run.
-  const rows = spans.flatMap((s, i) => (s ? [ly0 + i] : []));
-  if (!rows.length) return { shape: corners(padded), text: padded };
-  const top = rows[0]!;
-  const bottom = rows.at(-1)! + 1;
-
-  // Outline: the union of each band's spans, left side down, right side up.
+  // The cover is the bubble's inside and nothing else, even where the model's box sticks out of it,
+  // so the outline and the artwork around it stay. Each band of rows takes its narrowest row: its
+  // widest would step out over the outline wherever the bubble curves.
+  const top = rows[0]! + INSET;
+  const bottom = rows.at(-1)! + 1 - INSET;
   const band = Math.max(1, Math.ceil((bottom - top) / MAX_BANDS));
   const left: Point[] = [];
   const right: Point[] = [];
   for (let y = top; y < bottom; y += band) {
     const end = Math.min(bottom, y + band);
-    let lo = Infinity;
-    let hi = -Infinity;
+    let lo = -Infinity;
+    let hi = Infinity;
     for (let r = y; r < end; r++) {
       const s = rowOf(r);
       if (s) {
-        lo = Math.min(lo, s[0]);
-        hi = Math.max(hi, s[1] + 1);
+        lo = Math.max(lo, s[0]);
+        hi = Math.min(hi, s[1]);
       }
     }
-    // One vertex per band, at its middle row: corners at the band's edges would step out past a
-    // round bubble wherever its outline curves.
-    left.push([lo, (y + end) / 2]);
-    right.push([hi, (y + end) / 2]);
+    if (!(lo < hi) || lo === -Infinity) continue;
+    left.push([lo, y], [lo, end]);
+    right.push([hi, y], [hi, end]);
   }
-  // The first and last rows close it off at their own width, not their band's.
-  const [first, last] = [rowOf(top)!, rowOf(bottom - 1)!];
-  left.unshift([first[0], top]);
-  right.unshift([first[1] + 1, top]);
-  left.push([last[0], bottom]);
-  right.push([last[1] + 1, bottom]);
   const shape = [...left, ...right.reverse()];
 
-  // Text: as wide as the bubble is on every row of the text box, then as tall as that width allows,
-  // inside the padded rectangle so it reads like the overlay did before.
-  let tx0 = padded[0];
-  let tx1 = padded[2] + 1;
-  for (let y = Math.max(by0, top); y < Math.min(by1, bottom); y++) {
-    const s = rowOf(y);
-    if (!s) continue;
-    tx0 = Math.max(tx0, s[0]);
-    tx1 = Math.min(tx1, s[1] + 1);
-  }
-  tx0 = Math.min(tx0, bx0);
-  tx1 = Math.max(tx1, bx1);
-  const fits = (y: number) => {
-    const s = rowOf(y);
-    return !!s && s[0] <= tx0 && s[1] + 1 >= tx1;
+  return { shape, text: largestRectIn(rowOf, top, bottom), bubble: true };
+}
+
+/**
+ * Marks in `walls` every patch of pixels inside the row spans that the flood went round and that is
+ * artwork, not a glyph: it reaches a pixel `outsideBox` accepts, and is larger than MAX_GLYPH_AREA or
+ * longer than MAX_GLYPH_SIDE on a side. Answers whether a wall reaches a pixel `inMiddle` accepts.
+ */
+function markWalls(
+  reached: Uint8Array,
+  walls: Uint8Array,
+  [sx0, sy0, sx1]: PxBox,
+  rowOf: (y: number) => readonly [number, number] | null,
+  outsideBox: (x: number, y: number) => boolean,
+  inMiddle: (x: number, y: number) => boolean,
+): boolean {
+  const w = sx1 - sx0 + 1;
+  const h = reached.length / w;
+  const inHole = (x: number, y: number) => {
+    const s = rowOf(sy0 + y);
+    return !!s && sx0 + x >= s[0] && sx0 + x < s[1] && !reached[y * w + x];
   };
-  let ty0 = by0;
-  let ty1 = by1;
-  while (ty0 > Math.max(padded[1], top) && fits(ty0 - 1)) ty0--;
-  while (ty1 < Math.min(padded[3] + 1, bottom) && fits(ty1)) ty1++;
-  return { shape, text: [tx0, ty0, tx1, ty1] };
+  const seen = new Uint8Array(reached.length);
+  let inText = false;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (seen[y * w + x] || !inHole(x, y)) continue;
+      seen[y * w + x] = 1;
+      const patch = [x, y];
+      let [ex0, ey0, ex1, ey1] = [x, y, x, y];
+      let out = false;
+      for (let q = 0; q < patch.length; q += 2) {
+        const [cx, cy] = [patch[q]!, patch[q + 1]!];
+        [ex0, ey0, ex1, ey1] = [Math.min(ex0, cx), Math.min(ey0, cy), Math.max(ex1, cx), Math.max(ey1, cy)];
+        out ||= outsideBox(sx0 + cx, sy0 + cy);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]] as const) {
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx] || !inHole(nx, ny)) continue;
+          seen[ny * w + nx] = 1;
+          patch.push(nx, ny);
+        }
+      }
+      const glyphSized = patch.length / 2 <= MAX_GLYPH_AREA && Math.max(ex1 - ex0, ey1 - ey0) < MAX_GLYPH_SIDE;
+      if (!out || glyphSized) continue;
+      for (let q = 0; q < patch.length; q += 2) {
+        walls[patch[q + 1]! * w + patch[q]!] = 1;
+        inText ||= inMiddle(sx0 + patch[q]!, sy0 + patch[q + 1]!);
+      }
+    }
+  return inText;
+}
+
+/**
+ * The flood with its necks cut (a morphological opening): eroded by `r` px, split into parts, and of
+ * those that reach a `seed` pixel the one that borders the most glyph ink inside the text box
+ * (`inBox`), grown back by `r` px inside the flood. That part holds the text: the bubble, not the page
+ * beside it, a face the text box runs onto, or hatching (whose lines join into patches larger than a
+ * glyph). `ink` counts the glyph pixels it borders. The edges of the search area do not erode: a
+ * bubble may run on past them. Known limit: where a column of glyphs comes within 2 * r px of the
+ * outline, the strip of bubble beside it is cut off and left uncovered.
+ */
+function withoutNecks(
+  reached: Uint8Array,
+  w: number,
+  r: number,
+  seed: (k: number) => boolean,
+  inBox: (k: number) => boolean,
+): { part: Uint8Array; ink: number } {
+  const glyphs = glyphInk(reached, w, inBox);
+  const neighbours = (k: number) => {
+    const x = k % w;
+    return [x + 1 < w ? k + 1 : -1, x > 0 ? k - 1 : -1, k + w < reached.length ? k + w : -1, k - w];
+  };
+  let core = reached;
+  for (let i = 0; i < r; i++) {
+    const next = core.slice();
+    for (let k = 0; k < core.length; k++) if (core[k] && neighbours(k).some((j) => j >= 0 && !core[j])) next[k] = 0;
+    core = next;
+  }
+  const seen = new Uint8Array(reached.length);
+  let best: number[] = [];
+  let bestInk = 0;
+  for (let k = 0; k < core.length; k++) {
+    if (!core[k] || seen[k] || !seed(k)) continue;
+    // The part, grown back by r px inside the flood: BFS over the core, then r rings outward.
+    const part = [k];
+    seen[k] = 1;
+    for (let q = 0; q < part.length; q++)
+      for (const j of neighbours(part[q]!)) if (j >= 0 && core[j] && !seen[j]) [seen[j], part[part.length]] = [1, j];
+    const mine = new Set(part);
+    let ring = part;
+    for (let i = 0; i < r; i++) {
+      const next: number[] = [];
+      for (const q of ring) for (const j of neighbours(q)) if (j >= 0 && reached[j] && !mine.has(j)) [mine.add(j), next.push(j)];
+      ring = next;
+    }
+    const ink = new Set<number>();
+    for (const q of mine) for (const j of neighbours(q)) if (j >= 0 && glyphs[j]) ink.add(j);
+    if (ink.size > bestInk) [best, bestInk] = [[...mine], ink.size];
+  }
+  const out = new Uint8Array(reached.length);
+  for (const k of best) out[k] = 1;
+  return { part: out, ink: bestInk };
+}
+
+/** Pixels outside the flood in glyph-sized patches (see MAX_GLYPH_AREA) that lie inside `inBox`. */
+function glyphInk(reached: Uint8Array, w: number, inBox: (k: number) => boolean): Uint8Array {
+  const out = new Uint8Array(reached.length);
+  const seen = new Uint8Array(reached.length);
+  for (let k = 0; k < reached.length; k++) {
+    if (reached[k] || seen[k] || !inBox(k)) continue;
+    seen[k] = 1;
+    const patch = [k];
+    let [ex0, ey0, ex1, ey1] = [k % w, Math.floor(k / w), k % w, Math.floor(k / w)];
+    for (let q = 0; q < patch.length; q++) {
+      const i = patch[q]!;
+      const [x, y] = [i % w, Math.floor(i / w)];
+      [ex0, ey0, ex1, ey1] = [Math.min(ex0, x), Math.min(ey0, y), Math.max(ex1, x), Math.max(ey1, y)];
+      for (const j of [x + 1 < w ? i + 1 : -1, x > 0 ? i - 1 : -1, i + w < reached.length ? i + w : -1, i - w])
+        if (j >= 0 && !reached[j] && !seen[j] && inBox(j)) [seen[j], patch[patch.length]] = [1, j];
+    }
+    if (patch.length <= MAX_GLYPH_AREA && Math.max(ex1 - ex0, ey1 - ey0) < MAX_GLYPH_SIDE) for (const i of patch) out[i] = 1;
+  }
+  return out;
+}
+
+/** Share of the rectangle left free on each side, so the translation does not touch the outline. */
+const TEXT_MARGIN = 0.06;
+
+/**
+ * The largest rectangle inside the bubble, less a margin. Not the model's box alone: where it
+ * reaches a narrow end of a round bubble, the rows there would squeeze the translation into a sliver.
+ */
+function largestRectIn(rowOf: (y: number) => readonly [number, number] | null, top: number, bottom: number): PxBox {
+  let best: [number, number, number, number] = [0, top, 0, bottom];
+  let bestArea = -1;
+  for (let y0 = top; y0 < bottom; y0++) {
+    let lo = -Infinity;
+    let hi = Infinity;
+    for (let y1 = y0; y1 < bottom; y1++) {
+      const s = rowOf(y1);
+      if (!s) break;
+      lo = Math.max(lo, s[0]);
+      hi = Math.min(hi, s[1]);
+      if (lo >= hi) break;
+      const area = (hi - lo) * (y1 + 1 - y0);
+      if (area > bestArea) {
+        bestArea = area;
+        best = [lo, y0, hi, y1 + 1];
+      }
+    }
+  }
+  const [x0, y0, x1, y1] = best;
+  const [mx, my] = [(x1 - x0) * TEXT_MARGIN, (y1 - y0) * TEXT_MARGIN];
+  return [x0 + mx, y0 + my, x1 - mx, y1 - my];
+}
+
+/** The rectangle as a polygon with its corners rounded off, by a quarter of its short side. */
+function roundedCorners([x0, y0, x1, y1]: PxBox): Point[] {
+  const r = Math.min(x1 - x0, y1 - y0) / 4;
+  const arc = (cx: number, cy: number, from: number): Point[] =>
+    [0, 1, 2, 3].map((k) => {
+      const t = from + (k * Math.PI) / 6;
+      return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    });
+  return [
+    ...arc(x1 - r, y0 + r, -Math.PI / 2),
+    ...arc(x1 - r, y1 - r, 0),
+    ...arc(x0 + r, y1 - r, Math.PI / 2),
+    ...arc(x0 + r, y0 + r, Math.PI),
+  ];
 }
 
 /** `box` padded by `pad`, in whole px inside the image (last pixel inclusive). */
@@ -320,7 +569,6 @@ function paddedBox(box: PxBox, pad: Pad, size: Size): [number, number, number, n
   return [clampInt(x0 - dx, size.width), clampInt(y0 - dy, size.height), clampInt(x1 + dx, size.width), clampInt(y1 + dy, size.height)];
 }
 
-const corners = ([x0, y0, x1, y1]: PxBox): Point[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 /** A point in px of the sent image as fractions (0-1) of the image element's box. */
 export function toImagePoint([px, py]: Point, sent: Size, visible: ViewRect, image: ViewRect): [number, number] {

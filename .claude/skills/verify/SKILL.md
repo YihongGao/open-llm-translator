@@ -78,7 +78,7 @@ It also lists leftover `llmt-verify-*` temp dirs. Run it first, and again whenev
 Stable handles:
 - Popup:
   - `#toggle`: 翻譯此頁 / 顯示原文, with the shortcut appended, e.g. `（Alt+A）`.
-  - `#subs`: 開啟雙語字幕. Shown only on `youtube.com/watch` or while subtitles are on.
+  - `#subs`: the 雙語字幕 switch (`aria-checked`). Shown only on `youtube.com/watch` or while subtitles are on.
   - `#targetLang`, `#model`
   - `#warn` (`.show` when visible) with `#warnText`
   - `#note` (role `status`)
@@ -99,7 +99,7 @@ Stable handles:
   - `btn`, `code`, `no-translate`: must not translate.
   - `far`: below the fold.
   - Add fixtures as new files in `fixtures/`, never edit a probe another journey relies on.
-- Image translation: fixtures `fixtures/manga.html` (`#page`) and `fixtures/manga-spread.html` (`#a`, `#b` under a transparent cover, `#icon`), overlay `llmt-image-layer` (open shadow root: `.region`, `.chip`, `.status`), mock regions `MOCK_IMAGE_REGIONS`, request helpers `hasImage` / `imageSizeOf`. The right-click is reached through the service worker's `globalThis.llmtTranslateImage(tabId, target)` debug hook (`target` is `{ kind: "src", srcUrl }` or `{ kind: "visible" }`). See [features/image-translation.md](features/image-translation.md).
+- Image translation: fixtures `fixtures/manga.html` (`#page`), `fixtures/manga-spread.html` (`#a`, `#b` under a transparent cover, `#icon`) and `fixtures/manga-canvas.html` (`#c` canvas, stacked `#bg-low`/`#bg-blob` divs; started from the popup's `#images` button), overlay `llmt-image-layer` (open shadow root: `.region`, `.chip`, `.status`), mock regions `MOCK_IMAGE_REGIONS`, request helpers `hasImage` / `imageSizeOf`. The right-click is reached through the service worker's `globalThis.llmtTranslateImage(tabId, target)` debug hook (`target` is `{ kind: "src", srcUrl }` or `{ kind: "visible" }`). See [features/image-translation.md](features/image-translation.md).
 
 The keyboard shortcuts (`Alt+A`, `Alt+S`) cannot be driven: Chromium handles extension commands in browser UI, and CDP key events never reach it. Drive the popup instead, and report the shortcut path as not verified. The `chrome.commands.onCommand` handler reaches the same `toggleTab()` as the popup.
 

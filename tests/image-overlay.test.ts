@@ -19,8 +19,31 @@ function addImage(src: string, rect: { left: number; top: number; width: number;
   return img;
 }
 
+function stub(el: Element, rect: { left: number; top: number; width: number; height: number }): void {
+  (el as HTMLElement).getBoundingClientRect = () =>
+    ({ ...rect, x: rect.left, y: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height, toJSON() {} }) as DOMRect;
+}
+
+function addCanvas(rect: { left: number; top: number; width: number; height: number }): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  stub(canvas, rect);
+  document.body.append(canvas);
+  return canvas;
+}
+
+function addBackground(url: string, rect: { left: number; top: number; width: number; height: number }): HTMLDivElement {
+  const div = document.createElement("div");
+  div.style.backgroundImage = `url("${url}")`;
+  div.style.backgroundSize = "contain"; // a page drawn to fit its box, as pixivコミック does
+  stub(div, rect);
+  document.body.append(div);
+  return div;
+}
+
+const frames = (n = 4) => new Promise((r) => setTimeout(r, 20 * n));
+
 function locateTarget(target: ImageTarget): Promise<ImageLocateResult> {
-  return new Promise((resolve) => handleImageMessage({ type: "llmt-image-locate", target, uiLanguage: "auto" }, resolve));
+  return new Promise((resolve) => handleImageMessage({ type: "llmt-image-locate", target, uiLanguage: "auto" }, (r) => resolve(r as ImageLocateResult)));
 }
 const locate = (srcUrl = SRC) => locateTarget({ kind: "src", srcUrl });
 
@@ -31,6 +54,8 @@ const region = (over: Partial<ImageRegion> = {}): ImageRegion => ({
   fill: "rgb(255, 255, 255)",
   ink: "#111111",
   vertical: false,
+  lang: "zh-TW",
+  bubble: true,
   ...over,
 });
 
@@ -54,8 +79,7 @@ beforeEach(() => {
 afterEach(async () => {
   // Jobs outlive a test: removing the images ends them on the next reposition, and the layer goes with the last one.
   document.body.innerHTML = "";
-  window.dispatchEvent(new Event("resize"));
-  await new Promise((r) => setTimeout(r, 30));
+  await frames();
   document.querySelector("llmt-toast")?.remove();
   vi.restoreAllMocks();
 });
@@ -166,10 +190,91 @@ describe("locate: images on screen", () => {
     expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
   });
 
+  it("finds a <canvas> and a background-image element, which have no original to send", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    addBackground("https://img.test/bg.png", { left: 310, top: 0, width: 300, height: 400 });
+    const r = await locateTarget({ kind: "visible" });
+    expect(xs(r)).toEqual([0, 310]);
+    expect(r.ok && r.images.map((i) => i.original)).toEqual([undefined, undefined]);
+  });
+
+  it("takes the canvas, not the decorated wrapper around it", async () => {
+    addBackground("https://img.test/texture.png", { left: 0, top: 0, width: 400, height: 500 });
+    addCanvas({ left: 20, top: 20, width: 360, height: 460 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([20]);
+  });
+
+  it("ignores elements without a background image", async () => {
+    const plain = document.createElement("div");
+    stub(plain, { left: 0, top: 0, width: 300, height: 425 });
+    document.body.append(plain);
+    expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("ignores a large page-turn button whose background is a small arrow icon", async () => {
+    const arrow = addBackground("https://img.test/arrow.svg", { left: 0, top: 0, width: 446, height: 758 });
+    arrow.style.backgroundSize = "27px 49.5px";
+    expect(await locateTarget({ kind: "visible" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
   it("sends no original for an image with no decoded pixels", async () => {
     addImage("https://img.test/a.png", { left: 0, top: 0, width: 300, height: 425 });
     const r = await locateTarget({ kind: "visible" });
     expect(r.ok && r.images[0]!.original).toBeUndefined();
+  });
+});
+
+describe("locate: new pictures (continuous mode)", () => {
+  const xs = (r: ImageLocateResult) => (r.ok ? r.images.map((i) => i.image.x) : r);
+  const jobCount = () => layer()?.querySelectorAll(".image").length ?? 0;
+
+  it("skips a picture that already has a job and leaves every job in place", async () => {
+    const a = addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([0]);
+    addCanvas({ left: 310, top: 0, width: 300, height: 425 });
+    const r = await locateTarget({ kind: "new" });
+    expect(xs(r)).toEqual([310]);
+    expect(jobCount()).toBe(2);
+    expect(a.isConnected).toBe(true);
+  });
+
+  it("does not re-create the overlay of a picture that is already translated", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    const first = await locateTarget({ kind: "visible" });
+    const jobId = first.ok ? first.images[0]!.jobId : "";
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region() }, () => {});
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+    expect(regions()).toHaveLength(1);
+  });
+
+  it("takes only pictures with at least 90% of their box on screen", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    addCanvas({ left: 310, top: 100, width: 300, height: 800 }); // 700 of 800 px visible: 87%
+    addCanvas({ left: 620, top: 440, width: 300, height: 400 }); // 360 of 400 px visible: 90%
+    expect(xs(await locateTarget({ kind: "new" }))).toEqual([0, 620]);
+  });
+
+  it("never takes a picture taller than the screen", async () => {
+    addCanvas({ left: 0, top: -100, width: 300, height: 1000 });
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("does not take a wrapper around a translated picture as new", async () => {
+    const wrapper = addBackground("https://img.test/texture.png", { left: 0, top: 0, width: 400, height: 500 });
+    const canvas = addCanvas({ left: 20, top: 20, width: 360, height: 460 });
+    expect(xs(await locateTarget({ kind: "visible" }))).toEqual([20]);
+    expect(wrapper.isConnected && canvas.isConnected).toBe(true);
+    expect(await locateTarget({ kind: "new" })).toEqual({ ok: false, reason: "no-images" });
+  });
+
+  it("leaves a notice on screen alone, unlike a request from the user", async () => {
+    addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    handleImageMessage({ type: "llmt-image-end", jobId: "", count: 0, partial: false, error: { message: "x", settings: false }, uiLanguage: "auto" }, () => {});
+    expect(document.querySelector("llmt-toast")).not.toBeNull();
+    await locateTarget({ kind: "new" });
+    expect(document.querySelector("llmt-toast")).not.toBeNull();
+    await locateTarget({ kind: "visible" });
+    expect(document.querySelector("llmt-toast")?.shadowRoot?.textContent ?? "").not.toContain("x");
   });
 });
 
@@ -204,6 +309,23 @@ describe("regions", () => {
     expect(patch.compareDocumentPosition(regions()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("on open artwork, tints and blurs the picture under the text instead of hiding it", async () => {
+    const { jobId } = await started();
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region({ bubble: false, fill: "rgb(40, 120, 40)" }) }, () => {});
+    const patch = layer()!.querySelector<HTMLElement>(".patch")!;
+    expect(patch.classList.contains("open")).toBe(true);
+    expect(patch.style.background.replace(/\s/g, "")).toContain("rgba(40,120,40,0.45)");
+    expect(regions()[0]!.classList.contains("open")).toBe(true);
+    expect(layer()!.querySelector("style")!.textContent).toMatch(/\.patch\.open \{ backdrop-filter: blur\(\d+px\); \}/);
+  });
+
+  it("gives the image's box no clip-path, which would leave the blur nothing to blur", async () => {
+    const { jobId } = await started();
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region({ bubble: false }) }, () => {});
+    await frames();
+    expect(layer()!.querySelector<HTMLElement>(".image")!.style.clipPath).toBe("");
+  });
+
   it("follows the image box", async () => {
     const { jobId } = await started();
     const container = layer()!.querySelector<HTMLElement>(".image")!;
@@ -212,6 +334,15 @@ describe("regions", () => {
     expect(container.style.width).toBe("400px");
     expect(container.style.height).toBe("600px");
     expect(jobId).toBeTruthy();
+  });
+
+  it("hides the job of a picture the viewer slid off screen, chip included", async () => {
+    const { img } = await started();
+    const container = layer()!.querySelector<HTMLElement>(".image")!;
+    expect(container.style.display).toBe("");
+    stub(img, { left: 1100, top: 50, width: 400, height: 600 });
+    await frames();
+    expect(container.style.display).toBe("none");
   });
 
   it("renders text as text, never as markup", async () => {
@@ -225,6 +356,56 @@ describe("regions", () => {
     const { jobId } = await started();
     handleImageMessage({ type: "llmt-image-region", jobId, region: region({ vertical: true }) }, () => {});
     expect(regions()[0]!.classList.contains("vertical")).toBe(true);
+  });
+
+  describe("line breaks", () => {
+    const words = (text: string, lang: string) => [...new Intl.Segmenter(lang, { granularity: "word" }).segment(text)].map((s) => s.segment);
+    /** The text between <wbr>s: the pieces a line may break between. */
+    const pieces = (e: Element) => e.innerHTML.replaceAll(/<span class="tcy">(.*?)<\/span>/g, "$1").split("<wbr>");
+
+    async function draw(over: Partial<ImageRegion>) {
+      const { jobId } = await started();
+      handleImageMessage({ type: "llmt-image-region", jobId, region: region(over) }, () => {});
+      return regions()[0]!;
+    }
+
+    it("breaks vertical zh-TW only between words, and sets lang", async () => {
+      const box = await draw({ vertical: true, text: "是魔法收集之旅嗎。" });
+      expect(box.lang).toBe("zh-TW");
+      expect(box.textContent).toBe("是魔法收集之旅嗎。");
+      const got = pieces(box.querySelector(".t")!);
+      expect(got.join("")).toBe("是魔法收集之旅嗎。");
+      // No break inside a word the Segmenter finds; punctuation stays with the word before it.
+      for (const w of words("是魔法收集之旅嗎。", "zh-TW").filter((w) => w.length > 1)) expect(got.some((p) => p.includes(w))).toBe(true);
+      expect(got.length).toBeGreaterThan(1);
+      expect(got.at(-1)).toMatch(/。$/);
+    });
+
+    it("keeps the tate-chu-yoko run for digits inside the segmented text", async () => {
+      const box = await draw({ vertical: true, text: "第50話" });
+      expect(box.querySelector(".tcy")?.textContent).toBe("50");
+      expect(box.querySelector(".t wbr")).not.toBeNull();
+    });
+
+    it("keeps an opening bracket with the word after it", async () => {
+      const got = pieces((await draw({ text: "他說「你好」" })).querySelector(".t")!);
+      expect(got.every((p) => !p.endsWith("「"))).toBe(true);
+    });
+
+    it("leaves English text readable and breaks only at spaces", async () => {
+      const box = await draw({ text: "Hello brave world", lang: "en" });
+      expect(box.textContent).toBe("Hello brave world");
+      expect(box.lang).toBe("en");
+    });
+
+    it("falls back to the plain text without Intl.Segmenter", async () => {
+      vi.spyOn(Intl, "Segmenter").mockImplementation(() => {
+        throw new Error("unsupported");
+      });
+      const box = await draw({ text: "是魔法收集之旅嗎。" });
+      expect(box.querySelector("wbr")).toBeNull();
+      expect(box.textContent).toBe("是魔法收集之旅嗎。");
+    });
   });
 
   it("lets clicks through the boxes to the page", async () => {
@@ -343,27 +524,86 @@ describe("cleanup", () => {
     await ok();
     expect(layer()).not.toBeNull();
     img.src = "https://img.test/page-2.png";
-    await new Promise((r) => setTimeout(r, 0));
+    await frames();
     expect(document.querySelector("llmt-image-layer")).toBeNull();
   });
 
-  it("removes the overlay when the image leaves the DOM (on the next reposition)", async () => {
+  it("notices a new src at once, while the browser still reports the old file as currentSrc", async () => {
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    Object.defineProperty(img, "currentSrc", { get: () => SRC }); // updated only after the new file loads
+    await ok();
+    img.src = "https://img.test/page-2.png";
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
+  it("keeps the overlay through class and style changes that leave the picture alone", async () => {
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    img.className = "zoomed";
+    img.style.opacity = "0.9";
+    await frames();
+    expect(layer()).not.toBeNull();
+  });
+
+  it("removes a background picture's overlay when its background-image changes, not when other styles do", async () => {
+    const div = addBackground("https://img.test/p1.png", { left: 0, top: 0, width: 300, height: 425 });
+    const r = await locateTarget({ kind: "visible" });
+    expect(r.ok).toBe(true);
+    div.style.opacity = "0.5";
+    div.className = "turning";
+    await frames();
+    expect(layer()).not.toBeNull();
+    div.style.backgroundImage = 'url("https://img.test/p2.png")';
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
+  it("removes a canvas's overlay when the canvas is resized", async () => {
+    const canvas = addCanvas({ left: 0, top: 0, width: 300, height: 425 });
+    await locateTarget({ kind: "visible" });
+    canvas.width = 640;
+    await frames();
+    expect(layer()).toBeNull();
+  });
+
+  it("removes the overlay when the image leaves the DOM", async () => {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
     await ok();
     img.remove();
-    window.dispatchEvent(new Event("resize"));
-    await new Promise((r) => setTimeout(r, 50));
+    await frames();
     expect(document.querySelector("llmt-image-layer")).toBeNull();
   });
 
-  it("repositions on resize", async () => {
+  it("follows an element that moves with no scroll or resize event", async () => {
     const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
     await ok();
-    img.getBoundingClientRect = () => ({ left: 10, top: 20, width: 200, height: 300, right: 210, bottom: 320 }) as DOMRect;
-    window.dispatchEvent(new Event("resize"));
-    await new Promise((r) => setTimeout(r, 50));
+    stub(img, { left: 10, top: 20, width: 200, height: 300 });
+    await frames();
     const container = layer()!.querySelector<HTMLElement>(".image")!;
     expect(container.style.left).toBe("10px");
+    expect(container.style.top).toBe("20px");
     expect(container.style.width).toBe("200px");
+  });
+
+  it("writes nothing to the page's layer while the element stands still", async () => {
+    addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    await frames();
+    const container = layer()!.querySelector<HTMLElement>(".image")!;
+    container.style.left = "999px"; // a sentinel: an unconditional rewrite would reset it
+    await frames();
+    expect(container.style.left).toBe("999px");
+  });
+
+  it("stops looking once the last overlay is gone", async () => {
+    const raf = vi.spyOn(window, "requestAnimationFrame");
+    const img = addImage(SRC, { left: 100, top: 50, width: 400, height: 600 });
+    await ok();
+    img.remove();
+    await frames();
+    raf.mockClear();
+    await frames();
+    expect(raf).not.toHaveBeenCalled();
   });
 });

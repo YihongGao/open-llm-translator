@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Verification fixture for continuous image translation: mimics a GigaViewer-style one-page-at-a-time viewer
+     (sunday-webry). Every page is its own <canvas> in a strip that a CSS transform moves with a 600 ms transition
+     (no scroll, resize or URL change); nodes are kept, all pages exist from the start. ArrowLeft goes to the next
+     page and ArrowRight back, as in a right-to-left manga. The whole viewer cancels `contextmenu`. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Verify fixture: page-turning manga viewer</title>
+    <style>
+      body { margin: 0; overflow: hidden; font: 16px/1.5 system-ui, sans-serif; }
+      #strip { display: flex; width: 300vw; transition: transform 600ms ease-in-out; }
+      .slot { width: 100vw; display: flex; justify-content: center; padding-top: 20px; box-sizing: border-box; }
+      canvas { display: block; width: 300px; height: 427px; }
+    </style>
+  </head>
+  <body>
+    <div id="strip">
+      <div class="slot"><canvas id="p0" width="900" height="1280"></canvas></div>
+      <div class="slot"><canvas id="p1" width="900" height="1280"></canvas></div>
+      <div class="slot"><canvas id="p2" width="900" height="1280"></canvas></div>
+    </div>
+    <script>
+      let index = 0;
+      const go = (to) => {
+        index = Math.max(0, Math.min(2, to));
+        document.getElementById("strip").style.transform = `translateX(${-index * 100}vw)`;
+      };
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") go(index + 1);
+        if (e.key === "ArrowRight") go(index - 1);
+      });
+      const img = new Image();
+      img.onload = () => {
+        for (const c of document.querySelectorAll("canvas")) c.getContext("2d").drawImage(img, 0, 0, 900, 1280);
+      };
+      img.src = "manga.png";
+    </script>
+  </body>
+</html>

@@ -10,6 +10,7 @@ const results = [];
 const check = (name, ok, detail) => {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+  if (!ok && detail != null) console.log("    ", JSON.stringify(detail));
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TOLERANCE_PX = 2;
@@ -22,6 +23,25 @@ const overlayState = (page) =>
       return { x: b.x, y: b.y, width: b.width, height: b.height };
     };
     const root = document.querySelector("llmt-image-layer")?.shadowRoot ?? null;
+    const columnsOf = (t) => {
+      // The text of each line (column, for vertical text) as laid out, from per-character rects.
+      const vertical = getComputedStyle(t).writingMode.startsWith("vertical");
+      const lines = [];
+      const walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        for (let i = 0; i < n.length; i++) {
+          const r = document.createRange();
+          r.setStart(n, i);
+          r.setEnd(n, i + 1);
+          const b = r.getBoundingClientRect();
+          const key = Math.round(vertical ? b.x : b.y);
+          const last = lines.at(-1);
+          if (last && Math.abs(last.key - key) < 3) last.text += n.data[i];
+          else lines.push({ key, text: n.data[i] });
+        }
+      }
+      return lines.map((l) => l.text);
+    };
     return {
       img: rect(document.querySelector("#page")),
       viewport: { width: innerWidth, height: innerHeight },
@@ -33,6 +53,9 @@ const overlayState = (page) =>
         vertical: e.classList.contains("vertical"),
         shown: getComputedStyle(e).display !== "none",
         fontSize: e.style.fontSize,
+        lang: e.lang,
+        wbrs: e.querySelectorAll(".t wbr").length,
+        columns: columnsOf(e.querySelector(".t")),
         ...rect(e),
       })),
       patches: [...(root?.querySelectorAll(".patch") ?? [])].map((e) => ({ fill: e.style.background, clip: e.style.clipPath, ...rect(e) })),
@@ -116,16 +139,31 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     check("one API call, carrying exactly one JPEG image", calls.length === 1 && images.length === 1 && images[0].source.media_type === "image/jpeg" && images[0].source.data.length > 1000, { calls: calls.length, images: images.length });
     check("it used the default imageModel (claude-sonnet-5-5), not the text model", calls[0]?.body.model === "claude-sonnet-5-5", calls[0]?.body.model);
     const stated = imageSizeOf(calls[0].body);
-    check("a fully visible image sends its original pixels (900x1280), not the 1x screenshot of its 422x600 box", stated?.width === 900 && stated?.height === 1280, { stated, img: s1.img });
+    check("a fully visible image sends its original pixels (900x1280 file, sent at 720x1024), not the 1x screenshot of its 422x600 box", stated?.width === 720 && stated?.height === 1024, { stated, img: s1.img });
     check("the prompt names the target language", content.some((c) => c.type === "text" && c.text.includes("Traditional Chinese")), null);
 
     const want = expectedBoxes(s1.img, s1.img);
-    check("two regions with the mock's text", s1.regions.length === 2 && s1.regions[0].text === `${MOCK_PREFIX}region 1` && s1.regions[1].text === `${MOCK_PREFIX}region 2`, s1.regions);
+    check("two regions with the mock's text", s1.regions.length === 2 && s1.regions.every((r, i) => r.text === MOCK_IMAGE_REGIONS[i].text), s1.regions);
     check(`text boxes hold the mock's boxes and stay inside them padded per padFor, ±${TOLERANCE_PX}px`, s1.regions.every((r, i) => within(r, want[i])), { got: s1.regions.map(({ x, y, width, height }) => ({ x, y, width, height })), want });
-    check("fill was sampled from the image (white bubbles), not left empty", s1.patches.length === 2 && s1.patches.every((p) => /^rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)$/.test(p.fill)), s1.patches.map((p) => p.fill));
+    check("fill was sampled from the image (white bubbles), not left empty", s1.patches.length === 2 && s1.patches.every((p) => /^rgba?\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}(, 0\.[0-9]+)?\)$/.test(p.fill)), s1.patches.map((p) => p.fill));
     check("each cover is clipped to a polygon and covers the mock's box (the original text)", s1.patches.every((p) => p.clip.startsWith("polygon(")) && want.every((w) => s1.patches.some((p) => holds(p, w.inner))), s1.patches);
     check("text was fitted to the boxes (a font size was chosen)", s1.regions.every((r) => /^\d+px$/.test(r.fontSize)), s1.regions.map((r) => r.fontSize));
     check("a box that is much taller than wide is laid out vertically, the other is not", s1.regions[0].vertical === false && s1.regions[1].vertical === true, s1.regions.map((r) => r.vertical));
+    check("regions carry the target language and a <wbr> between words of CJK text", s1.regions.every((r) => r.lang === "zh-TW") && s1.regions[1].wbrs > 0, s1.regions.map((r) => [r.lang, r.wbrs]));
+    {
+      // Real layout: no line (column) of the vertical region starts or ends inside a word.
+      const text = MOCK_IMAGE_REGIONS[1].text;
+      const cols = s1.regions[1].columns;
+      const wordEnds = await page.evaluate((t) => {
+        const ends = new Set();
+        let at = 0;
+        for (const { segment } of new Intl.Segmenter("zh-TW", { granularity: "word" }).segment(t)) ends.add((at += segment.length));
+        return [...ends];
+      }, text);
+      let at = 0;
+      const cuts = cols.slice(0, -1).map((c) => (at += c.length));
+      check("vertical text wraps into several columns, each cut falls between words", cols.length > 1 && cols.join("") === text && cuts.every((c) => wordEnds.includes(c)), { cols, cuts, wordEnds });
+    }
     check("the chip offers 顯示原圖", s1.toggle === "顯示原圖", s1.toggle);
     check("the chip carries no page translation (no <llmt-translation> nodes)", (await pageState(page)).done === 0, null);
 
@@ -150,7 +188,7 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     const stated2 = imageSizeOf(partialCall.body);
     const visible = { x: Math.max(0, s4.img.x), y: Math.max(0, s4.img.y), width: Math.min(s4.img.x + s4.img.width, s4.viewport.width) - Math.max(0, s4.img.x), height: Math.min(s4.img.y + s4.img.height, s4.viewport.height) - Math.max(0, s4.img.y) };
     check("re-translating replaced the overlay (one layer, two regions) and used the new imageModel", s4.regions.length === 2 && partialCall.body.model === "claude-opus-5-5", { regions: s4.regions.length, model: partialCall.body.model });
-    check("only the visible part was sent", stated2 && near(stated2.height, visible.height) && visible.height < s4.img.height - 100, { stated2, visible, img: s4.img });
+    check("only the visible part was sent (its shape, scaled to a 1024 px long edge)", stated2 && Math.max(stated2.width, stated2.height) === 1024 && near((stated2.width * visible.height) / stated2.height, visible.width) && visible.height < s4.img.height - 100, { stated2, visible, img: s4.img });
     const want2 = expectedBoxes(s4.img, visible);
     check(`partial boxes map onto the whole image, ±${TOLERANCE_PX}px`, s4.regions.every((r, i) => within(r, want2[i])), { got: s4.regions.map(({ x, y, width, height }) => ({ x, y, width, height })), want: want2 });
 

@@ -7,6 +7,10 @@
     "message": "Toggle translation on this page",
     "description": "Keyboard command description"
   },
+  "cmdTranslateImages": {
+    "message": "Turn manga translation on or off",
+    "description": "Keyboard command description"
+  },
   "cmdToggleSubtitles": {
     "message": "Toggle YouTube bilingual subtitles",
     "description": "Keyboard command description"
@@ -99,11 +103,11 @@
   "popupShowOriginal": {
     "message": "Show original"
   },
-  "popupSubsOn": {
-    "message": "Turn on bilingual subtitles"
+  "popupSubtitles": {
+    "message": "Bilingual subtitles"
   },
-  "popupSubsOff": {
-    "message": "Turn off bilingual subtitles"
+  "popupTranslateImages": {
+    "message": "Manga translation"
   },
   "popupWithShortcut": {
     "message": "$label$ ($shortcut$)",
@@ -627,6 +631,23 @@
   "imageRemove": {
     "message": "Remove translation",
     "description": "Chip button: remove the translation from this image"
+  },
+  "imageAutoOn": {
+    "message": "Manga translation is on",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "Manga translation is on · $shortcut$ to stop",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "Stop manga translation",
+    "description": "Indicator button: turn continuous image translation off"
   },
   "toastImageFailed": {
     "message": "Can't translate this image: $message$",
