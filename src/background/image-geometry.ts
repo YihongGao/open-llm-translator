@@ -205,6 +205,10 @@ const NECK = 4;
  * a text box the model put on the sky or on trees beside the text, 0 to 0.004.
  */
 const MIN_TEXT_INK = 0.005;
+/** Two bubbles joined by a neck: the cut between their texts is shorter than this times the square root of the smaller one's area. */
+const MAX_NECK = 0.7;
+/** Text with less than this share of its ink in the box is other text; more, and the model may have boxed part of it (a joined bubble as one region). */
+const OTHER_IN_BOX = 0.1;
 /** The cover outline has at most this many bands of rows. */
 const MAX_BANDS = 64;
 /** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
@@ -428,6 +432,14 @@ export function coverFor(rgba: Uint8ClampedArray, size: Size, box: PxBox, backgr
     leaks(sy0 === 0, w, (i) => i) ||
     leaks(sy1 === size.height - 1, w, (i) => (h - 1) * w + i);
 
+  // Two bubbles joined into one (そうか above そう見えるか) flood as one: keep the part nearer this
+  // box's text than to text it does not hold, which another region covers.
+  const inTextBox = (k: number) => {
+    const [x, y] = [sx0 + (k % w), sy0 + Math.floor(k / w)];
+    return x >= bx0 - BOX_SLACK && x < bx1 + BOX_SLACK && y >= by0 - BOX_SLACK && y < by1 + BOX_SLACK;
+  };
+  withoutOtherText(reached, w, inTextBox, MIN_TEXT_INK * (bx1 - bx0) * (by1 - by0));
+
   // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET. A span is the
   // run of flooded pixels over the middle of the text box, across gaps no wider than a glyph (the
   // box's short side), and never across a wall. Not the flood's whole width: on a page margin the
@@ -631,6 +643,88 @@ function withoutNecks(
   const out = new Uint8Array(reached.length);
   for (const k of best) out[k] = 1;
   return { part: out, ink: bestInk };
+}
+
+/**
+ * Takes out of the flood the part nearer to glyphs of other text than to this box's, where the two
+ * parts meet at a neck (two bubbles joined into one). Glyphs are the glyph-sized patches the flood
+ * touches, chained into blocks by gaps of at most TEXT_GAP px; the box's text is the blocks with at
+ * least half their ink `inBox`, other text those with under OTHER_IN_BOX of it and at least `minInk`
+ * px. Each flood pixel goes to the nearer of the two, by steps through the flood.
+ */
+function withoutOtherText(reached: Uint8Array, w: number, inBox: (k: number) => boolean, minInk: number): void {
+  const glyph = glyphInk(reached, w, () => true);
+  const n = reached.length;
+  const neighbours = (k: number) => {
+    const x = k % w;
+    return [x + 1 < w ? k + 1 : -1, x > 0 ? k - 1 : -1, k + w < n ? k + w : -1, k - w];
+  };
+  const seen = new Uint8Array(n);
+  const patches: { pixels: number[]; box: PxBox; inBox: number }[] = [];
+  for (let k = 0; k < n; k++) {
+    if (!glyph[k] || seen[k]) continue;
+    const pixels = [k];
+    seen[k] = 1;
+    let touches = false;
+    for (let q = 0; q < pixels.length; q++)
+      for (const j of neighbours(pixels[q]!)) {
+        if (j < 0) continue;
+        if (reached[j]) touches = true;
+        else if (glyph[j] && !seen[j]) {
+          seen[j] = 1;
+          pixels.push(j);
+        }
+      }
+    if (!touches) continue;
+    const xs = pixels.map((i) => i % w);
+    const ys = pixels.map((i) => Math.floor(i / w));
+    const box: PxBox = [Math.min(...xs), Math.min(...ys), Math.max(...xs) + 1, Math.max(...ys) + 1];
+    patches.push({ pixels, box, inBox: pixels.filter(inBox).length });
+  }
+  const parent = patches.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
+  for (let i = 0; i < patches.length; i++)
+    for (let j = i + 1; j < patches.length; j++) if (gap(patches[i]!.box, patches[j]!.box) <= TEXT_GAP) parent[root(i)] = root(j);
+  const blocks = new Map<number, { pixels: number[]; inBox: number }>();
+  patches.forEach((p, i) => {
+    const b = blocks.get(root(i)) ?? { pixels: [], inBox: 0 };
+    b.pixels.push(...p.pixels);
+    b.inBox += p.inBox;
+    blocks.set(root(i), b);
+  });
+  const own = [...blocks.values()].filter((b) => b.inBox >= b.pixels.length / 2);
+  const other = [...blocks.values()].filter((b) => b.inBox < OTHER_IN_BOX * b.pixels.length && b.pixels.length >= minInk);
+  if (!own.length || !other.length) return;
+  // Both grow at once through the flood (and the glyphs in it); a pixel keeps whichever reached it first.
+  const side = new Uint8Array(n);
+  let front: number[] = [];
+  for (const [mark, bs] of [[1, own], [2, other]] as const)
+    for (const b of bs)
+      for (const k of b.pixels) {
+        side[k] = mark;
+        front.push(k);
+      }
+  while (front.length) {
+    const next: number[] = [];
+    for (const k of front)
+      for (const j of neighbours(k))
+        if (j >= 0 && !side[j] && (reached[j] || glyph[j])) {
+          side[j] = side[k]!;
+          next.push(j);
+        }
+    front = next;
+  }
+  // Only where the two parts meet at a neck: a cut as wide as the bubble splits one bubble with two
+  // lines of text in it.
+  let [cut, ownArea, otherArea] = [0, 0, 0];
+  for (let k = 0; k < n; k++) {
+    if (!reached[k]) continue;
+    if (side[k] === 1) ownArea++;
+    if (side[k] === 2) otherArea++;
+    if (side[k] === 1 && neighbours(k).some((j) => j >= 0 && reached[j] && side[j] === 2)) cut++;
+  }
+  if (cut >= MAX_NECK * Math.sqrt(Math.min(ownArea, otherArea))) return;
+  for (let k = 0; k < n; k++) if (side[k] === 2) reached[k] = 0;
 }
 
 /** Pixels outside the flood in glyph-sized patches (see MAX_GLYPH_AREA) that lie inside `inBox`. */

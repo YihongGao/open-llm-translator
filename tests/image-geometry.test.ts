@@ -499,6 +499,40 @@ describe("coverFor", () => {
     }
   });
 
+  it("covers only its own half of two bubbles joined into one, whose other half another region covers", () => {
+    // The user's report, 2026-12-09: そうか beside そう見えるか, both translations in one half.
+    const lobes = [[170, 150, 40, 65], [236, 150, 28, 50]] as const;
+    const e = (x: number, y: number) => Math.min(...lobes.map(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+    const own = (x: number, y: number) => x >= 155 && x < 183 && (x - 155) % 10 < 8 && y >= 100 && y < 198;
+    const glyph = (x: number, y: number) => y % 10 < 8 && (own(x, y) || (x >= 228 && x < 236 && y >= 130 && y < 170));
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const v = e(x, y) > 1.15 ? 128 : e(x, y) > 1 || glyph(x, y) ? 0 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    const cover = coverFor(data, { width: 400, height: 400 }, [155, 100, 183, 198], white, "bubble");
+    expect(cover.bubble).toBe(true);
+    const pixels = covered(cover.shape, 400);
+    // Not past the neck at x 210 into the other half.
+    expect(pixels.filter(([x]) => x >= 210)).toEqual([]);
+    const under = new Set(pixels.map(([x, y]) => y * 400 + x));
+    for (let y = 100; y < 198; y++) for (let x = 155; x < 183; x++) if (own(x, y) && y % 10 < 8) expect(under.has(y * 400 + x)).toBe(true);
+  });
+
+  it("does not cut one round bubble between two lines of text in it", () => {
+    const e = (x: number, y: number) => ((x - 195) / 60) ** 2 + ((y - 150) / 70) ** 2;
+    const glyph = (x: number, y: number) => y % 10 < 8 && ((x >= 155 && x < 183 && (x - 155) % 10 < 8 && y >= 100 && y < 198) || (x >= 220 && x < 228 && y >= 130 && y < 170));
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const v = e(x, y) > 1.15 ? 128 : e(x, y) > 1 || glyph(x, y) ? 0 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    const cover = coverFor(data, { width: 400, height: 400 }, [155, 100, 183, 198], white, "bubble");
+    expect(Math.max(...cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(228);
+  });
+
   describe("snapToText", () => {
     const big = { width: 400, height: 400 };
     /** The glyphs' bounds in bubbleOnHatching(). */
