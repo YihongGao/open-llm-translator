@@ -7,6 +7,7 @@ import {
   padFor,
   pickFill,
   sentSize,
+  regionPlacer,
   snapToText,
   toImageFractions,
   type Rgb,
@@ -499,38 +500,81 @@ describe("coverFor", () => {
     }
   });
 
-  it("covers only its own half of two bubbles joined into one, whose other half another region covers", () => {
-    // The user's report, 2026-12-09: そうか beside そう見えるか, both translations in one half.
-    const lobes = [[170, 150, 40, 65], [236, 150, 28, 50]] as const;
-    const e = (x: number, y: number) => Math.min(...lobes.map(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
-    const own = (x: number, y: number) => x >= 155 && x < 183 && (x - 155) % 10 < 8 && y >= 100 && y < 198;
-    const glyph = (x: number, y: number) => y % 10 < 8 && (own(x, y) || (x >= 228 && x < 236 && y >= 130 && y < 170));
+  /** Two text blocks in one flood, of glyphs 5 px square: own at x 155..183, y 100..198 (the box), the other at x 228..236, y 130..170. */
+  function twoTexts(inBubble: (x: number, y: number) => number): Uint8ClampedArray {
+    const own = (x: number, y: number) => x >= 155 && x < 183 && (x - 155) % 10 < 5 && y >= 100 && y < 198;
+    const glyph = (x: number, y: number) => y % 10 < 5 && (own(x, y) || (x >= 228 && x < 236 && y >= 130 && y < 170));
     const data = new Uint8ClampedArray(400 * 400 * 4);
     for (let y = 0; y < 400; y++)
       for (let x = 0; x < 400; x++) {
-        const v = e(x, y) > 1.15 ? 128 : e(x, y) > 1 || glyph(x, y) ? 0 : 255;
+        const e = inBubble(x, y);
+        const v = e > 1.15 ? 128 : e > 1 || glyph(x, y) ? 0 : 255;
         data.set([v, v, v, 255], (y * 400 + x) * 4);
       }
-    const cover = coverFor(data, { width: 400, height: 400 }, [155, 100, 183, 198], white, "bubble");
+    return data;
+  }
+  const ownBox = [155, 100, 183, 198] as const;
+  const otherBox = [226, 128, 238, 172] as const;
+  const ownGlyphsUnder = (shape: readonly (readonly [number, number])[]) => {
+    const under = new Set(covered(shape, 400).map(([x, y]) => y * 400 + x));
+    for (let y = 100; y < 198; y++) for (let x = 155; x < 183; x++) if (y % 10 < 5 && (x - 155) % 10 < 5) expect(under.has(y * 400 + x)).toBe(true);
+  };
+  /** そうか beside そう見えるか: two bubbles joined at a neck about x 207. */
+  const joined = (x: number, y: number) => Math.min(((x - 170) / 40) ** 2 + ((y - 150) / 65) ** 2, ((x - 236) / 28) ** 2 + ((y - 150) / 50) ** 2);
+
+  it("covers only its own half of two bubbles joined into one, whose other half another region holds", () => {
+    // The user's report, 2026-12-09: そうか beside そう見えるか, both translations in one half.
+    const cover = coverFor(twoTexts(joined), { width: 400, height: 400 }, ownBox, white, "bubble", [otherBox]);
     expect(cover.bubble).toBe(true);
-    const pixels = covered(cover.shape, 400);
-    // Not past the neck at x 210 into the other half.
-    expect(pixels.filter(([x]) => x >= 210)).toEqual([]);
-    const under = new Set(pixels.map(([x, y]) => y * 400 + x));
-    for (let y = 100; y < 198; y++) for (let x = 155; x < 183; x++) if (own(x, y) && y % 10 < 8) expect(under.has(y * 400 + x)).toBe(true);
+    expect(cover.unclaimed).toBe(false);
+    expect(covered(cover.shape, 400).filter(([x]) => x >= 210)).toEqual([]);
+    ownGlyphsUnder(cover.shape);
   });
 
-  it("does not cut one round bubble between two lines of text in it", () => {
-    const e = (x: number, y: number) => ((x - 195) / 60) ** 2 + ((y - 150) / 70) ** 2;
-    const glyph = (x: number, y: number) => y % 10 < 8 && ((x >= 155 && x < 183 && (x - 155) % 10 < 8 && y >= 100 && y < 198) || (x >= 220 && x < 228 && y >= 130 && y < 170));
-    const data = new Uint8ClampedArray(400 * 400 * 4);
-    for (let y = 0; y < 400; y++)
-      for (let x = 0; x < 400; x++) {
-        const v = e(x, y) > 1.15 ? 128 : e(x, y) > 1 || glyph(x, y) ? 0 : 255;
-        data.set([v, v, v, 255], (y * 400 + x) * 4);
-      }
-    const cover = coverFor(data, { width: 400, height: 400 }, [155, 100, 183, 198], white, "bubble");
-    expect(Math.max(...cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(228);
+  it("covers both halves when no region holds the other half's text, and says so", () => {
+    // The user's report, 2026-12-09: それでは and お先に as one region boxed on the upper half; お先に was left.
+    const cover = coverFor(twoTexts(joined), { width: 400, height: 400 }, ownBox, white, "bubble");
+    expect(cover.unclaimed).toBe(true);
+    expect(Math.max(...cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(236);
+  });
+
+  it("lays two regions out apart in one round bubble that holds both", () => {
+    // The user's report, 2026-12-09: 聖都による事が… and 私の墓に… as two regions, laid out over each other.
+    const round = (x: number, y: number) => ((x - 195) / 60) ** 2 + ((y - 150) / 70) ** 2;
+    const data = twoTexts(round);
+    const size = { width: 400, height: 400 };
+    const a = coverFor(data, size, ownBox, white, "bubble", [otherBox]);
+    const b = coverFor(data, size, otherBox, white, "bubble", [ownBox]);
+    expect(a.text[2]).toBeLessThanOrEqual(b.text[0]);
+    ownGlyphsUnder(a.shape);
+  });
+
+  describe("regionPlacer", () => {
+    const size = { width: 400, height: 400 };
+
+    it("draws a region at once when its bubble holds no other text", () => {
+      const placer = regionPlacer<string>(bubbleOnHatching(false), size);
+      expect(placer.add("a", [180, 145, 208, 255], "bubble").map((p) => p.region)).toEqual(["a"]);
+      expect(placer.end()).toEqual([]);
+    });
+
+    it("holds a region whose bubble holds other text until the region holding that text comes, then splits the bubble", () => {
+      const placer = regionPlacer<string>(twoTexts(joined), size);
+      expect(placer.add("a", ownBox, "bubble")).toEqual([]);
+      const ready = placer.add("b", otherBox, "bubble");
+      expect(ready.map((p) => p.region).sort()).toEqual(["a", "b"]);
+      const a = ready.find((p) => p.region === "a")!;
+      expect(covered(a.cover.shape, 400).filter(([x]) => x >= 210)).toEqual([]);
+      expect(placer.end()).toEqual([]);
+    });
+
+    it("at the end, draws a held region over text no region came for, as its own", () => {
+      const placer = regionPlacer<string>(twoTexts(joined), size);
+      expect(placer.add("a", ownBox, "bubble")).toEqual([]);
+      const [a] = placer.end();
+      expect(a!.region).toBe("a");
+      expect(Math.max(...a!.cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(236);
+    });
   });
 
   describe("snapToText", () => {

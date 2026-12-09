@@ -190,7 +190,9 @@ const translate = (run, tabId, src) => run.sw.evaluate(([id, s]) => globalThis.l
     check("re-translating replaced the overlay (one layer, two regions) and used the new imageModel", s4.regions.length === 2 && partialCall.body.model === "claude-opus-5-5", { regions: s4.regions.length, model: partialCall.body.model });
     check("only the visible part was sent (its shape, scaled to a 1024 px long edge)", stated2 && Math.max(stated2.width, stated2.height) === 1024 && near((stated2.width * visible.height) / stated2.height, visible.width) && visible.height < s4.img.height - 100, { stated2, visible, img: s4.img });
     const want2 = expectedBoxes(s4.img, visible);
-    check(`partial boxes map onto the whole image, ±${TOLERANCE_PX}px`, s4.regions.every((r, i) => within(r, want2[i])), { got: s4.regions.map(({ x, y, width, height }) => ({ x, y, width, height })), want: want2 });
+    // Matched by text: a region whose bubble holds text no region holds yet is drawn at the end (regionPlacer).
+    const wantFor = (r) => want2[MOCK_IMAGE_REGIONS.findIndex((m) => m.text === r.text)];
+    check(`partial boxes map onto the whole image, ±${TOLERANCE_PX}px`, s4.regions.every((r) => wantFor(r) && within(r, wantFor(r))), { got: s4.regions.map(({ x, y, width, height, text }) => ({ text, x, y, width, height })), want: want2 });
 
     // --- the page swaps the picture: the translation no longer applies
     await page.evaluate(() => {
