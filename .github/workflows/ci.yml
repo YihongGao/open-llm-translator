@@ -77,6 +77,8 @@ jobs:
         with:
           name: verify-artifacts
           path: .verify-artifacts/
+          # The folder's name starts with a dot, which the action skips by default.
+          include-hidden-files: true
           retention-days: 14
 
   # The one check branch protection requires, so jobs can be added or renamed

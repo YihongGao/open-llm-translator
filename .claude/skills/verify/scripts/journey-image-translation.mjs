@@ -10,6 +10,7 @@ const results = [];
 const check = (name, ok, detail) => {
   results.push({ name, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+  if (!ok && detail != null) console.log("    ", JSON.stringify(detail));
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TOLERANCE_PX = 2;
