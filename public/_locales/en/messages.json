@@ -103,14 +103,11 @@
   "popupShowOriginal": {
     "message": "Show original"
   },
-  "popupSubsOn": {
-    "message": "Turn on bilingual subtitles"
+  "popupSubtitles": {
+    "message": "Bilingual subtitles"
   },
   "popupTranslateImages": {
     "message": "Manga translation"
-  },
-  "popupSubsOff": {
-    "message": "Turn off bilingual subtitles"
   },
   "popupWithShortcut": {
     "message": "$label$ ($shortcut$)",

@@ -94,14 +94,11 @@
   "popupShowOriginal": {
     "message": "顯示原文"
   },
-  "popupSubsOn": {
-    "message": "開啟雙語字幕"
+  "popupSubtitles": {
+    "message": "雙語字幕"
   },
   "popupTranslateImages": {
     "message": "漫畫翻譯"
-  },
-  "popupSubsOff": {
-    "message": "關閉雙語字幕"
   },
   "popupWithShortcut": {
     "message": "$label$（$shortcut$）",

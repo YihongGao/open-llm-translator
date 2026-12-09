@@ -78,7 +78,7 @@ It also lists leftover `llmt-verify-*` temp dirs. Run it first, and again whenev
 Stable handles:
 - Popup:
   - `#toggle`: 翻譯此頁 / 顯示原文, with the shortcut appended, e.g. `（Alt+A）`.
-  - `#subs`: 開啟雙語字幕. Shown only on `youtube.com/watch` or while subtitles are on.
+  - `#subs`: the 雙語字幕 switch (`aria-checked`). Shown only on `youtube.com/watch` or while subtitles are on.
   - `#targetLang`, `#model`
   - `#warn` (`.show` when visible) with `#warnText`
   - `#note` (role `status`)

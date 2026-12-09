@@ -94,14 +94,11 @@
   "popupShowOriginal": {
     "message": "原文を表示"
   },
-  "popupSubsOn": {
-    "message": "対訳字幕をオンにする"
+  "popupSubtitles": {
+    "message": "対訳字幕"
   },
   "popupTranslateImages": {
     "message": "漫画翻訳"
-  },
-  "popupSubsOff": {
-    "message": "対訳字幕をオフにする"
   },
   "popupWithShortcut": {
     "message": "$label$（$shortcut$）",

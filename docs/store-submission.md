@@ -53,7 +53,7 @@ Developer Dashboard 各欄位要填的內容。理由類欄位用英文寫，給
 
 【使用方式】
 點工具列圖示開啟選單，按「翻譯此頁」；或直接按快捷鍵 Alt+A（macOS 為 Option+A）。
-在 YouTube 影片頁，選單會多一個「開啟雙語字幕」，快捷鍵 Alt+S（macOS 為 Option+S）。
+在 YouTube 影片頁，選單會多一個「雙語字幕」開關，快捷鍵 Alt+S（macOS 為 Option+S）。
 
 【隱私】
 只有您按下翻譯（或開啟字幕）的分頁，才會把要翻譯的文字、頁面標題與網址（不含查詢字串）送到您選擇的服務商。沒有開發者伺服器，不蒐集分析或遙測資料。API key 只存在本機，不經 Chrome Sync 同步。
@@ -152,7 +152,7 @@ The UI follows the browser's language: English, Japanese, Simplified or Traditio
    Traditional Chinese translations appear below each paragraph as they stream in.
 6. The popup button now reads "Show original" (顯示原文). Press it, or the shortcut, to hide the translations.
 7. To test YouTube subtitles, open https://www.youtube.com/watch?v=arj7oStGLkU (a TED talk with English subtitles).
-8. Click the toolbar icon and press "Turn on bilingual subtitles" (開啟雙語字幕), or press Alt+S (Option+S on macOS).
+8. Click the toolbar icon and switch on "Bilingual subtitles" (雙語字幕), or press Alt+S (Option+S on macOS).
    The English subtitles and their Traditional Chinese translation appear at the bottom of the player.
 
 9. To test image translation, open any page with a comic or manga image, right-click the image and choose "Translate this image" (翻譯這張圖片), or right-click the page and choose "Translate images on screen" (翻譯畫面上的圖片), or press Alt+I, or turn on "Manga translation" (漫畫翻譯) in the toolbar menu, then turn the page; press Alt+I again to stop. Translations are drawn over the speech bubbles; the chip at the image's top-right corner switches between the original and the translation. It uses the Anthropic key from step 3 (the image model is under "Image translation model" in the options).

@@ -145,7 +145,7 @@
         width: 18px;
         height: 18px;
       }
-      /* Continuous image translation is a mode: the switch shows whether it is on in this tab. */
+      /* Subtitles and continuous image translation are modes: the switch shows whether each is on in this tab. */
       .switch {
         flex: none;
         position: relative;
@@ -166,20 +166,20 @@
         border-radius: 50%;
         background: currentColor;
       }
-      #images[aria-checked="true"] {
+      :is(#subs, #images)[aria-checked="true"] {
         background: var(--accent-fill);
         border-color: var(--accent-fill);
         color: var(--accent-fg);
       }
-      #images[aria-checked="true"]:hover:not(:disabled) {
+      :is(#subs, #images)[aria-checked="true"]:hover:not(:disabled) {
         background: var(--accent-fill-hover);
       }
-      #images[aria-checked="true"] .switch {
+      :is(#subs, #images)[aria-checked="true"] .switch {
         opacity: 1;
         background: var(--accent-fg);
         border-color: var(--accent-fg);
       }
-      #images[aria-checked="true"] .switch::after {
+      :is(#subs, #images)[aria-checked="true"] .switch::after {
         left: 14px;
         background: var(--accent-fill);
       }
@@ -242,12 +242,13 @@
       </svg>
       <span class="label" data-i18n="popupTranslatePage">Translate this page</span>
     </button>
-    <button type="button" id="subs">
+    <button type="button" id="subs" role="switch" aria-checked="false">
       <svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
         <rect x="1" y="4" width="18" height="12.5" rx="3.6" fill="#ff0033" />
         <path d="M8.2 7.4v5.7l4.9-2.85z" fill="#ffffff" />
       </svg>
-      <span class="label" data-i18n="popupSubsOn">Turn on bilingual subtitles</span>
+      <span class="label" data-i18n="popupSubtitles">Bilingual subtitles</span>
+      <span class="switch" aria-hidden="true"></span>
     </button>
     <button type="button" id="images" role="switch" aria-checked="false">
       <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">

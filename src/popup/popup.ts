@@ -118,7 +118,8 @@ async function init(): Promise<void> {
     // Bilingual subtitles: on YouTube video pages, or wherever they are already on.
     const subsOn = state?.subtitles === true;
     if (isYouTubeWatchUrl(tab?.url) || subsOn) {
-      labelOf(subsBtn).textContent = withShortcut(t(subsOn ? "popupSubsOff" : "popupSubsOn"), shortcuts.subtitles);
+      labelOf(subsBtn).textContent = withShortcut(t("popupSubtitles"), shortcuts.subtitles);
+      subsBtn.setAttribute("aria-checked", String(subsOn));
       subsBtn.classList.add("show");
       subsBtn.addEventListener("click", async () => {
         subsBtn.disabled = true;
