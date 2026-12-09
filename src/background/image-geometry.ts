@@ -210,6 +210,120 @@ const MAX_BANDS = 64;
 /** Px the cover stays inside the flood: its edge pixels are often the anti-aliased inner rim of the outline. */
 const INSET = 1;
 
+/** Glyph patches no more than this many px apart belong to the same block of text. */
+const TEXT_GAP = 16;
+/** Glyph patches smaller than this are left out: screen-tone dots are glyph-shaped too. */
+const MIN_GLYPH_PART = 8;
+/** The model's box stands when it holds at least this share of its text block's ink. */
+const BOX_HOLDS_TEXT = 0.9;
+/**
+ * A box moved or grown to more than this many times its area stands as it is: the block is artwork
+ * read as glyphs (grass strokes on a path round a caption, sunday-webry, 2026-12-09).
+ */
+const MAX_SNAP_GROWTH = 2.5;
+
+/** Glyphs no more than TEXT_GAP px apart on one background: bounds, ink (px), and the ink in the model's box. */
+interface TextBlock {
+  box: [number, number, number, number];
+  ink: number;
+  inBox: number;
+}
+
+/**
+ * The model's box for text in a bubble, moved onto that text. The model places boxes loosely: on
+ * sunday-webry, 2026-12-09, one sat 10 px below its bubble on a face, one 20 px beside its text on
+ * hatching, one cut off a column. If the box holds at least half of a block's ink, it grows to take in the
+ * rest; if it holds little of any block's, it moves onto the largest block within half its long
+ * side. Text on artwork (`sitsOn` other than "bubble") keeps its box: there, artwork reads as glyphs.
+ */
+export function snapToText(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb, sitsOn: Surface | null): PxBox {
+  if (sitsOn !== "bubble") return box;
+  const [bx0, by0, bx1, by1] = box;
+  const reach = Math.max(bx1 - bx0, by1 - by0);
+  const blocks = textBlocks(rgba, size, box, background, reach).filter((b) => b.ink >= MIN_TEXT_INK * area(box));
+  const share = (b: TextBlock) => b.inBox / b.ink;
+  const largest = (bs: TextBlock[], by: (b: TextBlock) => number) => bs.reduce<TextBlock | null>((a, b) => (!a || by(b) > by(a) ? b : a), null);
+  // The block the box is mostly on. Failing that the box is beside its text, where faces and the like
+  // make small blocks too: the largest block near it.
+  const on = largest(blocks, share);
+  const text = on && share(on) >= 0.5 ? on : largest(blocks.filter((b) => gap(b.box, box) <= reach / 2), (b) => b.ink);
+  if (!text || share(text) >= BOX_HOLDS_TEXT) return box;
+  const out: PxBox = share(text) >= 0.5 ? [Math.min(bx0, text.box[0]), Math.min(by0, text.box[1]), Math.max(bx1, text.box[2]), Math.max(by1, text.box[3])] : text.box;
+  return area(out) > MAX_SNAP_GROWTH * area(box) ? box : out;
+}
+
+const area = ([x0, y0, x1, y1]: PxBox) => (x1 - x0) * (y1 - y0);
+/** Px between two boxes, 0 where they overlap. */
+const gap = (a: PxBox, b: PxBox) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3], 0);
+
+/**
+ * The blocks of text within `reach` px of the box. A glyph is a patch off the background of glyph
+ * size (MIN_GLYPH_PART to MAX_GLYPH_AREA px, under MAX_GLYPH_SIDE a side) that sits on a patch of
+ * background larger than a glyph (a bubble's inside or plain paper; its own counters, the inside of 口,
+ * do not count), and is not cut off by the edge of the area, where it may be part of artwork.
+ */
+function textBlocks(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb, reach: number): TextBlock[] {
+  const [ax0, ay0] = [Math.max(0, Math.floor(box[0] - reach)), Math.max(0, Math.floor(box[1] - reach))];
+  const w = Math.min(size.width - 1, Math.ceil(box[2] + reach)) - ax0 + 1;
+  const h = Math.min(size.height - 1, Math.ceil(box[3] + reach)) - ay0 + 1;
+  const isBackground = new Uint8Array(w * h);
+  for (let k = 0; k < w * h; k++) {
+    const i = ((ay0 + Math.floor(k / w)) * size.width + ax0 + (k % w)) * 4;
+    const d = Math.max(Math.abs(rgba[i]! - background[0]), Math.abs(rgba[i + 1]! - background[1]), Math.abs(rgba[i + 2]! - background[2]));
+    isBackground[k] = d <= BACKGROUND_TOLERANCE ? 1 : 0;
+  }
+  const neighbours = (k: number) => {
+    const x = k % w;
+    return [x + 1 < w ? k + 1 : -1, x > 0 ? k - 1 : -1, k + w < w * h ? k + w : -1, k - w];
+  };
+  // Every pixel's 4-connected patch, of background or not.
+  const patchOf = new Int32Array(w * h).fill(-1);
+  const patches: number[][] = [];
+  for (let k = 0; k < w * h; k++) {
+    if (patchOf[k]! >= 0) continue;
+    const pixels = [k];
+    patchOf[k] = patches.length;
+    for (let q = 0; q < pixels.length; q++)
+      for (const j of neighbours(pixels[q]!))
+        if (j >= 0 && patchOf[j]! < 0 && isBackground[j] === isBackground[k]) [patchOf[j], pixels[pixels.length]] = [patches.length, j];
+    patches.push(pixels);
+  }
+
+  const glyphs: (TextBlock & { on: number })[] = [];
+  for (const pixels of patches) {
+    if (isBackground[pixels[0]!] || pixels.length < MIN_GLYPH_PART || pixels.length > MAX_GLYPH_AREA) continue;
+    let [gx0, gy0, gx1, gy1] = [w, h, -1, -1];
+    let [on, inBox] = [-1, 0];
+    let cut = false;
+    for (const k of pixels) {
+      const [x, y] = [k % w, Math.floor(k / w)];
+      [gx0, gy0, gx1, gy1] = [Math.min(gx0, x), Math.min(gy0, y), Math.max(gx1, x), Math.max(gy1, y)];
+      if (x + ax0 >= box[0] && x + ax0 < box[2] && y + ay0 >= box[1] && y + ay0 < box[3]) inBox++;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) cut = true;
+      for (const j of neighbours(k)) if (on < 0 && j >= 0 && patches[patchOf[j]!]!.length > MAX_GLYPH_AREA) on = patchOf[j]!;
+    }
+    if (!cut && on >= 0 && Math.max(gx1 - gx0, gy1 - gy0) < MAX_GLYPH_SIDE)
+      glyphs.push({ box: [gx0 + ax0, gy0 + ay0, gx1 + ax0 + 1, gy1 + ay0 + 1], ink: pixels.length, inBox, on });
+  }
+
+  // Blocks: glyphs on the same background, chained by gaps of at most TEXT_GAP px.
+  const parent = glyphs.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
+  for (let i = 0; i < glyphs.length; i++)
+    for (let j = i + 1; j < glyphs.length; j++)
+      if (glyphs[i]!.on === glyphs[j]!.on && gap(glyphs[i]!.box, glyphs[j]!.box) <= TEXT_GAP) parent[root(i)] = root(j);
+  const blocks = new Map<number, TextBlock>();
+  glyphs.forEach((g, i) => {
+    const b = blocks.get(root(i));
+    if (!b) blocks.set(root(i), { box: [...g.box], ink: g.ink, inBox: g.inBox });
+    else {
+      b.box = [Math.min(b.box[0], g.box[0]), Math.min(b.box[1], g.box[1]), Math.max(b.box[2], g.box[2]), Math.max(b.box[3], g.box[3])];
+      [b.ink, b.inBox] = [b.ink + g.ink, b.inBox + g.inBox];
+    }
+  });
+  return [...blocks.values()];
+}
+
 export interface Cover {
   /** Polygon to paint over the original text, px of the sent image. */
   shape: Point[];

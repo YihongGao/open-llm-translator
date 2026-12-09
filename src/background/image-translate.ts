@@ -13,7 +13,7 @@ import { setUiLanguage, t } from "../shared/i18n";
 import { loadSettings, resolveImageModel, type Settings } from "../shared/settings";
 import { ensureContentScript, getTabState } from "../shared/tab-control";
 import { withSlot } from "./concurrency";
-import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, toImageFractions, toImagePoint } from "./image-geometry";
+import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, snapToText, toImageFractions, toImagePoint } from "./image-geometry";
 import { estimateCostUsd } from "./pricing";
 import { describeAnthropicError, isAbort } from "./providers/anthropic";
 import { streamImageRegions, type ImageInput } from "./providers/anthropic-image";
@@ -149,14 +149,15 @@ async function translateOne(
       const started = Date.now();
       for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
         if (ev.kind === "region") {
-          const background = bubbleBackground(sent.rgba, sent.size, ev.box);
-          const cover = coverFor(sent.rgba, sent.size, ev.box, background, ev.sitsOn);
+          const box = snapToText(sent.rgba, sent.size, ev.box, bubbleBackground(sent.rgba, sent.size, ev.box), ev.sitsOn);
+          const background = bubbleBackground(sent.rgba, sent.size, box);
+          const cover = coverFor(sent.rgba, sent.size, box, background, ev.sitsOn);
           const region: ImageRegion = {
             box: toImageFractions(cover.text, sent.size, shows, image, 0),
             cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
             text: ev.text,
             ...pickFill(background),
-            vertical: isVertical(ev.box, settings.targetLang),
+            vertical: isVertical(box, settings.targetLang),
             lang: settings.targetLang,
             bubble: cover.bubble,
           };

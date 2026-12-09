@@ -7,6 +7,7 @@ import {
   padFor,
   pickFill,
   sentSize,
+  snapToText,
   toImageFractions,
   type Rgb,
 } from "../src/background/image-geometry";
@@ -496,5 +497,42 @@ describe("coverFor", () => {
       expect(y).toBeGreaterThanOrEqual(60 - 80 * pad.y - 1);
       expect(y).toBeLessThanOrEqual(140 + 80 * pad.y + 1);
     }
+  });
+
+  describe("snapToText", () => {
+    const big = { width: 400, height: 400 };
+    /** The glyphs' bounds in bubbleOnHatching(). */
+    const glyphs = [180, 145, 208, 255] as const;
+
+    it("moves a box the model put beside its bubble onto the text, which is then covered", () => {
+      // sunday-webry, 2026-12-09: a box 20 px beside its text, on hatching, blurred the hatching and left the text.
+      const data = bubbleOnHatching();
+      const beside = [250, 150, 300, 250] as const;
+      expect(coverFor(data, big, beside, white, "bubble").bubble).toBe(false);
+      const box = snapToText(data, big, beside, white, "bubble");
+      expect(box).toEqual(glyphs);
+      const cover = coverFor(data, big, box, white, "bubble");
+      expect(cover.bubble).toBe(true);
+      const under = new Set(covered(cover.shape, 400).map(([x, y]) => y * 400 + x));
+      for (let y = 145; y < 255; y++) for (let x = 180; x < 208; x++) if (glyphAt(x, y)) expect(under.has(y * 400 + x)).toBe(true);
+    });
+
+    it("grows a box that cuts off the end of its text to take it in", () => {
+      expect(snapToText(bubbleOnHatching(), big, [178, 140, 212, 230], white, "bubble")).toEqual([178, 140, 212, 255]);
+    });
+
+    it("keeps a box that holds its text", () => {
+      expect(snapToText(bubbleOnHatching(), big, [176, 140, 212, 258], white, "bubble")).toEqual([176, 140, 212, 258]);
+    });
+
+    it("keeps the box of text on artwork, where artwork reads as glyphs", () => {
+      expect(snapToText(bubbleOnHatching(), big, [250, 150, 300, 250], white, "art")).toEqual([250, 150, 300, 250]);
+      expect(snapToText(bubbleOnHatching(), big, [250, 150, 300, 250], white, null)).toEqual([250, 150, 300, 250]);
+    });
+
+    it("keeps a box when the block it would take is far larger (artwork read as glyphs)", () => {
+      // A box on one glyph of the block: moved, it would be over 2.5 times its size.
+      expect(snapToText(bubbleOnHatching(), big, [180, 145, 190, 165], white, "bubble")).toEqual([180, 145, 190, 165]);
+    });
   });
 });
