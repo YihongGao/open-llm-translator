@@ -49,7 +49,7 @@ Developer Dashboard 各欄位要填的內容。理由類欄位用英文寫，給
 • 和網頁翻譯分開：可以只翻字幕，或只翻留言
 
 【圖片翻譯】
-在圖片上按右鍵，選「翻譯這張圖片」（例如漫畫頁）；若閱讀器擋掉右鍵選單，改按快捷鍵 Alt+I，或在工具列選單按「連續翻譯畫面上的圖片」（每翻一頁自動翻譯，再按一次停止；canvas 與 CSS 背景圖畫的頁面也能翻）：Claude 讀出每個對話框的文字，譯文直接畫在對話框上，可一鍵切回原圖。需要 Anthropic API key；會將圖片或其截圖傳送給 Anthropic。
+在圖片上按右鍵，選「翻譯這張圖片」（例如漫畫頁）；若閱讀器擋掉右鍵選單，改按快捷鍵 Alt+I，或在工具列選單開啟「漫畫翻譯」（每翻一頁自動翻譯，再按一次關閉；canvas 與 CSS 背景圖畫的頁面也能翻）：Claude 讀出每個對話框的文字，譯文直接畫在對話框上，可一鍵切回原圖。需要 Anthropic API key；會將圖片或其截圖傳送給 Anthropic。
 
 【使用方式】
 點工具列圖示開啟選單，按「翻譯此頁」；或直接按快捷鍵 Alt+A（macOS 為 Option+A）。
@@ -155,7 +155,7 @@ The UI follows the browser's language: English, Japanese, Simplified or Traditio
 8. Click the toolbar icon and press "Turn on bilingual subtitles" (開啟雙語字幕), or press Alt+S (Option+S on macOS).
    The English subtitles and their Traditional Chinese translation appear at the bottom of the player.
 
-9. To test image translation, open any page with a comic or manga image, right-click the image and choose "Translate this image" (翻譯這張圖片), or right-click the page and choose "Translate images on screen" (翻譯畫面上的圖片), or press Alt+I, or choose "Translate images continuously" (連續翻譯畫面上的圖片) in the toolbar menu, then turn the page; press Alt+I again to stop. Translations are drawn over the speech bubbles; the chip at the image's top-right corner switches between the original and the translation. It uses the Anthropic key from step 3 (the image model is under "Image translation model" in the options).
+9. To test image translation, open any page with a comic or manga image, right-click the image and choose "Translate this image" (翻譯這張圖片), or right-click the page and choose "Translate images on screen" (翻譯畫面上的圖片), or press Alt+I, or turn on "Manga translation" (漫畫翻譯) in the toolbar menu, then turn the page; press Alt+I again to stop. Translations are drawn over the speech bubbles; the chip at the image's top-right corner switches between the original and the translation. It uses the Anthropic key from step 3 (the image model is under "Image translation model" in the options).
 
 Without an API key, the popup shows "No API key set for Anthropic (Claude)." (尚未設定 Anthropic（Claude） 的 API key。), and the page shows the same notice with an "Open settings" (開啟設定) button.
 ```

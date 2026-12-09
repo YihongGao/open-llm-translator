@@ -510,6 +510,8 @@ function elementId(e: Element): number {
   return id;
 }
 
+export const imageAutoOn = (): boolean => auto !== null;
+
 /** Turns continuous mode on or off; returns whether it is on now. */
 function toggleAuto(shortcut: string): boolean {
   if (auto) {

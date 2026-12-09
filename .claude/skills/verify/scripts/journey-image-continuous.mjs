@@ -63,15 +63,30 @@ try {
   const prevented = await page.evaluate(() => !document.getElementById("p0").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
   check("fixture: the viewer cancels contextmenu", prevented, prevented);
 
+  /** Opens the popup over the page and reads its switch, waiting up to 3 s for `expected` (the state arrives from the page after the popup opens). */
+  const switchState = async (expected) => {
+    await page.bringToFront();
+    const p = await run.openPopup();
+    let on = null;
+    for (let i = 0; i < 30 && on !== expected; i++) {
+      on = await p.eval((w, doc) => doc.getElementById("images").getAttribute("aria-checked"));
+      if (on !== expected) await sleep(100);
+    }
+    await p.eval((w) => w.close());
+    await sleep(300);
+    return on;
+  };
+
   // 1. On from the popup.
   const popup = await run.openPopup();
-  const button = await popup.eval((w, doc) => doc.getElementById("images").textContent);
-  check("the popup's button says it is continuous", button.includes("連續翻譯畫面上的圖片"), button);
+  const button = await popup.eval((w, doc) => ({ text: doc.getElementById("images").textContent, on: doc.getElementById("images").getAttribute("aria-checked") }));
+  check("the popup's button is 漫畫翻譯, shown off", button.text.includes("漫畫翻譯") && button.on === "false", button);
   await popup.click("#images");
   const first = await waitFor(() => state(page), (st) => st.pill && !st.pill.hidden && st.images.length === 1 && st.images[0].status === DONE, { label: "page 1 translated" });
   await run.screenshot(page, "01-first-page.png");
   check("the first page on screen is translated, with its overlay over it", !!overlayOn(first, 0) && overlayOn(first, 0).texts.join() === MOCK_IMAGE_REGIONS.map((r) => r.text).join(), first.images);
-  check("the indicator shows while on", first.pill.text.includes("連續翻譯圖片中"), first.pill);
+  check("the indicator shows while on", first.pill.text.includes("漫畫翻譯已開啟"), first.pill);
+  check("the popup's switch shows it on", (await switchState("true")) === "true");
   check("one API call so far", apiCalls(run) === 1, apiCalls(run));
 
   // 2. Turn the page: nothing is pressed but the page's own key.
@@ -95,6 +110,7 @@ try {
   await page.locator("llmt-image-layer .pill button").click();
   const off = await state(page);
   check("the pill's ✕ removes the indicator and every overlay", !off.layer && off.images.length === 0, off);
+  check("the popup's switch shows it off again", (await switchState("false")) === "false");
   await page.keyboard.press("ArrowLeft");
   await sleep(2500);
   check("after that a page turn translates nothing", apiCalls(run) === 2 && !(await state(page)).layer, apiCalls(run));

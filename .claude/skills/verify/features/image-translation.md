@@ -16,13 +16,13 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 - `img-no-key` with no Anthropic key the page shows a toast with 開啟設定 and nothing is sent or drawn.
 - `img-not-found` a url the page no longer has, an image with less than 64 CSS px visible on a side, and an image inside an iframe each show a toast that says why.
 
-- `img-continuous` Alt+I or the popup button 連續翻譯畫面上的圖片 turns continuous mode on for the tab (again to turn it off). A pill at the bottom right (連續翻譯圖片中, with ✕) shows it. The pictures on screen are translated; after each page turn, once the pictures sit still for 400 ms, the newly on-screen ones (at least 90% visible) are translated with no key press. Translated pictures keep their overlay when they leave the screen, so going back costs no request. A missing key turns the mode off with the toast. Pictures taller than the screen are skipped. Fixture `manga-viewer.html`, journey `journey-image-continuous.mjs`; count requests with `run.calls.filter((c) => hasImage(c.body))`.
+- `img-continuous` Alt+I or the popup button 漫畫翻譯 turns continuous mode on for the tab (again to turn it off). The button is a switch (`role="switch"`, `aria-checked` from the tab state's `images`) that shows the mode on, filled, while it is on. A pill at the bottom right (漫畫翻譯已開啟, with ✕) shows it. The pictures on screen are translated; after each page turn, once the pictures sit still for 400 ms, the newly on-screen ones (at least 90% visible) are translated with no key press. Translated pictures keep their overlay when they leave the screen, so going back costs no request. A missing key turns the mode off with the toast. Pictures taller than the screen are skipped. Fixture `manga-viewer.html`, journey `journey-image-continuous.mjs`; count requests with `run.calls.filter((c) => hasImage(c.body))`.
 
 ## How to get to it (user POV)
 
 - Right-click an image on any page, choose 翻譯這張圖片 in the context menu.
 - On a viewer that covers its images, right-click the page and choose 翻譯畫面上的圖片.
-- On a viewer that cancels the right-click menu, press Alt+I or open the toolbar popup and press 連續翻譯畫面上的圖片: it translates every page you turn to until you press it again or click the pill's ✕.
+- On a viewer that cancels the right-click menu, press Alt+I or open the toolbar popup and turn on 漫畫翻譯: it translates every page you turn to until you press it again or click the pill's ✕.
 - Choose the model in the options page, 圖片翻譯 model.
 
 ## Driving it with harness.mjs

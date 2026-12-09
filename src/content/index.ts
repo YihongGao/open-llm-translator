@@ -25,7 +25,7 @@ import {
   type Layout,
   type SegmentCandidate,
 } from "./segmenter";
-import { IMAGE_LAYER_TAG, handleImageMessage, isImageMessage } from "./image-overlay";
+import { IMAGE_LAYER_TAG, handleImageMessage, imageAutoOn, isImageMessage } from "./image-overlay";
 import { hideToast, showToast } from "./toast";
 import { isYouTubeUrl } from "../shared/youtube-bridge";
 import { createSubtitleController } from "./youtube/controller";
@@ -619,7 +619,7 @@ function main(): void {
       default:
         return false;
     }
-    sendResponse({ active, subtitles: subtitles ? subtitles.isActive() : null } satisfies TabState);
+    sendResponse({ active, subtitles: subtitles ? subtitles.isActive() : null, images: imageAutoOn() } satisfies TabState);
     return false;
   });
 }

@@ -6,7 +6,7 @@
     "message": "このページの翻訳を切り替え"
   },
   "cmdTranslateImages": {
-    "message": "画像の連続翻訳をオン・オフ"
+    "message": "漫画翻訳をオン・オフ"
   },
   "cmdToggleSubtitles": {
     "message": "YouTube の対訳字幕を切り替え"
@@ -98,7 +98,7 @@
     "message": "対訳字幕をオンにする"
   },
   "popupTranslateImages": {
-    "message": "画面上の画像を連続翻訳"
+    "message": "漫画翻訳"
   },
   "popupSubsOff": {
     "message": "対訳字幕をオフにする"
@@ -590,11 +590,11 @@
     "message": "翻訳を削除"
   },
   "imageAutoOn": {
-    "message": "画像を連続翻訳中",
+    "message": "漫画翻訳オン",
     "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
   },
   "imageAutoOnWithShortcut": {
-    "message": "画像を連続翻訳中・$shortcut$ で停止",
+    "message": "漫画翻訳オン・$shortcut$ で停止",
     "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
     "placeholders": {
       "shortcut": {
@@ -603,7 +603,7 @@
     }
   },
   "imageAutoStop": {
-    "message": "画像の連続翻訳を停止",
+    "message": "漫画翻訳を停止",
     "description": "Indicator button: turn continuous image translation off"
   },
   "toastImageFailed": {

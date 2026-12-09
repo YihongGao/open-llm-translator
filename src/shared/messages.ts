@@ -100,6 +100,8 @@ export interface TabState {
   active: boolean;
   /** Bilingual subtitles are on; null where they are not offered (not YouTube). */
   subtitles: boolean | null;
+  /** Continuous image translation is on. */
+  images: boolean;
 }
 
 // content -> background: content scripts cannot call openOptionsPage() themselves.

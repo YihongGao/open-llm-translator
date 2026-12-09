@@ -199,9 +199,9 @@ function popupHandle(helper) {
     /** Visible state the user sees. */
     state: () =>
       inPopup((w, doc) => ({
-        toggle: doc.querySelector("#toggle").textContent,
+        toggle: doc.querySelector("#toggle").textContent.trim(),
         toggleDisabled: doc.querySelector("#toggle").disabled,
-        subs: doc.querySelector("#subs").classList.contains("show") ? doc.querySelector("#subs").textContent : null,
+        subs: doc.querySelector("#subs").classList.contains("show") ? doc.querySelector("#subs").textContent.trim() : null,
         warn: doc.querySelector("#warn").classList.contains("show") ? doc.querySelector("#warnText").textContent : null,
         note: doc.querySelector("#note").textContent,
         targetLang: doc.querySelector("#targetLang").value,

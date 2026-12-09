@@ -6,7 +6,7 @@
     "message": "切換此頁翻譯"
   },
   "cmdTranslateImages": {
-    "message": "開啟或關閉連續翻譯圖片"
+    "message": "開啟或關閉漫畫翻譯"
   },
   "cmdToggleSubtitles": {
     "message": "切換 YouTube 雙語字幕"
@@ -98,7 +98,7 @@
     "message": "開啟雙語字幕"
   },
   "popupTranslateImages": {
-    "message": "連續翻譯畫面上的圖片"
+    "message": "漫畫翻譯"
   },
   "popupSubsOff": {
     "message": "關閉雙語字幕"
@@ -590,11 +590,11 @@
     "message": "移除翻譯"
   },
   "imageAutoOn": {
-    "message": "連續翻譯圖片中",
+    "message": "漫畫翻譯已開啟",
     "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
   },
   "imageAutoOnWithShortcut": {
-    "message": "連續翻譯圖片中・按 $shortcut$ 停止",
+    "message": "漫畫翻譯已開啟・按 $shortcut$ 停止",
     "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
     "placeholders": {
       "shortcut": {
@@ -603,7 +603,7 @@
     }
   },
   "imageAutoStop": {
-    "message": "停止連續翻譯圖片",
+    "message": "停止漫畫翻譯",
     "description": "Indicator button: turn continuous image translation off"
   },
   "toastImageFailed": {

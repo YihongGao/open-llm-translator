@@ -8,7 +8,7 @@
     "description": "Keyboard command description"
   },
   "cmdTranslateImages": {
-    "message": "Turn continuous image translation on or off",
+    "message": "Turn manga translation on or off",
     "description": "Keyboard command description"
   },
   "cmdToggleSubtitles": {
@@ -107,7 +107,7 @@
     "message": "Turn on bilingual subtitles"
   },
   "popupTranslateImages": {
-    "message": "Translate images continuously"
+    "message": "Manga translation"
   },
   "popupSubsOff": {
     "message": "Turn off bilingual subtitles"
@@ -636,11 +636,11 @@
     "description": "Chip button: remove the translation from this image"
   },
   "imageAutoOn": {
-    "message": "Continuous image translation is on",
+    "message": "Manga translation is on",
     "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
   },
   "imageAutoOnWithShortcut": {
-    "message": "Continuous image translation is on · $shortcut$ to stop",
+    "message": "Manga translation is on · $shortcut$ to stop",
     "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
     "placeholders": {
       "shortcut": {
@@ -649,7 +649,7 @@
     }
   },
   "imageAutoStop": {
-    "message": "Stop continuous image translation",
+    "message": "Stop manga translation",
     "description": "Indicator button: turn continuous image translation off"
   },
   "toastImageFailed": {

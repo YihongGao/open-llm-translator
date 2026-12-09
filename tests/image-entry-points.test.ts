@@ -12,7 +12,7 @@ vi.mock("../src/background/image-translate", async (orig) => ({
 }));
 vi.mock("../src/shared/tab-control", async (orig) => ({
   ...(await orig<typeof import("../src/shared/tab-control")>()),
-  getTabState: vi.fn(async () => ({ active: false, subtitles: null })),
+  getTabState: vi.fn(async () => ({ active: false, subtitles: null, images: false })),
 }));
 vi.mock("../src/shared/settings", async (orig) => ({
   ...(await orig<typeof import("../src/shared/settings")>()),

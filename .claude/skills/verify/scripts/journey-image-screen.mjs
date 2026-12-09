@@ -213,7 +213,7 @@ async function openSpread(run, { farUrl } = {}) {
       const b = doc.getElementById("images");
       return { shown: getComputedStyle(b).display !== "none", disabled: b.disabled, text: b.textContent };
     });
-    check("the popup offers a translate-images button", button.shown && !button.disabled && button.text.includes("翻譯畫面上的圖片"), button);
+    check("the popup offers a translate-images button", button.shown && !button.disabled && button.text.includes("漫畫翻譯"), button);
     await popup.click("#images");
 
     const state = () =>
