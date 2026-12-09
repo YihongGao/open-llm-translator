@@ -373,7 +373,7 @@ function addRegion(job: Job, region: ImageRegion): void {
   // Before the chip, so the chip stays on top.
   job.box.insertBefore(box, job.chip);
   // Under every region's text, so a bubble's cover never hides a neighbour's translation.
-  job.box.prepend(coverPatch(region));
+  job.box.prepend(coverPatch(region), ...region.more.map((m) => coverPatch({ ...region, ...m, bubble: true })));
   const entry: RegionEntry = { el: box, inner, vertical: region.vertical, fitPx: MIN_FONT_PX };
   job.regions.push(entry);
   fit(entry);

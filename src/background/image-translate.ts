@@ -145,7 +145,7 @@ async function translateOne(
   let count = 0;
   let declined = false;
   const placer = regionPlacer<{ text: string }>(sent.rgba, sent.size);
-  const show = async ({ region: { text }, box, background, cover }: Placed<{ text: string }>) => {
+  const show = async ({ region: { text }, box, background, cover, more }: Placed<{ text: string }>) => {
     const region: ImageRegion = {
       box: toImageFractions(cover.text, sent.size, shows, image, 0),
       cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
@@ -154,6 +154,7 @@ async function translateOne(
       vertical: isVertical(box, settings.targetLang),
       lang: settings.targetLang,
       bubble: cover.bubble,
+      more: more.map((m) => ({ cover: m.cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)), fill: pickFill(m.background).fill })),
     };
     count++;
     // The tab closed or navigated away: stop paying for output nobody sees.

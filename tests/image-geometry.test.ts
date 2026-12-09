@@ -526,7 +526,7 @@ describe("coverFor", () => {
     // The user's report, 2026-12-09: そうか beside そう見えるか, both translations in one half.
     const cover = coverFor(twoTexts(joined), { width: 400, height: 400 }, ownBox, white, "bubble", [otherBox]);
     expect(cover.bubble).toBe(true);
-    expect(cover.unclaimed).toBe(false);
+    expect(cover.unclaimed).toEqual([]);
     expect(covered(cover.shape, 400).filter(([x]) => x >= 210)).toEqual([]);
     ownGlyphsUnder(cover.shape);
   });
@@ -534,7 +534,7 @@ describe("coverFor", () => {
   it("covers both halves when no region holds the other half's text, and says so", () => {
     // The user's report, 2026-12-09: それでは and お先に as one region boxed on the upper half; お先に was left.
     const cover = coverFor(twoTexts(joined), { width: 400, height: 400 }, ownBox, white, "bubble");
-    expect(cover.unclaimed).toBe(true);
+    expect(cover.unclaimed.map((b) => b.box)).toEqual([[228, 130, 236, 165]]);
     expect(Math.max(...cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(236);
   });
 
@@ -574,6 +574,56 @@ describe("coverFor", () => {
       const [a] = placer.end();
       expect(a!.region).toBe("a");
       expect(Math.max(...a!.cover.shape.map(([x]) => x))).toBeGreaterThanOrEqual(236);
+      // Past the neck: the box does not grow round it (a face beyond a gap in the outline would be covered).
+      expect(a!.box).toEqual(ownBox);
+    });
+
+    it("covers each bubble of a region boxed over two bubbles and the artwork between, instead of blurring it all", () => {
+      // The user's report, 2026-12-09: それにハイターには… and 死なれる前に… as one region, a face between them, blurred whole.
+      const a = (x: number, y: number) => x >= 75 && x < 105 && (x - 75) % 10 < 5 && y >= 160 && y < 240 && y % 10 < 5;
+      const b = (x: number, y: number) => x >= 280 && x < 320 && (x - 280) % 10 < 5 && y >= 140 && y < 260 && y % 10 < 5;
+      const data = new Uint8ClampedArray(400 * 400 * 4);
+      for (let y = 0; y < 400; y++)
+        for (let x = 0; x < 400; x++) {
+          const ea = ((x - 90) / 40) ** 2 + ((y - 200) / 60) ** 2;
+          const eb = ((x - 300) / 50) ** 2 + ((y - 200) / 80) ** 2;
+          const inA = ea <= 1, inB = eb <= 1;
+          const outline = (!inA && ea <= 1.15) || (!inB && eb <= 1.15);
+          // An eye in the face between them: a white patch round a few dark blobs, which is no bubble.
+          const ee = ((x - 150) / 22) ** 2 + ((y - 232) / 16) ** 2;
+          const pupil = (Math.abs(x - 142) < 4 || Math.abs(x - 158) < 4) && (Math.abs(y - 227) < 3 || Math.abs(y - 237) < 3);
+          const v = inA ? (a(x, y) ? 0 : 255) : inB ? (b(x, y) ? 0 : 255) : outline ? 0 : ee <= 1 ? (pupil ? 0 : 255) : ee <= 1.15 || x % 7 === 0 ? 0 : 140;
+          data.set([v, v, v, 255], (y * 400 + x) * 4);
+        }
+      const placer = regionPlacer<string>(data, size);
+      const [p] = [...placer.add("ab", [70, 150, 270, 250], "bubble"), ...placer.end()];
+      expect(p!.cover.bubble).toBe(true);
+      expect(p!.more).toHaveLength(1);
+      const under = (shape: readonly (readonly [number, number])[]) => new Set(covered(shape, 400).map(([x, y]) => y * 400 + x));
+      const [main, other] = [under(p!.cover.shape), under(p!.more[0]!.cover.shape)];
+      // The translation goes in the bubble with more text; the other is covered too; the artwork is not.
+      for (let y = 140; y < 260; y++) for (let x = 280; x < 320; x++) if (b(x, y)) expect(main.has(y * 400 + x)).toBe(true);
+      for (let y = 160; y < 240; y++) for (let x = 75; x < 105; x++) if (a(x, y)) expect(other.has(y * 400 + x)).toBe(true);
+      for (const k of [232 * 400 + 150, 200 * 400 + 190, 170 * 400 + 220]) expect(main.has(k) || other.has(k)).toBe(false);
+    });
+
+    it("at the end, grows the box round its own text beside it in the bubble, which is then covered", () => {
+      // The user's report, 2026-12-09: ではひとつ頼みごとを beside 弟子を取りませんか, one region boxed on the
+      // second; the top of the first stayed uncovered.
+      const beside = (x: number, y: number) => x >= 210 && x < 230 && (x - 210) % 10 < 5 && y >= 105 && y < 140 && y % 10 < 5;
+      const own = (x: number, y: number) => x >= 155 && x < 203 && (x - 155) % 10 < 5 && y >= 160 && y < 260 && y % 10 < 5;
+      const data = new Uint8ClampedArray(400 * 400 * 4);
+      for (let y = 0; y < 400; y++)
+        for (let x = 0; x < 400; x++) {
+          const e = ((x - 195) / 90) ** 2 + ((y - 180) / 125) ** 2;
+          const v = e > 1.15 ? 128 : e > 1 || own(x, y) || beside(x, y) ? 0 : 255;
+          data.set([v, v, v, 255], (y * 400 + x) * 4);
+        }
+      const placer = regionPlacer<string>(data, size);
+      expect(placer.add("a", [155, 160, 203, 260], "bubble")).toEqual([]);
+      const [a] = placer.end();
+      const under = new Set(covered(a!.cover.shape, 400).map(([x, y]) => y * 400 + x));
+      for (let y = 105; y < 140; y++) for (let x = 210; x < 230; x++) if (beside(x, y)) expect(under.has(y * 400 + x)).toBe(true);
     });
   });
 

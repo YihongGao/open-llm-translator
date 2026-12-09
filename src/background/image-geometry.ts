@@ -221,6 +221,11 @@ const BOX_HOLDS_TEXT = 0.9;
  * read as glyphs (grass strokes on a path round a caption, sunday-webry, 2026-12-09).
  */
 const MAX_SNAP_GROWTH = 2.5;
+/**
+ * Glyph patches a block needs to be taken for a bubble's text on the pixels alone. An eye in a face
+ * enclosed by hair reads as a bubble with 4 (p05, 2026-12-09); lines of text there had 15 to 60.
+ */
+const MIN_BLOCK_GLYPHS = 6;
 /** A block in a bubble with this many times the ink in the box draws the box to it, if the box's own block is no bubble. */
 const OUTWEIGHS = 4;
 
@@ -229,6 +234,8 @@ interface TextBlock {
   box: [number, number, number, number];
   ink: number;
   inBox: number;
+  /** Glyph patches in it. */
+  glyphs: number;
 }
 
 /**
@@ -254,13 +261,7 @@ export function snapToText(
   const reach = Math.max(bx1 - bx0, by1 - by0);
   const blocks = textBlocks(rgba, size, box, background, reach).filter((b) => b.ink >= MIN_TEXT_INK * area(box));
   const share = (b: TextBlock) => b.inBox / b.ink;
-  // Tested with a box the model's size round the block: round a block of two glyphs, a bubble's
-  // flood runs out of the small search area and does not read as one.
-  const inBubble = (b: TextBlock) => {
-    const [cx, cy, w, h] = [(b.box[0] + b.box[2]) / 2, (b.box[1] + b.box[3]) / 2, Math.max(bx1 - bx0, b.box[2] - b.box[0]), Math.max(by1 - by0, b.box[3] - b.box[1])];
-    const test: PxBox = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
-    return coverFor(rgba, size, test, bubbleBackground(rgba, size, test)).bubble;
-  };
+  const inBubble = (b: TextBlock) => inABubble(rgba, size, b.box, box);
   const free = (b: TextBlock) => !placed.some((p) => overlap(p, b.box) >= area(b.box) / 2);
   const by = (key: (b: TextBlock) => number) => (a: TextBlock, b: TextBlock) => key(b) - key(a);
   // The block the box is mostly on, and the largest free block in a bubble near it. The box stays on
@@ -276,12 +277,16 @@ export function snapToText(
   return area(out) > MAX_SNAP_GROWTH * area(box) ? box : out;
 }
 
-/** A region ready to draw: its box moved onto its text, the bubble's colour, and the cover. */
+/**
+ * A region ready to draw: its box moved onto its text, the bubble's colour, and the cover. `more`:
+ * other bubbles its text also fills, covered without text (one region over two bubbles).
+ */
 export interface Placed<T> {
   region: T;
   box: PxBox;
   background: Rgb;
   cover: Cover;
+  more: { background: Rgb; cover: Cover }[];
 }
 
 /**
@@ -294,9 +299,45 @@ export function regionPlacer<T>(rgba: Uint8ClampedArray, size: Size) {
   const boxes: PxBox[] = [];
   let waiting: { region: T; box: PxBox; sitsOn: Surface | null }[] = [];
   const place = (w: (typeof waiting)[number], last: boolean): Placed<T> | null => {
-    const background = bubbleBackground(rgba, size, w.box);
-    const cover = coverFor(rgba, size, w.box, background, w.sitsOn, boxes.filter((b) => b !== w.box));
-    return cover.unclaimed && !last ? null : { region: w.region, box: w.box, background, cover };
+    const others = boxes.filter((b) => b !== w.box);
+    let [box, background] = [w.box, bubbleBackground(rgba, size, w.box)];
+    let cover = coverFor(rgba, size, box, background, w.sitsOn, others);
+    // A bubble the pixels do not show, though the model saw one: its box may run over artwork from one
+    // bubble to the next (それにハイターには… and 死なれる前に… as one region, a face between them, the
+    // user's report of 2026-12-09). Cover each bubble's text instead of blurring the face.
+    let more: Placed<T>["more"] = [];
+    if (!cover.bubble && w.sitsOn === "bubble") {
+      const parts = bubblesUnder(rgba, size, box, background, others).map((b) => {
+        const bg = bubbleBackground(rgba, size, b.box);
+        // On the pixels alone: the model's word was for its box, not for each of these.
+        return { box: b.box, ink: b.ink, background: bg, cover: coverFor(rgba, size, b.box, bg, null, others) };
+      });
+      const solid = parts
+        .filter((p) => p.cover.bubble)
+        .sort((a, b) => b.ink - a.ink)
+        .filter((p, i, all) => !all.slice(0, i).some((q) => overlap(q.box, p.box) >= area(p.box) / 2));
+      if (solid.length) {
+        [{ box, background, cover }, ...more] = [solid[0]!, ...solid.slice(1)];
+        boxes[boxes.indexOf(w.box)] = box;
+      }
+    }
+    // Lines of a face the flood runs along make blocks too: only text in a bubble counts.
+    const unclaimed = cover.unclaimed.filter((b) => inABubble(rgba, size, b.box, box));
+    if (unclaimed.length && !last) return null;
+    // No region came for it: this region's own text. The box grows round what is in its bubble, or
+    // rows beside the box's middle (ではひとつ beside 弟子を, one translation) stay uncovered. Text the
+    // model left out lies outside its box: what straddles the box's edge is artwork the box runs onto
+    // (hair under a bubble's wide tail, sunday-webry p29).
+    const own = unclaimed.filter((b) => b.sameBubble && gap(b.box, box) > 0).map((b) => b.box);
+    if (cover.bubble && own.length) {
+      const grown = own.reduce<PxBox>((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], box);
+      if (area(grown) <= MAX_SNAP_GROWTH * area(box)) {
+        [box, background] = [grown, bubbleBackground(rgba, size, grown)];
+        cover = coverFor(rgba, size, box, background, w.sitsOn, others);
+        boxes[boxes.indexOf(w.box)] = box;
+      }
+    }
+    return { region: w.region, box, background, cover, more };
   };
   const flush = (last: boolean): Placed<T>[] => {
     const ready: Placed<T>[] = [];
@@ -316,6 +357,37 @@ export function regionPlacer<T>(rgba: Uint8ClampedArray, size: Size) {
     },
     end: (): Placed<T>[] => flush(true),
   };
+}
+
+/**
+ * Whether the pixels show a bubble round a block of text, without the model's word. Tested with a box
+ * the size of the model's (`like`) round the block: round a block of two glyphs, a bubble's flood runs
+ * out of the small search area and does not read as one.
+ */
+function inABubble(rgba: Uint8ClampedArray, size: Size, block: PxBox, like: PxBox): boolean {
+  const [cx, cy] = [(block[0] + block[2]) / 2, (block[1] + block[3]) / 2];
+  const [w, h] = [Math.max(like[2] - like[0], block[2] - block[0]), Math.max(like[3] - like[1], block[3] - block[1])];
+  const test: PxBox = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+  return coverFor(rgba, size, test, bubbleBackground(rgba, size, test)).bubble;
+}
+
+/**
+ * The text blocks a box over artwork holds or touches that sit in bubbles no box in `others` holds:
+ * the bubbles a region's text fills when the model boxed them together, artwork and all.
+ */
+function bubblesUnder(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb, others: readonly PxBox[]): TextBlock[] {
+  const reach = Math.max(box[2] - box[0], box[3] - box[1]);
+  // The colour in the middle of the box is the artwork's; bubbles are mostly paper white.
+  const white: Rgb = [255, 255, 255];
+  const backgrounds = background.every((c) => c > 255 - BACKGROUND_TOLERANCE) ? [background] : [background, white];
+  return backgrounds.flatMap((bg) => textBlocks(rgba, size, box, bg, reach)).filter(
+    (b) =>
+      b.ink >= MIN_TEXT_INK * area(box) &&
+      b.glyphs >= MIN_BLOCK_GLYPHS &&
+      (b.inBox >= b.ink / 2 || gap(b.box, box) <= 2 * TEXT_GAP) &&
+      !others.some((o) => overlap(o, b.box) >= area(b.box) / 2) &&
+      inABubble(rgba, size, b.box, b.box),
+  );
 }
 
 const area = ([x0, y0, x1, y1]: PxBox) => (x1 - x0) * (y1 - y0);
@@ -371,7 +443,7 @@ function textBlocks(rgba: Uint8ClampedArray, size: Size, box: PxBox, background:
       for (const j of neighbours(k)) if (on < 0 && j >= 0 && patches[patchOf[j]!]!.length > MAX_GLYPH_AREA) on = patchOf[j]!;
     }
     if (!cut && on >= 0 && Math.max(gx1 - gx0, gy1 - gy0) < MAX_GLYPH_SIDE)
-      glyphs.push({ box: [gx0 + ax0, gy0 + ay0, gx1 + ax0 + 1, gy1 + ay0 + 1], ink: pixels.length, inBox, on });
+      glyphs.push({ box: [gx0 + ax0, gy0 + ay0, gx1 + ax0 + 1, gy1 + ay0 + 1], ink: pixels.length, inBox, glyphs: 1, on });
   }
 
   // Blocks: glyphs on the same background, chained by gaps of at most TEXT_GAP px.
@@ -383,10 +455,10 @@ function textBlocks(rgba: Uint8ClampedArray, size: Size, box: PxBox, background:
   const blocks = new Map<number, TextBlock>();
   glyphs.forEach((g, i) => {
     const b = blocks.get(root(i));
-    if (!b) blocks.set(root(i), { box: [...g.box], ink: g.ink, inBox: g.inBox });
+    if (!b) blocks.set(root(i), { box: [...g.box], ink: g.ink, inBox: g.inBox, glyphs: 1 });
     else {
       b.box = [Math.min(b.box[0], g.box[0]), Math.min(b.box[1], g.box[1]), Math.max(b.box[2], g.box[2]), Math.max(b.box[3], g.box[3])];
-      [b.ink, b.inBox] = [b.ink + g.ink, b.inBox + g.inBox];
+      [b.ink, b.inBox, b.glyphs] = [b.ink + g.ink, b.inBox + g.inBox, b.glyphs + 1];
     }
   });
   return [...blocks.values()];
@@ -400,11 +472,11 @@ export interface Cover {
   /** A closed bubble, painted over solid. Otherwise text on open artwork, which the overlay blurs. */
   bubble: boolean;
   /**
-   * The bubble holds text outside the box that no box in `others` holds. A region still to come may
-   * hold it, and then this cover changes; if none does, it is this region's text the model boxed only
-   * part of, and the cover is right as it is.
+   * Text in the flood, outside the box, that no box in `others` holds, and whether it is in the same
+   * bubble as the box's text (not past a neck). A region still to come may hold it, and then this
+   * cover changes; if none does, it is this region's text the model boxed only part of.
    */
-  unclaimed: boolean;
+  unclaimed: { box: PxBox; sameBubble: boolean }[];
 }
 
 /**
@@ -489,7 +561,15 @@ export function coverFor(
     const [x, y] = [sx0 + (k % w), sy0 + Math.floor(k / w)];
     return x >= x0 - BOX_SLACK && x < x1 + BOX_SLACK && y >= y0 - BOX_SLACK && y < y1 + BOX_SLACK;
   };
-  const unclaimed = withoutOtherText(reached, w, (k) => inside(k, [bx0, by0, bx1, by1]), (k) => others.some((o) => inside(k, o)), MIN_TEXT_INK * (bx1 - bx0) * (by1 - by0));
+  const flood = reached.slice();
+  const loose = withoutOtherText(reached, w, (k) => inside(k, [bx0, by0, bx1, by1]), (k) => others.some((o) => inside(k, o)), MIN_TEXT_INK * (bx1 - bx0) * (by1 - by0));
+  // Whether text no region holds is in this text's bubble, not past a neck: the flood also runs out
+  // through a gap in the outline, onto a face whose features make blocks too.
+  let unclaimed: Cover["unclaimed"] = [];
+  if (loose.length) {
+    const bubble = bubbleOf(flood, w, NECK, (k) => inside(k, [bx0, by0, bx1, by1]));
+    unclaimed = loose.map(({ pixels, box: [x0, y0, x1, y1] }) => ({ box: [x0 + sx0, y0 + sy0, x1 + sx0, y1 + sy0], sameBubble: pixels.some((k) => bubble[k]) }));
+  }
 
   // Row spans of the flood (the bubble's inside, glyphs included), pulled in by INSET. A span is the
   // run of flooded pixels over the middle of the text box, across gaps no wider than a glyph (the
@@ -697,13 +777,65 @@ function withoutNecks(
 }
 
 /**
+ * The bubble round the text in `inBox`: the flood and the glyphs in it (so a column of glyphs is no
+ * wall), opened by `r` px (eroded, then grown back) and of that the parts that reach into the box.
+ * A gap in the outline narrower than 2 * r px, onto a face or the page, is cut.
+ */
+function bubbleOf(flood: Uint8Array, w: number, r: number, inBox: (k: number) => boolean): Uint8Array {
+  const glyphs = glyphInk(flood, w, () => true);
+  const n = flood.length;
+  const neighbours = (k: number) => {
+    const x = k % w;
+    return [x + 1 < w ? k + 1 : -1, x > 0 ? k - 1 : -1, k + w < n ? k + w : -1, k - w];
+  };
+  const inside = flood.map((v, k) => v | glyphs[k]!);
+  let core = inside;
+  for (let i = 0; i < r; i++) {
+    const next = core.slice();
+    for (let k = 0; k < n; k++) if (core[k] && neighbours(k).some((j) => j >= 0 && !core[j])) next[k] = 0;
+    core = next;
+  }
+  const out = new Uint8Array(n);
+  let ring: number[] = [];
+  for (let k = 0; k < n; k++)
+    if (core[k] && inBox(k) && !out[k]) {
+      out[k] = 1;
+      ring.push(k);
+      for (let q = ring.length - 1; q < ring.length; q++)
+        for (const j of neighbours(ring[q]!))
+          if (j >= 0 && core[j] && !out[j]) {
+            out[j] = 1;
+            ring.push(j);
+          }
+    }
+  for (let i = 0; i < r + 1; i++) {
+    const next: number[] = [];
+    for (const k of ring)
+      for (const j of neighbours(k))
+        if (j >= 0 && inside[j] && !out[j]) {
+          out[j] = 1;
+          next.push(j);
+        }
+    ring = next;
+  }
+  return out;
+}
+
+/**
  * Takes out of the flood the part nearer to other regions' text than to this box's. Glyphs are the
  * glyph-sized patches the flood touches, chained into blocks by gaps of at most TEXT_GAP px; the
  * box's text is the blocks with at least half their ink `inBox`, other regions' text the rest with at
  * least `minInk` px and half their ink `inOthers`. Each flood pixel goes to the nearer of the two, by
- * steps through the flood. True when blocks of at least `minInk` px are neither.
+ * steps through the flood. Returns the blocks of at least `minInk` px that are neither, in px of the
+ * flood's area.
  */
-function withoutOtherText(reached: Uint8Array, w: number, inBox: (k: number) => boolean, inOthers: (k: number) => boolean, minInk: number): boolean {
+function withoutOtherText(
+  reached: Uint8Array,
+  w: number,
+  inBox: (k: number) => boolean,
+  inOthers: (k: number) => boolean,
+  minInk: number,
+): { pixels: number[]; box: PxBox }[] {
   const glyph = glyphInk(reached, w, () => true);
   const n = reached.length;
   const neighbours = (k: number) => {
@@ -736,18 +868,19 @@ function withoutOtherText(reached: Uint8Array, w: number, inBox: (k: number) => 
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
   for (let i = 0; i < patches.length; i++)
     for (let j = i + 1; j < patches.length; j++) if (gap(patches[i]!.box, patches[j]!.box) <= TEXT_GAP) parent[root(i)] = root(j);
-  const blocks = new Map<number, { pixels: number[]; inBox: number; inOthers: number }>();
+  const blocks = new Map<number, { pixels: number[]; box: PxBox; inBox: number; inOthers: number }>();
   patches.forEach((p, i) => {
-    const b = blocks.get(root(i)) ?? { pixels: [], inBox: 0, inOthers: 0 };
+    const b = blocks.get(root(i));
+    if (!b) return blocks.set(root(i), { ...p, pixels: [...p.pixels] });
     b.pixels.push(...p.pixels);
+    b.box = [Math.min(b.box[0], p.box[0]), Math.min(b.box[1], p.box[1]), Math.max(b.box[2], p.box[2]), Math.max(b.box[3], p.box[3])];
     b.inBox += p.inBox;
     b.inOthers += p.inOthers;
-    blocks.set(root(i), b);
   });
   const own = [...blocks.values()].filter((b) => b.inBox >= b.pixels.length / 2);
   const rest = [...blocks.values()].filter((b) => b.inBox < b.pixels.length / 2 && b.pixels.length >= minInk);
   const other = rest.filter((b) => b.inOthers >= b.pixels.length / 2);
-  const unclaimed = other.length < rest.length;
+  const unclaimed = rest.filter((b) => !other.includes(b));
   if (!own.length || !other.length) return unclaimed;
   // Both grow at once through the flood (and the glyphs in it); a pixel keeps whichever reached it first.
   const side = new Uint8Array(n);
