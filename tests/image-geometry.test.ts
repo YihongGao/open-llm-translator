@@ -392,6 +392,56 @@ describe("coverFor", () => {
     expect(coverFor(data, size, [80, 40, 120, 160], white).bubble).toBe(false);
   });
 
+  /** Two columns of glyphs 8 px wide, 12 px apart, in the box [180, 145, 208, 255]. */
+  const glyphAt = (x: number, y: number) => x >= 180 && x < 208 && y >= 145 && y < 255 && (x - 180) % 20 < 8 && y % 10 < 8;
+  /** Hatching within the flood's tolerance of white, with openBubble()'s bubble on it, open at the bottom through a gap 6 px wide. */
+  function bubbleOnHatching(): Uint8ClampedArray {
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let y = 0; y < 400; y++)
+      for (let x = 0; x < 400; x++) {
+        const e = ((x - 200) / 45) ** 2 + ((y - 200) / 80) ** 2;
+        const open = y > 240 && Math.abs(x - 200) < 3;
+        const text = glyphAt(x, y);
+        const v = (e > 1 && e <= 1.08 && !open) || text ? 0 : e > 1.08 && (x + y) % 3 < 1 ? 210 : 255;
+        data.set([v, v, v, 255], (y * 400 + x) * 4);
+      }
+    return data;
+  }
+
+  it("covers a bubble the model saw, whose outline opens onto light hatching, inside its outline", () => {
+    // Through the gap the flood runs out over the hatching, so on pixels alone this is text on art.
+    const data = bubbleOnHatching();
+    const box = [180, 145, 208, 255] as const;
+    expect(coverFor(data, { width: 400, height: 400 }, box, white).bubble).toBe(false);
+    const cover = coverFor(data, { width: 400, height: 400 }, box, white, "bubble");
+    expect(cover.bubble).toBe(true);
+    const pixels = covered(cover.shape, 400);
+    expect(pixels.filter((p) => !inOpenBubble(p))).toEqual([]);
+    // Every glyph is under it.
+    const under = new Set(pixels.map(([x, y]) => y * 400 + x));
+    for (let y = 145; y < 255; y++) for (let x = 180; x < 208; x++) if (glyphAt(x, y)) expect(under.has(y * 400 + x)).toBe(true);
+  });
+
+  it("cuts the flood where it runs out through a narrow gap, even where the model's box reaches past it", () => {
+    // The box sticks out over the right of the outline, which has a gap 6 px high at y 197..202.
+    const data = bubbleOnHatching();
+    for (let y = 197; y < 203; y++) for (let x = 238; x < 252; x++) if (data[(y * 400 + x) * 4] === 0) data.set([255, 255, 255, 255], (y * 400 + x) * 4);
+    const cover = coverFor(data, { width: 400, height: 400 }, [180, 145, 250, 255], white, "bubble");
+    expect(cover.bubble).toBe(true);
+    expect(covered(cover.shape, 400).filter((p) => !inOpenBubble(p))).toEqual([]);
+  });
+
+  it("blurs where the model saw a bubble but its box holds next to no text (the box is off the bubble)", () => {
+    // Hatching and one speck of ink: no bubble, nor text, to cover.
+    const data = new Uint8ClampedArray(400 * 400 * 4);
+    for (let i = 0; i < 400 * 400; i++) {
+      const [x, y] = [i % 400, Math.floor(i / 400)];
+      const v = x >= 198 && x < 201 && y >= 198 && y < 201 ? 0 : (x + y) % 6 < 1 ? 220 : 255;
+      data.set([v, v, v, 255], i * 4);
+    }
+    expect(coverFor(data, { width: 400, height: 400 }, [175, 145, 225, 255], white, "bubble").bubble).toBe(false);
+  });
+
   it("keeps the cover finite where rows of the flood are cut off from the text", () => {
     // A bar from the right wall across the box's middle: the flood goes round it on the left, so its rows
     // there hold no flood over the middle of the box.

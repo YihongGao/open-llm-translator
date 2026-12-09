@@ -3,7 +3,7 @@
 // interface is text-only). Errors go through describeAnthropicError.
 
 import Anthropic from "@anthropic-ai/sdk";
-import { RegionLineParser, buildImagePrompt } from "../image-protocol";
+import { RegionLineParser, buildImagePrompt, type Surface } from "../image-protocol";
 import { MODELS_WITH_FALLBACK, FALLBACK_BETA } from "./anthropic";
 import type { TokenUsage } from "./types";
 
@@ -16,7 +16,7 @@ export interface ImageInput {
 }
 
 export type ImageEvent =
-  | { kind: "region"; /** Pixels of the sent image. */ box: [number, number, number, number]; text: string }
+  | { kind: "region"; /** Pixels of the sent image. */ box: [number, number, number, number]; text: string; sitsOn: Surface | null }
   /** Always the last event. */
   | { kind: "end"; reason: "complete" | "max_tokens" | "refusal"; usage: TokenUsage; servedModel: string };
 
@@ -51,12 +51,12 @@ export async function* streamImageRegions(
 
   for await (const event of stream) {
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      for (const r of parser.push(event.delta.text)) yield { kind: "region", box: r.box, text: r.text };
+      for (const r of parser.push(event.delta.text)) yield { kind: "region", box: r.box, text: r.text, sitsOn: r.sitsOn };
     }
   }
   const final = await stream.finalMessage();
   const truncated = final.stop_reason !== "end_turn" && final.stop_reason !== "stop_sequence";
-  for (const r of parser.end({ truncated })) yield { kind: "region", box: r.box, text: r.text };
+  for (const r of parser.end({ truncated })) yield { kind: "region", box: r.box, text: r.text, sitsOn: r.sitsOn };
   yield {
     kind: "end",
     reason: final.stop_reason === "refusal" ? "refusal" : final.stop_reason === "max_tokens" ? "max_tokens" : "complete",

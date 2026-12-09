@@ -7,11 +7,15 @@ function parseAll(chunks: string[], opts?: { truncated?: boolean }) {
 }
 
 describe("buildImagePrompt", () => {
+  it("asks whether each region's text sits in a bubble or on the artwork", () => {
+    expect(buildImagePrompt("en", 10, 10)).toMatch(/"bubble"[^.]*"art"/);
+  });
+
   it("states the image size in pixels and the target language", () => {
     const p = buildImagePrompt("zh-TW", 1568, 1100);
     expect(p).toContain("1568×1100 image");
     expect(p).toContain("Traditional Chinese");
-    expect(p).toContain("[n] x0,y0,x1,y1 | translation");
+    expect(p).toContain("[n] kind x0,y0,x1,y1 | translation");
   });
 
   it("treats the image as untrusted content", () => {
@@ -28,8 +32,8 @@ describe("RegionLineParser", () => {
   it("emits a region as soon as its line is complete, however the stream is chunked", () => {
     const p = new RegionLineParser();
     expect(p.push("[1] 10,20,110,")).toEqual([]);
-    expect(p.push("80 | 你好\n[2] 5,5,")).toEqual([{ n: 1, box: [10, 20, 110, 80], text: "你好" }]);
-    expect(p.push("50,50 | 再見\n")).toEqual([{ n: 2, box: [5, 5, 50, 50], text: "再見" }]);
+    expect(p.push("80 | 你好\n[2] 5,5,")).toEqual([{ n: 1, sitsOn: null, box: [10, 20, 110, 80], text: "你好" }]);
+    expect(p.push("50,50 | 再見\n")).toEqual([{ n: 2, sitsOn: null, box: [5, 5, 50, 50], text: "再見" }]);
     expect(p.end()).toEqual([]);
   });
 
@@ -40,7 +44,12 @@ describe("RegionLineParser", () => {
   });
 
   it("accepts decimals, spaces around separators, and a pipe inside the translation", () => {
-    expect(parseAll(["[1] 1.5 , 2 , 30.25 , 40 | a | b\n"])).toEqual([{ n: 1, box: [1.5, 2, 30.25, 40], text: "a | b" }]);
+    expect(parseAll(["[1] 1.5 , 2 , 30.25 , 40 | a | b\n"])).toEqual([{ n: 1, sitsOn: null, box: [1.5, 2, 30.25, 40], text: "a | b" }]);
+  });
+
+  it("reads what the text sits on, and still takes a line without it", () => {
+    const out = parseAll(["[1] bubble 0,0,10,10 | a\n[2] art 0,0,10,10 | b\n[3] 0,0,10,10 | c\n[4] cloud 0,0,10,10 | d\n"]);
+    expect(out.map((r) => [r.text, r.sitsOn])).toEqual([["a", "bubble"], ["b", "art"], ["c", null]]);
   });
 
   it("drops malformed lines, empty translations and degenerate boxes", () => {

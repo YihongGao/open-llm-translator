@@ -150,7 +150,7 @@ async function translateOne(
       for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
         if (ev.kind === "region") {
           const background = bubbleBackground(sent.rgba, sent.size, ev.box);
-          const cover = coverFor(sent.rgba, sent.size, ev.box, background);
+          const cover = coverFor(sent.rgba, sent.size, ev.box, background, ev.sitsOn);
           const region: ImageRegion = {
             box: toImageFractions(cover.text, sent.size, shows, image, 0),
             cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
