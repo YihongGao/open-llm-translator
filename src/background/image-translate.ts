@@ -13,7 +13,7 @@ import { setUiLanguage, t } from "../shared/i18n";
 import { loadSettings, resolveImageModel, type Settings } from "../shared/settings";
 import { ensureContentScript, getTabState } from "../shared/tab-control";
 import { withSlot } from "./concurrency";
-import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, snapToText, toImageFractions, toImagePoint } from "./image-geometry";
+import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, snapToText, toImageFractions, toImagePoint, type PxBox } from "./image-geometry";
 import { estimateCostUsd } from "./pricing";
 import { describeAnthropicError, isAbort } from "./providers/anthropic";
 import { streamImageRegions, type ImageInput } from "./providers/anthropic-image";
@@ -144,12 +144,15 @@ async function translateOne(
   const stop = new AbortController();
   let count = 0;
   let declined = false;
+  /** Where the regions so far went, so a later one is not moved onto their text. */
+  const placed: PxBox[] = [];
   try {
     await withSlot(async () => {
       const started = Date.now();
       for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
         if (ev.kind === "region") {
-          const box = snapToText(sent.rgba, sent.size, ev.box, bubbleBackground(sent.rgba, sent.size, ev.box), ev.sitsOn);
+          const box = snapToText(sent.rgba, sent.size, ev.box, bubbleBackground(sent.rgba, sent.size, ev.box), ev.sitsOn, placed);
+          placed.push(box);
           const background = bubbleBackground(sent.rgba, sent.size, box);
           const cover = coverFor(sent.rgba, sent.size, box, background, ev.sitsOn);
           const region: ImageRegion = {

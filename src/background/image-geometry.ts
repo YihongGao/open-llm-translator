@@ -221,6 +221,8 @@ const BOX_HOLDS_TEXT = 0.9;
  * read as glyphs (grass strokes on a path round a caption, sunday-webry, 2026-12-09).
  */
 const MAX_SNAP_GROWTH = 2.5;
+/** A block in a bubble with this many times the ink in the box draws the box to it, if the box's own block is no bubble. */
+const OUTWEIGHS = 4;
 
 /** Glyphs no more than TEXT_GAP px apart on one background: bounds, ink (px), and the ink in the model's box. */
 interface TextBlock {
@@ -232,27 +234,51 @@ interface TextBlock {
 /**
  * The model's box for text in a bubble, moved onto that text. The model places boxes loosely: on
  * sunday-webry, 2026-12-09, one sat 10 px below its bubble on a face, one 20 px beside its text on
- * hatching, one cut off a column. If the box holds at least half of a block's ink, it grows to take in the
- * rest; if it holds little of any block's, it moves onto the largest block within half its long
- * side. Text on artwork (`sitsOn` other than "bubble") keeps its box: there, artwork reads as glyphs.
+ * hatching, one cut off a column. If the box holds at least half of a block's ink, it grows to take in
+ * the rest; if it holds little of any block's, it moves onto the largest block within half its long
+ * side. Only onto text in a bubble the pixels show (`coverFor` finds one without the model's word):
+ * the lines of a face or a robe make blocks too, larger than a short line of text (sunday-webry, the
+ * user's report of 2026-12-09). And not onto a block a region already `placed` holds: two
+ * translations would share its bubble. Text on artwork (`sitsOn` other than "bubble") keeps its box.
  */
-export function snapToText(rgba: Uint8ClampedArray, size: Size, box: PxBox, background: Rgb, sitsOn: Surface | null): PxBox {
+export function snapToText(
+  rgba: Uint8ClampedArray,
+  size: Size,
+  box: PxBox,
+  background: Rgb,
+  sitsOn: Surface | null,
+  placed: readonly PxBox[] = [],
+): PxBox {
   if (sitsOn !== "bubble") return box;
   const [bx0, by0, bx1, by1] = box;
   const reach = Math.max(bx1 - bx0, by1 - by0);
   const blocks = textBlocks(rgba, size, box, background, reach).filter((b) => b.ink >= MIN_TEXT_INK * area(box));
   const share = (b: TextBlock) => b.inBox / b.ink;
-  const largest = (bs: TextBlock[], by: (b: TextBlock) => number) => bs.reduce<TextBlock | null>((a, b) => (!a || by(b) > by(a) ? b : a), null);
-  // The block the box is mostly on. Failing that the box is beside its text, where faces and the like
-  // make small blocks too: the largest block near it.
-  const on = largest(blocks, share);
-  const text = on && share(on) >= 0.5 ? on : largest(blocks.filter((b) => gap(b.box, box) <= reach / 2), (b) => b.ink);
+  // Tested with a box the model's size round the block: round a block of two glyphs, a bubble's
+  // flood runs out of the small search area and does not read as one.
+  const inBubble = (b: TextBlock) => {
+    const [cx, cy, w, h] = [(b.box[0] + b.box[2]) / 2, (b.box[1] + b.box[3]) / 2, Math.max(bx1 - bx0, b.box[2] - b.box[0]), Math.max(by1 - by0, b.box[3] - b.box[1])];
+    const test: PxBox = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+    return coverFor(rgba, size, test, bubbleBackground(rgba, size, test)).bubble;
+  };
+  const free = (b: TextBlock) => !placed.some((p) => overlap(p, b.box) >= area(b.box) / 2);
+  const by = (key: (b: TextBlock) => number) => (a: TextBlock, b: TextBlock) => key(b) - key(a);
+  // The block the box is mostly on, and the largest free block in a bubble near it. The box stays on
+  // its block unless that is no bubble and the other outweighs all the ink in the box: then the box
+  // holds scraps of artwork beside the text.
+  const on = blocks.filter((b) => share(b) >= 0.5).sort(by(share))[0] ?? null;
+  const near = blocks.filter((b) => gap(b.box, box) <= reach / 2 && free(b)).sort(by((b) => b.ink)).find(inBubble) ?? null;
+  const held = blocks.reduce((n, b) => n + b.inBox, 0);
+  const stays = on && (!near || near.ink < OUTWEIGHS * held || inBubble(on));
+  const text = stays ? on : near;
   if (!text || share(text) >= BOX_HOLDS_TEXT) return box;
-  const out: PxBox = share(text) >= 0.5 ? [Math.min(bx0, text.box[0]), Math.min(by0, text.box[1]), Math.max(bx1, text.box[2]), Math.max(by1, text.box[3])] : text.box;
+  const out: PxBox = text === on ? [Math.min(bx0, text.box[0]), Math.min(by0, text.box[1]), Math.max(bx1, text.box[2]), Math.max(by1, text.box[3])] : text.box;
   return area(out) > MAX_SNAP_GROWTH * area(box) ? box : out;
 }
 
 const area = ([x0, y0, x1, y1]: PxBox) => (x1 - x0) * (y1 - y0);
+/** Px² two boxes share. */
+const overlap = (a: PxBox, b: PxBox) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 /** Px between two boxes, 0 where they overlap. */
 const gap = (a: PxBox, b: PxBox) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3], 0);
 

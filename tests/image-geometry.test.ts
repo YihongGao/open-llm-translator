@@ -396,12 +396,12 @@ describe("coverFor", () => {
   /** Two columns of glyphs 8 px wide, 12 px apart, in the box [180, 145, 208, 255]. */
   const glyphAt = (x: number, y: number) => x >= 180 && x < 208 && y >= 145 && y < 255 && (x - 180) % 20 < 8 && y % 10 < 8;
   /** Hatching within the flood's tolerance of white, with openBubble()'s bubble on it, open at the bottom through a gap 6 px wide. */
-  function bubbleOnHatching(): Uint8ClampedArray {
+  function bubbleOnHatching(gap = true): Uint8ClampedArray {
     const data = new Uint8ClampedArray(400 * 400 * 4);
     for (let y = 0; y < 400; y++)
       for (let x = 0; x < 400; x++) {
         const e = ((x - 200) / 45) ** 2 + ((y - 200) / 80) ** 2;
-        const open = y > 240 && Math.abs(x - 200) < 3;
+        const open = gap && y > 240 && Math.abs(x - 200) < 3;
         const text = glyphAt(x, y);
         const v = (e > 1 && e <= 1.08 && !open) || text ? 0 : e > 1.08 && (x + y) % 3 < 1 ? 210 : 255;
         data.set([v, v, v, 255], (y * 400 + x) * 4);
@@ -506,7 +506,7 @@ describe("coverFor", () => {
 
     it("moves a box the model put beside its bubble onto the text, which is then covered", () => {
       // sunday-webry, 2026-12-09: a box 20 px beside its text, on hatching, blurred the hatching and left the text.
-      const data = bubbleOnHatching();
+      const data = bubbleOnHatching(false);
       const beside = [250, 150, 300, 250] as const;
       expect(coverFor(data, big, beside, white, "bubble").bubble).toBe(false);
       const box = snapToText(data, big, beside, white, "bubble");
@@ -526,8 +526,35 @@ describe("coverFor", () => {
     });
 
     it("keeps the box of text on artwork, where artwork reads as glyphs", () => {
-      expect(snapToText(bubbleOnHatching(), big, [250, 150, 300, 250], white, "art")).toEqual([250, 150, 300, 250]);
-      expect(snapToText(bubbleOnHatching(), big, [250, 150, 300, 250], white, null)).toEqual([250, 150, 300, 250]);
+      expect(snapToText(bubbleOnHatching(false), big, [250, 150, 300, 250], white, "art")).toEqual([250, 150, 300, 250]);
+      expect(snapToText(bubbleOnHatching(false), big, [250, 150, 300, 250], white, null)).toEqual([250, 150, 300, 250]);
+    });
+
+    /** bubbleOnHatching() with `n` dark 8x8 scraps of artwork in the box beside the bubble. */
+    function withScraps(n: number): Uint8ClampedArray {
+      const data = bubbleOnHatching(false);
+      for (let k = 0; k < n; k++)
+        for (let y = 160 + (k >> 1) * 20; y < 168 + (k >> 1) * 20; y++) for (let x = 260 + (k & 1) * 20; x < 268 + (k & 1) * 20; x++) data.set([0, 0, 0, 255], (y * 400 + x) * 4);
+      return data;
+    }
+
+    it("moves a box off scraps of artwork onto the text in the bubble beside it", () => {
+      // The user's report, 2026-12-09: a box on a priest's face, whose lines held it there, blurred.
+      expect(snapToText(withScraps(2), big, [250, 150, 300, 250], white, "bubble")).toEqual(glyphs);
+    });
+
+    it("keeps a box that holds about as much ink as the text beside it", () => {
+      expect(snapToText(withScraps(8), big, [250, 150, 300, 250], white, "bubble")).toEqual([250, 150, 300, 250]);
+    });
+
+    it("does not move a box onto text another region already holds", () => {
+      // The user's report, 2026-12-09: two translations in one bubble, the other bubble left as it was.
+      const other = [176, 140, 212, 258] as const;
+      expect(snapToText(bubbleOnHatching(false), big, [250, 150, 300, 250], white, "bubble", [other])).toEqual([250, 150, 300, 250]);
+    });
+
+    it("does not move a box onto text whose bubble the pixels do not show (one open onto the hatching)", () => {
+      expect(snapToText(bubbleOnHatching(), big, [250, 150, 300, 250], white, "bubble")).toEqual([250, 150, 300, 250]);
     });
 
     it("keeps a box when the block it would take is far larger (artwork read as glyphs)", () => {
