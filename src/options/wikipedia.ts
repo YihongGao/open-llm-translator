@@ -1,0 +1,83 @@
+// Official names from Chinese Wikipedia. Its articles on a manga introduce each character as
+// "譯名（原名，Romaji…", and the variant parameter gives the Taiwan or mainland rendering
+// (葬送的芙莉蓮, 2026-12-10: ヒンメル 欣梅爾 / 辛美尔). On 9 works checked that day this gave
+// 0 to 321 names a work; the character list often lives in its own article.
+
+import type { Name } from "../shared/glossary";
+
+/** The hosts the lookup reads: the user grants them when they first ask for an update. */
+export const WIKIPEDIA_ORIGINS = ["https://ja.wikipedia.org/*", "https://zh.wikipedia.org/*"];
+
+/** Target languages with a Wikipedia variant to read. */
+const VARIANT: Record<string, string> = { "zh-TW": "zh-tw", "zh-CN": "zh-cn" };
+export const hasWikipediaNames = (targetLang: string) => targetLang in VARIANT;
+
+/** An original name: katakana (with ・ and ＝ between parts), the names a model transliterates its own way. */
+const ORIGINAL = "[ァ-ヿ・＝=]{2,30}";
+const PAIR = new RegExp(String.raw`(?:^|\n)\s*([^\s（(，。、：:\n]{1,20})\s*[（(](${ORIGINAL})[，、,）)／/\s]`, "g");
+/** A Chinese rendering: CJK only (with the name-part dots), no kana, Latin or digits. */
+const RENDERING = /^[一-鿿・·]{1,20}$/;
+
+/** "譯名（原名" pairs from an article's parsed HTML, first one per original. */
+export function namesFromArticle(html: string): Name[] {
+  // Block ends become line breaks; inline tags (links, bold) go, so "菲伦（フェルン，Fern" stays on one line.
+  const text = html
+    .replace(/<(?:\/(?:p|li|dd|dt|h\d|td|th|div)|br\s*\/?)>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&#?\w+;/g, " ");
+  const seen = new Map<string, string>();
+  for (const m of text.matchAll(PAIR)) {
+    const [target, source] = [m[1]!.trim(), m[2]!];
+    if (RENDERING.test(target) && !seen.has(source)) seen.set(source, target);
+  }
+  return [...seen].map(([source, target]) => ({ source, target }));
+}
+
+async function api(host: string, params: Record<string, string>): Promise<any> {
+  const url = `https://${host}/w/api.php?${new URLSearchParams({ ...params, format: "json", formatversion: "2", origin: "*" })}`;
+  // Wikimedia asks scripts to say who they are; this names the extension, nothing about the user.
+  const headers = { "Api-User-Agent": `OpenLLMTranslator/${chrome.runtime.getManifest().version} (name glossary lookup)` };
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { headers });
+    // Rate limited: one lookup makes up to 7 requests, so wait once and retry.
+    if (res.status === 429 && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(`Wikipedia ${res.status}`);
+    return res.json();
+  }
+}
+
+export interface WikipediaNames {
+  /** The article the names came from (the work's), for the user to check. */
+  url: string;
+  names: Name[];
+}
+
+/**
+ * Looks the work up on Japanese Wikipedia by its title, follows the link to its Chinese article,
+ * and reads the names from it and from its character list. Null where there is no such article.
+ */
+export async function fetchWikipediaNames(title: string, targetLang: string): Promise<WikipediaNames | null> {
+  const variant = VARIANT[targetLang];
+  if (!variant) return null;
+  const ja = await api("ja.wikipedia.org", { action: "query", prop: "langlinks", lllang: "zh", titles: title, redirects: "1" });
+  let zh: string | undefined = ja.query?.pages?.[0]?.langlinks?.[0]?.title;
+  if (!zh) {
+    // Not the article's exact title: take the best search hit.
+    const hit = (await api("ja.wikipedia.org", { action: "query", list: "search", srsearch: title, srlimit: "1" })).query?.search?.[0]?.title;
+    if (!hit) return null;
+    zh = (await api("ja.wikipedia.org", { action: "query", prop: "langlinks", lllang: "zh", titles: hit, redirects: "1" })).query?.pages?.[0]?.langlinks?.[0]?.title;
+    if (!zh) return null;
+  }
+  const lists = await api("zh.wikipedia.org", { action: "query", titles: ["角色列表", "登場人物列表", "人物列表"].map((s) => zh + s).join("|"), redirects: "1" });
+  const pages = [zh, ...((lists.query?.pages ?? []) as { title: string; missing?: boolean }[]).filter((p) => !p.missing).map((p) => p.title)];
+  const names = new Map<string, string>();
+  for (const page of pages) {
+    const parsed = await api("zh.wikipedia.org", { action: "parse", page, prop: "text", variant, redirects: "1" });
+    for (const n of namesFromArticle(parsed.parse?.text ?? "")) if (!names.has(n.source)) names.set(n.source, n.target);
+  }
+  return { url: `https://zh.wikipedia.org/${variant}/${encodeURIComponent(zh)}`, names: [...names].map(([source, target]) => ({ source, target })) };
+}

@@ -828,5 +828,44 @@
   },
   "glossaryNeedSite": {
     "message": "請至少填寫一個網站。"
+  },
+  "glossaryWikiUpdate": {
+    "message": "從維基百科更新"
+  },
+  "glossaryWikiBusy": {
+    "message": "正在讀取維基百科…"
+  },
+  "glossaryWikiSource": {
+    "message": "維基百科來源（$date$）：",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "已從維基百科讀取 $count$ 筆（新增 $added$ 筆）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "找不到列有這部作品名稱的維基百科條目。用原文標題（如 葬送のフリーレン）最準確。"
+  },
+  "glossaryWikiDenied": {
+    "message": "讀取維基百科需要你的授權，但未獲授權。"
+  },
+  "glossaryWikiFailed": {
+    "message": "無法讀取維基百科：$error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

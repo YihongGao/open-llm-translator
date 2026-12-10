@@ -169,3 +169,21 @@ export function toCsv(names: readonly Name[]): string {
   const cell = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   return ["source,target", ...names.map((n) => `${cell(n.source)},${cell(n.target)}`)].join("\r\n") + "\r\n";
 }
+
+/**
+ * Takes in names fetched from Wikipedia: new ones are added, Wikipedia's are updated, learned ones
+ * give way. A typed name stays as typed, with Wikipedia's rendering kept beside it for restoring.
+ */
+export function mergeWikipedia(work: Work, names: readonly Name[], url: string, fetchedAt: number): { work: Work; added: number } {
+  const bySource = new Map(work.entries.map((e) => [e.source, e]));
+  let added = 0;
+  for (const { source, target } of names) {
+    const old = bySource.get(source);
+    if (!old) added++;
+    bySource.set(
+      source,
+      old?.from === "user" && old.target !== target ? { source, target: old.target, from: "user", wiki: target } : { source, target, from: "wiki" },
+    );
+  }
+  return { work: { ...work, entries: [...bySource.values()], wiki: { url, fetchedAt } }, added };
+}

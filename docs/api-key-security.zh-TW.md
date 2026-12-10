@@ -55,6 +55,6 @@ Chrome 官方文件：
 - [`src/options/options.ts`](../src/options/options.ts)：key 欄位只能寫入，已儲存的 key 不會再放回頁面。
 - [`src/shared/tab-control.ts`](../src/shared/tab-control.ts)：注入任何程式到網頁之前，先執行 `setAccessLevel("TRUSTED_CONTEXTS")`。
 - [`src/background/redact.ts`](../src/background/redact.ts)：遮掉錯誤訊息裡像 key 的字串。
-- [`public/manifest.json`](../public/manifest.json)：擴充功能只有三家服務商 API 的 host permission。
+- [`public/manifest.json`](../public/manifest.json)：擴充功能只有三家服務商 API 的 host permission。只有在您於名稱對照表按「從維基百科更新」時，才會另外請求 `ja.wikipedia.org` 與 `zh.wikipedia.org`；這些請求只帶作品名稱，從不帶 key。
 
 如果您發現上面沒列到的方法能拿到 key，請私下回報，見 [SECURITY.md](../SECURITY.md)。

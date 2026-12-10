@@ -877,5 +877,44 @@
   },
   "glossaryNeedSite": {
     "message": "Add at least one site."
+  },
+  "glossaryWikiUpdate": {
+    "message": "Update from Wikipedia"
+  },
+  "glossaryWikiBusy": {
+    "message": "Reading Wikipedia…"
+  },
+  "glossaryWikiSource": {
+    "message": "From Wikipedia, $date$:",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "Read $count$ names from Wikipedia ($added$ new).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "Found no Wikipedia article with names for this work. The original title works best, e.g. 葬送のフリーレン."
+  },
+  "glossaryWikiDenied": {
+    "message": "Reading Wikipedia needs your permission; it was not given."
+  },
+  "glossaryWikiFailed": {
+    "message": "Could not read Wikipedia: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

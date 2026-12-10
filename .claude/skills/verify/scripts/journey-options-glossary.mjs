@@ -135,6 +135,28 @@ try {
   g = await waitStored((g) => g.length === 1, "work deleted");
   check("刪除作品 removes the work", g.length === 1 && g[0].id === "frieren");
 
+  // 9a. Wikipedia: served here from a fixture (CI has no network, and its content changes).
+  const wikiHits = [];
+  await run.ctx.route(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/, (route) => {
+    const u = new URL(route.request().url());
+    const p = Object.fromEntries(u.searchParams);
+    wikiHits.push(`${u.host} ${p.action} ${p.titles ?? p.page ?? ""} ${p.variant ?? ""}`);
+    const body =
+      u.host.startsWith("ja") ? { query: { pages: [{ title: p.titles, langlinks: [{ lang: "zh", title: "葬送的芙莉蓮" }] }] } }
+      : p.action === "query" ? { query: { pages: p.titles.split("|").map((t) => (t === "葬送的芙莉蓮角色列表" ? { title: t } : { title: t, missing: true })) } }
+      : { parse: { text: p.page === "葬送的芙莉蓮" ? "<dl><dt>欣梅爾（ヒンメル，Himmel）</dt></dl>" : "<dl><dt>費倫（フェルン，Fern）</dt><dt>修塔爾克（シュタルク，Stark）</dt><dt>贊恩（ザイン，Sein）</dt></dl>" } };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  });
+  // The E2E build holds <all_urls>, so the permission request resolves without Chrome's prompt.
+  await card.getByRole("button", { name: "從維基百科更新" }).click();
+  g = await waitStored((g) => g[0].wiki, "wikipedia merged");
+  const byName = Object.fromEntries(g[0].entries.map((e) => [e.source, e]));
+  check("從維基百科更新 reads the work's article and its character list, in the Taiwan variant", wikiHits.some((h) => h.includes("parse 葬送的芙莉蓮 zh-tw")) && wikiHits.some((h) => h.includes("parse 葬送的芙莉蓮角色列表 zh-tw")), wikiHits);
+  check("…adds its names as Wikipedia's (ザイン, gone after bulk edit, comes back)", byName["ザイン"]?.from === "wiki" && byName["ザイン"]?.target === "贊恩", byName);
+  check("…and a typed name equal to Wikipedia's becomes Wikipedia's", byName["フェルン"]?.from === "wiki" && byName["シュタルク"]?.from === "wiki", byName);
+  check("…and says what it read, and where from", (await card.innerText()).includes("已從維基百科讀取 4 筆（新增 1 筆）") && (await card.locator(".wiki-src a").getAttribute("href")) === "https://zh.wikipedia.org/zh-tw/%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%93%AE", await card.locator(".wiki-src").innerText().catch(() => null));
+  await run.screenshot(page, "04b-wikipedia.png", { fullPage: true });
+
   // 9b. Narrow and dark: the open card fits a 480px window.
   if ((await card.locator(".work-head").first().getAttribute("aria-expanded")) !== "true") await card.locator(".work-head").first().click();
   await card.getByRole("button", { name: "批次編輯" }).click();

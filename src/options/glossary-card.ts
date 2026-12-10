@@ -8,6 +8,7 @@ import {
   confirmName,
   formatBulk,
   loadGlossary,
+  mergeWikipedia,
   originOf,
   parseBulk,
   parseCsv,
@@ -24,6 +25,7 @@ import {
 } from "../shared/glossary";
 import { t, type MessageKey } from "../shared/i18n";
 import { TARGET_LANGUAGES } from "../shared/settings";
+import { WIKIPEDIA_ORIGINS, fetchWikipediaNames, hasWikipediaNames } from "./wikipedia";
 
 type Child = Node | string | null | false;
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -358,12 +360,52 @@ function namesTable(work: Work, entries: NameEntry[]): HTMLElement {
   );
 }
 
+const fetching = new Set<string>();
+
+/** Where the Wikipedia names came from, and the button that reads them (Chinese targets only). */
+function wikipediaControls(work: Work): Child[] {
+  if (!hasWikipediaNames(work.targetLang)) return [];
+  const update = async () => {
+    // Asked on the click, so the user grants Wikipedia only if they use it.
+    if (!(await chrome.permissions.request({ origins: WIKIPEDIA_ORIGINS }))) return flash(work.id, t("glossaryWikiDenied"));
+    fetching.add(work.id);
+    render();
+    try {
+      const found = await fetchWikipediaNames(work.title, work.targetLang);
+      if (!found?.names.length) return flash(work.id, t("glossaryWikiNone"));
+      const current = works.find((w) => w.id === work.id)!;
+      const { work: next, added } = mergeWikipedia(current, found.names, found.url, Date.now());
+      await commit(next);
+      flash(work.id, t("glossaryWikiDone", String(found.names.length), String(added)));
+    } catch (err) {
+      flash(work.id, t("glossaryWikiFailed", err instanceof Error ? err.message : String(err)));
+    } finally {
+      fetching.delete(work.id);
+      render();
+    }
+  };
+  const busy = fetching.has(work.id);
+  return [
+    work.wiki
+      ? h(
+          "span",
+          { class: "wiki-src" },
+          t("glossaryWikiSource", new Date(work.wiki.fetchedAt).toLocaleDateString(document.documentElement.lang)),
+          " ",
+          h("a", { href: work.wiki.url, target: "_blank", rel: "noopener noreferrer" }, decodeURIComponent(work.wiki.url.replace(/^https:\/\/[^/]+\/[^/]+\//, ""))),
+        )
+      : null,
+    button(t(busy ? "glossaryWikiBusy" : "glossaryWikiUpdate"), () => void update(), "btn small", busy ? { disabled: "" } : {}),
+  ];
+}
+
 function footer(work: Work): HTMLElement {
   const confirmed = work.entries.filter((e) => e.from !== "auto");
   const bulkOpen = ui.bulk.has(work.id);
   const row = h(
     "div",
     { class: "gl-foot" },
+    ...wikipediaControls(work),
     h("span", { class: "spacer" }),
     button(t("glossaryBulk"), () => {
       if (bulkOpen) ui.bulk.delete(work.id);

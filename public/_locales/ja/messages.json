@@ -828,5 +828,44 @@
   },
   "glossaryNeedSite": {
     "message": "サイトを 1 つ以上入力してください。"
+  },
+  "glossaryWikiUpdate": {
+    "message": "Wikipedia から更新"
+  },
+  "glossaryWikiBusy": {
+    "message": "Wikipedia を読み込み中…"
+  },
+  "glossaryWikiSource": {
+    "message": "Wikipedia より（$date$）：",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "Wikipedia から $count$ 件を読み込みました（新規 $added$ 件）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "この作品の名前が載った Wikipedia の記事は見つかりませんでした。原題（例：葬送のフリーレン）で探すのが確実です。"
+  },
+  "glossaryWikiDenied": {
+    "message": "Wikipedia の読み込みには許可が必要ですが、許可されませんでした。"
+  },
+  "glossaryWikiFailed": {
+    "message": "Wikipedia を読み込めませんでした：$error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }
