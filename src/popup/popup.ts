@@ -10,6 +10,7 @@ import {
   providerOf,
   saveSettings,
 } from "../shared/settings";
+import { loadGlossary, originOf, workFor, workTitleOf } from "../shared/glossary";
 import type { TranslateScreenImagesMessage } from "../shared/messages";
 import { siteUrl } from "../shared/site";
 import { getTabState, isRestrictedUrl, setTabLanguage, toggleTab } from "../shared/tab-control";
@@ -115,6 +116,9 @@ async function init(): Promise<void> {
       window.close();
     });
 
+    void showWork(tab!, () => targetLang.value);
+    targetLang.addEventListener("change", () => void showWork(tab!, () => targetLang.value));
+
     // Bilingual subtitles: on YouTube video pages, or wherever they are already on.
     const subsOn = state?.subtitles === true;
     if (isYouTubeWatchUrl(tab?.url) || subsOn) {
@@ -143,6 +147,28 @@ async function init(): Promise<void> {
     updateWarn();
     note.textContent = t("popupNoteNewModel");
   });
+}
+
+/** The page's work in the name glossary, or a link to start one; either opens it on the options page. */
+async function showWork(tab: chrome.tabs.Tab, lang: () => string): Promise<void> {
+  const origin = originOf(tab.url);
+  const row = $<HTMLParagraphElement>("work");
+  if (!origin) return;
+  const work = workFor(await loadGlossary(), origin, tab.title ?? "", lang());
+  const link = $<HTMLButtonElement>("workLink");
+  const badge = $<HTMLSpanElement>("workNew");
+  const learned = work?.entries.filter((e) => e.from === "auto").length ?? 0;
+  link.textContent = work
+    ? t("popupGlossaryFor", work.title, String(work.entries.length - learned))
+    : t("popupGlossaryCreate");
+  badge.textContent = t("glossaryNewBadge", String(learned));
+  badge.hidden = learned === 0;
+  link.onclick = () => {
+    const hash = work ? `glossary=${work.id}` : `glossary-new=${origin}|${workTitleOf(tab.title ?? "")}`;
+    void chrome.tabs.create({ url: chrome.runtime.getURL(`options.html#${encodeURIComponent(hash)}`) });
+    window.close();
+  };
+  row.hidden = false;
 }
 
 void init();

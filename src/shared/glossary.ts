@@ -187,3 +187,13 @@ export function mergeWikipedia(work: Work, names: readonly Name[], url: string, 
   }
   return { work: { ...work, entries: [...bySource.values()], wiki: { url, fetchedAt } }, added };
 }
+
+/**
+ * A work's title guessed from a page title, for a new glossary: the part before the site name or
+ * the chapter ("葬送のフリーレン 第3話 | サンデーうぇぶり" → "葬送のフリーレン"). The user can edit it.
+ */
+export function workTitleOf(pageTitle: string): string {
+  const title = pageTitle.trim();
+  const end = title.search(/\s*(?:[|｜–—]|\s-\s|第\s*[0-9０-９一二三四五六七八九十百]+\s*[話话回章巻卷集])/);
+  return (end > 0 ? title.slice(0, end) : title).trim();
+}

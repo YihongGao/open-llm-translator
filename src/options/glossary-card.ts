@@ -113,7 +113,8 @@ function openFromHash(): void {
   const [key, value = ""] = [hash.slice(0, hash.indexOf("=")), hash.slice(hash.indexOf("=") + 1)];
   if (key === "glossary") ui.open.add(value);
   if (key === "glossary-new") {
-    const [origin = "", title = ""] = value.split("|");
+    const bar = value.indexOf("|");
+    const [origin, title] = bar < 0 ? [value, ""] : [value.slice(0, bar), value.slice(bar + 1)];
     draft = { title, origins: origin, titleIncludes: title };
     ui.editing.add("");
   }

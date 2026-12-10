@@ -867,5 +867,19 @@
         "content": "$1"
       }
     }
+  },
+  "popupGlossaryFor": {
+    "message": "名前：$title$（$count$ 件）",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "＋ この作品の名前の対訳表を作る"
   }
 }

@@ -916,5 +916,19 @@
         "content": "$1"
       }
     }
+  },
+  "popupGlossaryFor": {
+    "message": "Names: $title$ ($count$)",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "+ Name glossary for this work"
   }
 }

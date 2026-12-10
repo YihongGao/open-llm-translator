@@ -202,6 +202,22 @@
         font-size: 12px;
         text-align: center;
       }
+      #work {
+        margin: 6px 0 0;
+        font-size: 12px;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      #work .link {
+        color: var(--accent);
+      }
+      .newbadge {
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #fef3c7;
+        color: #92400e;
+        white-space: nowrap;
+      }
       footer {
         display: flex;
         justify-content: space-between;
@@ -261,6 +277,8 @@
       <span class="switch" aria-hidden="true"></span>
     </button>
     <p id="note" role="status"></p>
+    <!-- popup.ts fills this on pages that can be translated: the glossary for the page's work, or a link to start one. -->
+    <p id="work" hidden><button type="button" class="link" id="workLink"></button> <span class="newbadge" id="workNew" hidden></span></p>
 
     <footer>
       <button type="button" class="link" id="settings" data-i18n="popupSettings">⚙ Settings</button>

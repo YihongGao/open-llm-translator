@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNames, confirmName, formatBulk, namesIn, originOf, parseBulk, parseCsv, promptNames, removeName, renameSource, replaceConfirmed, revertName, setName, toCsv, workFor, type Work } from "../src/shared/glossary";
+import { addNames, confirmName, formatBulk, namesIn, originOf, parseBulk, parseCsv, promptNames, removeName, renameSource, replaceConfirmed, revertName, setName, toCsv, workFor, workTitleOf, type Work } from "../src/shared/glossary";
 
 const work = (over: Partial<Work> = {}): Work => ({
   id: "w1",
@@ -133,5 +133,16 @@ describe("text formats", () => {
     const names = [{ source: 'A "B", C', target: "甲\n乙" }, { source: "フリーレン", target: "芙莉蓮" }];
     expect(parseCsv(toCsv(names))).toEqual(names);
     expect(parseCsv("﻿原文,譯名,備註\nヒンメル,欣梅爾,勇者\n,空\n")).toEqual([{ source: "ヒンメル", target: "欣梅爾" }]);
+  });
+});
+
+describe("workTitleOf", () => {
+  it("keeps the part before the chapter or the site name", () => {
+    expect(workTitleOf("葬送のフリーレン 第3話 | サンデーうぇぶり")).toBe("葬送のフリーレン");
+    expect(workTitleOf("薬屋のひとりごと｜無料マンガ")).toBe("薬屋のひとりごと");
+    expect(workTitleOf("SPY×FAMILY - 少年ジャンプ＋")).toBe("SPY×FAMILY");
+    expect(workTitleOf("進撃の巨人 第１２巻")).toBe("進撃の巨人");
+    expect(workTitleOf("Re:ゼロから始める異世界生活")).toBe("Re:ゼロから始める異世界生活");
+    expect(workTitleOf("| leading bar")).toBe("| leading bar");
   });
 });

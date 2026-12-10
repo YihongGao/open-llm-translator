@@ -867,5 +867,19 @@
         "content": "$1"
       }
     }
+  },
+  "popupGlossaryFor": {
+    "message": "名稱對照表：$title$（$count$ 筆）",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "＋ 為這部作品建立名稱對照表"
   }
 }
