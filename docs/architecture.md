@@ -26,6 +26,8 @@ content script (injected on click)            background service worker
 4. `translator.ts` dedupes, checks the IndexedDB cache (key = SHA-256 of a revision + origin + model + target language + text; bumping the revision drops translations a prompt fix made wrong), and sends misses to the provider. Every segment receives either a translation or an error.
 5. `protocol.ts` builds the prompt and parses the streamed output line by line.
 
+**Name glossary.** Models render a work's fictional names inconsistently and mix regions' official names (ヒンメル: 欣梅爾 in Taiwan, 辛美尔 in mainland China). Measured 2026-12-10 on 7 works with 10 names each, translated with the page prompt: Haiku and Sonnet used the official name 14-33% of the time, the same with the work's name in the page title, and 100% with the names in the prompt. A glossary (`src/shared/glossary.ts`) is one work in one target language: its entries map a name as written in the original to its rendering, each marked typed by the user, from Wikipedia, or learned from the model, in that order of trust. It applies to pages on its origins whose title contains its title rule, matched in the background on the sender's origin, so a page cannot pull in another site's glossary. Page text is sent with the names that occur in the batch, in a `<names>` block of the user message (the system prompt must stay byte-identical to be cached), and the cache key includes the names each text was translated with, so a changed name translates its texts again while texts without names keep their keys. A picture is sent with all of the work's names (at most 150), since which ones it holds is not known before the call.
+
 ## Image translation flow
 
 A separate feature from page translation, with entry points that resolve to one `ImageTarget` (`{kind:"src", srcUrl}`, `{kind:"visible"}` or `{kind:"new"}`) and one handler (`translateImages`). Two are one-shot menu items (`contextMenus`): "Translate this image" (context `image`) and "Translate images on screen" (context `page`). The other two need no right-click and toggle *continuous mode* (below): the `translate-images` command (`Alt+I`) and the popup's "Manga translation" switch (a `llmt-translate-screen-images` message to the background, accepted only from `popup.html`; it shows the mode on when the page's `TabState` has `images: true`). Each grants `activeTab` for the tab, so no permission was added. It runs on single requests, not a Port.
@@ -73,6 +75,7 @@ Overlays are never removed for leaving the viewport (`position()` clips them), s
 | `src/content/index.ts` | Viewport scheduling, batching, rendering, SPA rescans |
 | `src/background/translator.ts` | Per-batch pipeline; guarantees every segment gets a translation or an error |
 | `src/background/protocol.ts` | Prompt and streaming-output parser |
+| `src/shared/glossary.ts` | Name glossary: the stored works, which one applies to a page, the names that go into a prompt |
 | `src/background/providers/` | `TranslationProvider` interface and the three implementations; `registry.ts` picks one by model id |
 | `src/background/cache-warmup.ts` | Lets one Anthropic request per prompt prefix write the prompt cache before others fan out |
 | `src/popup/popup.ts` | Toolbar menu |

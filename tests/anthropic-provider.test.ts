@@ -54,7 +54,7 @@ afterAll(() => {
 async function collect(provider: AnthropicProvider, texts: string[]): Promise<ProviderEvent[]> {
   const events: ProviderEvent[] = [];
   for await (const ev of provider.translate(
-    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io" } },
+    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io" }, names: [] },
     new AbortController().signal,
   ))
     events.push(ev);

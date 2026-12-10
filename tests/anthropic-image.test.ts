@@ -57,7 +57,7 @@ const image: ImageInput = { base64: "AAAA", mediaType: "image/jpeg", width: 800,
 
 async function collect(model: string): Promise<ImageEvent[]> {
   const events: ImageEvent[] = [];
-  for await (const ev of streamImageRegions("sk-test", model, image, "zh-TW", new AbortController().signal)) events.push(ev);
+  for await (const ev of streamImageRegions("sk-test", model, image, "zh-TW", [], new AbortController().signal)) events.push(ev);
   return events;
 }
 

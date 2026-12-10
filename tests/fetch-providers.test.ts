@@ -45,7 +45,7 @@ beforeEach(() => {
 async function collect(provider: TranslationProvider, texts: string[]): Promise<ProviderEvent[]> {
   const events: ProviderEvent[] = [];
   for await (const ev of provider.translate(
-    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io/docs/" } },
+    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io/docs/" }, names: [] },
     new AbortController().signal,
   ))
     events.push(ev);

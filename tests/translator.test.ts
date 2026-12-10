@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TranslateEvent, TranslateRequest } from "../src/shared/messages";
 import type { ProviderEvent, ProviderRequest, TranslationProvider } from "../src/background/providers/types";
 import { runBatch, type CacheEntry, type TranslationCache } from "../src/background/translator";
+import type { Name } from "../src/shared/glossary";
 
 class FakeProvider implements TranslationProvider {
   calls: ProviderRequest[] = [];
@@ -18,7 +19,7 @@ function memoryCache(initial: Record<string, CacheEntry> = {}): TranslationCache
   const store = new Map(Object.entries(initial));
   return {
     store,
-    key: async (t) => `k:${t}`,
+    key: async (t, names) => `k:${t}${names.map((n) => `|${n.source}=${n.target}`).join("")}`,
     getMany: async (keys) => keys.map((k) => store.get(k)),
     put: async (k, v) => void store.set(k, v),
   };
@@ -34,7 +35,7 @@ const req = (texts: string[]): TranslateRequest => ({
   segments: texts.map((text, i) => ({ id: `s${i}`, text })),
 });
 
-async function run(r: TranslateRequest, provider: TranslationProvider, cache = memoryCache()) {
+async function run(r: TranslateRequest, provider: TranslationProvider, cache = memoryCache(), names: Name[] = []) {
   const events: TranslateEvent[] = [];
   const stats = await runBatch(
     r,
@@ -44,6 +45,7 @@ async function run(r: TranslateRequest, provider: TranslationProvider, cache = m
       targetLang: "zh-TW",
       model: MODEL,
       uiLanguage: "auto",
+      names,
       emit: (e) => events.push(e),
       describeError: (e) => ({ message: e instanceof Error ? e.message : "?", settings: false }),
       isAbort: () => false,
@@ -85,6 +87,24 @@ describe("runBatch", () => {
     expect(events[0]).toEqual({ type: "segment", batchId: "b1", id: "s0", text: "文件", source: "cache", model: "claude-haiku-5-5" });
     expect(events.at(-1)).toEqual({ type: "batch-done", batchId: "b1", servedModel: "claude-sonnet-5", fallback: true });
     expect(cache.store.get("k:blog")).toEqual({ text: "BLOG", model: "claude-sonnet-5" });
+  });
+
+  it("sends each request only the glossary names in its texts, and keys the cache by them", async () => {
+    const names: Name[] = [{ source: "ヒンメル", target: "欣梅爾" }, { source: "ハイター", target: "海塔" }, { source: "ザイン", target: "贊恩" }];
+    const provider = new FakeProvider(upper);
+    const cache = memoryCache({ "k:ザインだ": { text: "是贊恩" } });
+    await run(req(["ヒンメルの剣", "ハイター", "ザインだ", "雨"]), provider, cache, names);
+    // ザインだ was cached before the glossary: its key now carries the name, so it is translated again.
+    expect(provider.calls[0]!.texts).toEqual(["ヒンメルの剣", "ハイター", "ザインだ", "雨"]);
+    expect(provider.calls[0]!.names).toEqual(names);
+    expect([...cache.store.keys()]).toContain("k:ヒンメルの剣|ヒンメル=欣梅爾");
+    expect([...cache.store.keys()]).toContain("k:雨");
+
+    const again = new FakeProvider(upper);
+    await run(req(["ヒンメルの剣", "雨", "ザインだ"]), again, cache, [{ source: "ヒンメル", target: "辛美尔" }, names[2]!]);
+    // A changed name translates its texts again; the rest come from the cache.
+    expect(again.calls[0]!.texts).toEqual(["ヒンメルの剣"]);
+    expect(again.calls[0]!.names).toEqual([{ source: "ヒンメル", target: "辛美尔" }]);
   });
 
   it("attributes legacy cache entries without a model to the requested model", async () => {
@@ -177,6 +197,7 @@ describe("runBatch", () => {
         targetLang: "zh-TW",
         model: MODEL,
         uiLanguage: "ja",
+        names: [],
         emit: (e) => events.push(e),
         describeError: () => ({ message: "x", settings: false }),
         isAbort: () => false,
@@ -217,6 +238,7 @@ describe("runBatch", () => {
         targetLang: "zh-TW",
         model: MODEL,
         uiLanguage: "auto",
+        names: [],
         emit: (e) => events.push(e),
         describeError: () => ({ message: "x", settings: false }),
         isAbort: () => false,

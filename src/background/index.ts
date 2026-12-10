@@ -14,6 +14,7 @@ import {
   type TranslateEvent,
   type TranslateRequest,
 } from "../shared/messages";
+import { loadGlossary, promptNames, workFor } from "../shared/glossary";
 import { setUiLanguage, t } from "../shared/i18n";
 import { TARGET_LANGUAGES, loadSettings, providerOf } from "../shared/settings";
 import { toggleTab } from "../shared/tab-control";
@@ -100,6 +101,8 @@ async function handleTranslate(
   const provider = setup.explicitPromptCache
     ? withWarmup(setup.provider, warmupGate, `${settings.model}\u0000${targetLang}`)
     : setup.provider;
+  // Matched on the sender's origin: the page cannot claim another site's glossary.
+  const names = promptNames(workFor(await loadGlossary(), origin, req.page.title, targetLang));
   const stats = await withSlot(() =>
     runBatch(
       req,
@@ -108,8 +111,9 @@ async function handleTranslate(
         targetLang,
         model: settings.model,
         uiLanguage: settings.uiLanguage,
+        names,
         cache: {
-          key: (text) => cacheKey(origin, settings.model, targetLang, text),
+          key: (text, textNames) => cacheKey(origin, settings.model, targetLang, text, textNames),
           getMany: cacheGetMany,
           put: cachePut,
         },
@@ -265,6 +269,7 @@ async function testConnection(typedKey: string): Promise<TestConnectionResult> {
         texts: ["Kubernetes is an open source container orchestration engine."],
         targetLang: settings.targetLang,
         page: { title: "Connection test", url: "about:blank" },
+        names: [],
       },
       new AbortController().signal,
     )) {

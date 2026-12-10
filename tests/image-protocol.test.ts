@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RegionLineParser, buildImagePrompt } from "../src/background/image-protocol";
+import { MAX_IMAGE_NAMES, RegionLineParser, buildImagePrompt } from "../src/background/image-protocol";
 
 function parseAll(chunks: string[], opts?: { truncated?: boolean }) {
   const p = new RegionLineParser();
@@ -7,6 +7,15 @@ function parseAll(chunks: string[], opts?: { truncated?: boolean }) {
 }
 
 describe("buildImagePrompt", () => {
+  it("lists the work's names, at most MAX_IMAGE_NAMES of them, and nothing without them", () => {
+    const names = Array.from({ length: MAX_IMAGE_NAMES + 5 }, (_, i) => ({ source: `名${i}`, target: `譯${i}` }));
+    const p = buildImagePrompt("zh-TW", 10, 10, names);
+    expect(p).toContain("名0 → 譯0");
+    expect(p).toContain(`名${MAX_IMAGE_NAMES - 1} → `);
+    expect(p).not.toContain(`名${MAX_IMAGE_NAMES} → `);
+    expect(buildImagePrompt("zh-TW", 10, 10)).not.toContain("<names>");
+  });
+
   it("asks whether each region's text sits in a bubble or on the artwork", () => {
     expect(buildImagePrompt("en", 10, 10)).toMatch(/"bubble"[^.]*"art"/);
   });

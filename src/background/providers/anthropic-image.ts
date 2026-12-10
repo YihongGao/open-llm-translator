@@ -3,6 +3,7 @@
 // interface is text-only). Errors go through describeAnthropicError.
 
 import Anthropic from "@anthropic-ai/sdk";
+import type { Name } from "../../shared/glossary";
 import { RegionLineParser, buildImagePrompt, type Surface } from "../image-protocol";
 import { MODELS_WITH_FALLBACK, FALLBACK_BETA } from "./anthropic";
 import type { TokenUsage } from "./types";
@@ -25,6 +26,7 @@ export async function* streamImageRegions(
   model: string,
   image: ImageInput,
   targetLang: string,
+  names: readonly Name[],
   signal: AbortSignal,
 ): AsyncGenerator<ImageEvent> {
   // Same direct-browser setup as AnthropicProvider: the key is the user's own.
@@ -40,7 +42,7 @@ export async function* streamImageRegions(
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.base64 } },
-            { type: "text", text: buildImagePrompt(targetLang, image.width, image.height) },
+            { type: "text", text: buildImagePrompt(targetLang, image.width, image.height, names) },
           ],
         },
       ],

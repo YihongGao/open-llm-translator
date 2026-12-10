@@ -1,3 +1,4 @@
+import type { Name } from "../../shared/glossary";
 import type { PageContext } from "../../shared/messages";
 import { t, type MessageKey } from "../../shared/i18n";
 
@@ -6,6 +7,8 @@ export interface ProviderRequest {
   texts: readonly string[];
   targetLang: string;
   page: PageContext;
+  /** The work's names that occur in `texts`, as they should be translated. */
+  names: readonly Name[];
   /** Called once when the API response starts streaming. */
   onResponseStart?: () => void;
 }

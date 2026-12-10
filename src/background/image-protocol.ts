@@ -7,13 +7,18 @@
 // Measured on real comic pages (prototypes/manga-spike, 2026-11): stating the
 // image size and asking for pixels works for Haiku, Sonnet and Opus.
 
+import type { Name } from "../shared/glossary";
 import { languageName } from "../shared/settings";
+import { namesBlock } from "./protocol";
 import { stripInvisible } from "../shared/text";
 
 /** Without this the model mixes in half-width "," and "!" (measured, Sonnet 5.5, zh-TW). */
 const FULL_WIDTH_PUNCTUATION = new Set(["zh-TW", "zh-CN", "ja"]);
 
-export function buildImagePrompt(targetLang: string, width: number, height: number): string {
+/** Most names sent with a picture: which of them it holds is not known before the call. */
+export const MAX_IMAGE_NAMES = 150;
+
+export function buildImagePrompt(targetLang: string, width: number, height: number, names: readonly Name[] = []): string {
   const punctuation = FULL_WIDTH_PUNCTUATION.has(targetLang)
     ? " Use full-width punctuation in the translations (，。！？…)."
     : "";
@@ -21,7 +26,7 @@ export function buildImagePrompt(targetLang: string, width: number, height: numb
 
 For each text region, give one box that encloses all of its text: every line, and for vertical text every column, from the rightmost column to the leftmost one. Keep the box close to the glyphs (not the bubble outline), but never cut a line or column off. Every bubble or caption is its own region, even when one sentence runs on across several bubbles: never merge two bubbles into one region.
 
-Translate each region into ${languageName(targetLang)} as natural dialogue a native reader would use, reading the whole page for context. Write names and places the way ${languageName(targetLang)} readers would.${punctuation}
+Translate each region into ${languageName(targetLang)} as natural dialogue a native reader would use, reading the whole page for context. Write names and places the way ${languageName(targetLang)} readers would.${punctuation}${names.length ? "\n\n" + namesBlock(names.slice(0, MAX_IMAGE_NAMES)) : ""}
 
 Say for each region what the text sits on: "bubble" if it has a plain background of its own (a speech or thought bubble, a caption box, the blank page margin), "art" if it is written over the drawing itself (a figure, scenery, screen tone).
 

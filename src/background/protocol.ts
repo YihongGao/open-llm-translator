@@ -5,6 +5,7 @@
 // while the response streams, so translations appear on the page one by one
 // rather than after the whole batch finishes.
 
+import type { Name } from "../shared/glossary";
 import type { PageContext } from "../shared/messages";
 import { languageName } from "../shared/settings";
 import { normalizeText, stripInvisible } from "../shared/text";
@@ -65,7 +66,16 @@ export function buildSystemPrompt(targetLang: string): string {
 /** Longest page title included in the prompt (code points). */
 export const MAX_TITLE_CHARS = 200;
 
-export function buildUserMessage(texts: readonly string[], page: PageContext, targetLang: string): string {
+/**
+ * A work's names as the model should write them. In the user message, not the system prompt, which
+ * must stay byte-identical to be cached. Measured 2026-12-10 (7 works, 10 names each): with this
+ * block Haiku and Sonnet used the official name every time, without it 14-33% of the time.
+ */
+export function namesBlock(names: readonly Name[]): string {
+  return ["<names>", "Official renderings of names in this work. Use them exactly:", ...names.map((n) => `${n.source} → ${n.target}`), "</names>"].join("\n");
+}
+
+export function buildUserMessage(texts: readonly string[], page: PageContext, targetLang: string, names: readonly Name[] = []): string {
   const lines = texts.map((t, i) => `[${i + 1}] ${toSingleLine(t)}`);
   // The content script already caps the title; repeated here because the
   // request comes from a page-controlled context.
@@ -74,6 +84,7 @@ export function buildUserMessage(texts: readonly string[], page: PageContext, ta
     `Page title: ${title}`,
     `Page URL: ${pageUrlForPrompt(page.url)}`,
     "",
+    ...(names.length ? [namesBlock(names), ""] : []),
     "<segments>",
     ...lines,
     "</segments>",

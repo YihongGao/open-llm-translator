@@ -76,7 +76,7 @@ describe("withWarmup", () => {
         yield { kind: "end", reason: "complete" };
       },
     };
-    const req = { texts: ["a"], targetLang: "zh-TW", page: { title: "", url: "" } };
+    const req = { texts: ["a"], targetLang: "zh-TW", page: { title: "", url: "" }, names: [] };
     for await (const _ of withWarmup(inner, gate, "k").translate(req, new AbortController().signal));
     let sent = false;
     void gate.acquire("k").then(() => (sent = true));

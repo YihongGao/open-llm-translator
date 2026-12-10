@@ -101,6 +101,8 @@ Stable handles:
   - Add fixtures as new files in `fixtures/`, never edit a probe another journey relies on.
 - Image translation: fixtures `fixtures/manga.html` (`#page`), `fixtures/manga-spread.html` (`#a`, `#b` under a transparent cover, `#icon`) and `fixtures/manga-canvas.html` (`#c` canvas, stacked `#bg-low`/`#bg-blob` divs; started from the popup's `#images` button), overlay `llmt-image-layer` (open shadow root: `.region`, `.chip`, `.status`), mock regions `MOCK_IMAGE_REGIONS`, request helpers `hasImage` / `imageSizeOf`. The right-click is reached through the service worker's `globalThis.llmtTranslateImage(tabId, target)` debug hook (`target` is `{ kind: "src", srcUrl }` or `{ kind: "visible" }`). See [features/image-translation.md](features/image-translation.md).
 
+- Name glossary: stored under `glossary` in `chrome.storage.local` (write it from `run.sw` after launch: its `match.origins` needs the fixture server's origin). `journey-name-glossary.mjs` checks that the names reach the page-text and image prompts on matching pages only.
+
 The keyboard shortcuts (`Alt+A`, `Alt+S`) cannot be driven: Chromium handles extension commands in browser UI, and CDP key events never reach it. Drive the popup instead, and report the shortcut path as not verified. The `chrome.commands.onCommand` handler reaches the same `toggleTab()` as the popup.
 
 Shipped journey (also the reference for writing new ones):

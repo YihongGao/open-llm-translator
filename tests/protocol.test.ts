@@ -99,6 +99,12 @@ describe("buildUserMessage", () => {
     expect(buildUserMessage(["a"], { title: `Docs${tags}`, url: "https://a.example/" }, "zh-TW")).toContain("Page title: Docs\n");
   });
 
+  it("lists the work's names before the segments, and nothing without them", () => {
+    const msg = buildUserMessage(["ヒンメルは"], { title: "T", url: "https://x" }, "zh-TW", [{ source: "ヒンメル", target: "欣梅爾" }]);
+    expect(msg).toContain(["<names>", "Official renderings of names in this work. Use them exactly:", "ヒンメル → 欣梅爾", "</names>", "", "<segments>"].join("\n"));
+    expect(buildUserMessage(["a"], { title: "T", url: "https://x" }, "zh-TW")).not.toContain("<names>");
+  });
+
   it("S4: drops an unparseable URL instead of sending it", () => {
     expect(buildUserMessage(["a"], { title: "T", url: "not a url?x=1" }, "zh-TW")).toContain("Page URL: (unknown)");
   });

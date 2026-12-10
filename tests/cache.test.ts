@@ -16,6 +16,16 @@ describe("cacheKey", () => {
     expect(await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "Hello!")).not.toBe(base);
   });
 
+  it("keys by the glossary names a text was translated with, in any order, and as before without any", async () => {
+    const plain = await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "ヒンメルとハイター");
+    expect(await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "ヒンメルとハイター", [])).toBe(plain);
+    const tw = [{ source: "ヒンメル", target: "欣梅爾" }, { source: "ハイター", target: "海塔" }];
+    const withTw = await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "ヒンメルとハイター", tw);
+    expect(withTw).not.toBe(plain);
+    expect(await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "ヒンメルとハイター", [...tw].reverse())).toBe(withTw);
+    expect(await cacheKey("https://a.example", "claude-haiku-5-5", "zh-TW", "ヒンメルとハイター", [{ source: "ヒンメル", target: "辛美尔" }, tw[1]!])).not.toBe(withTw);
+  });
+
   it("does not read entries written before the Japanese prompt fix", async () => {
     // Those can hold Chinese under a "ja" key, and nothing evicts them.
     const bytes = new TextEncoder().encode("https://a.example\u0000claude-haiku-5-5\u0000ja\u0000Basics");

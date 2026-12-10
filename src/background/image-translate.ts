@@ -9,6 +9,7 @@
 // reads it where it is allowed to, and the screenshot covers the rest.
 
 import type { ImageLocateResult, ImageMessage, ImageRegion, ImageTarget, LocatedImage, OriginalImage, ViewRect } from "../shared/messages";
+import { loadGlossary, originOf, promptNames, workFor, type Name } from "../shared/glossary";
 import { setUiLanguage, t } from "../shared/i18n";
 import { loadSettings, resolveImageModel, type Settings } from "../shared/settings";
 import { ensureContentScript, getTabState } from "../shared/tab-control";
@@ -100,8 +101,9 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
     }
   }
   onCaptured?.();
+  const names = promptNames(workFor(await loadGlossary(), originOf(tab.url), tab.title ?? "", settings.targetLang));
   try {
-    await Promise.all(images.map((image) => translateOne(tabId, settings, image, viewport, shot ?? shotError)));
+    await Promise.all(images.map((image) => translateOne(tabId, settings, names, image, viewport, shot ?? shotError)));
   } finally {
     shot?.close();
   }
@@ -111,6 +113,8 @@ export async function translateImages(tab: chrome.tabs.Tab, target: ImageTarget,
 async function translateOne(
   tabId: number,
   settings: Settings,
+  /** The page's work's names: all of them, since which ones a picture holds is not known before the call. */
+  names: readonly Name[],
   located: LocatedImage,
   viewport: { width: number; height: number },
   screenshot: ImageBitmap | Error,
@@ -163,7 +167,7 @@ async function translateOne(
   try {
     await withSlot(async () => {
       const started = Date.now();
-      for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
+      for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, names, stop.signal)) {
         if (ev.kind === "region") {
           for (const p of placer.add({ text: ev.text }, ev.box, ev.sitsOn)) await show(p);
           continue;

@@ -2,6 +2,7 @@
 // Its only chrome.* use is chrome.i18n.getUILanguage through t(); everything else is injected
 // (deps) so it can be unit-tested with fakes.
 
+import { namesIn, type Name } from "../shared/glossary";
 import { t, type MessageKey, type UiLanguageSetting } from "../shared/i18n";
 import type { TranslateEvent, TranslateRequest } from "../shared/messages";
 import type { TokenUsage, TranslationProvider } from "./providers/types";
@@ -30,7 +31,7 @@ export interface CacheEntry {
 }
 
 export interface TranslationCache {
-  key(text: string): Promise<string>;
+  key(text: string, names: readonly Name[]): Promise<string>;
   getMany(keys: readonly string[]): Promise<Array<CacheEntry | undefined>>;
   put(key: string, entry: CacheEntry): Promise<void>;
 }
@@ -41,6 +42,8 @@ export interface BatchDeps {
   targetLang: string;
   /** Model the request asks for (part of the cache key). */
   model: string;
+  /** The page's work's names (see promptNames); each text goes with those that occur in it. */
+  names: readonly Name[];
   /** Language the service worker's own error text is written in; sent with every segment-error. */
   uiLanguage: UiLanguageSetting;
   emit(event: TranslateEvent): void;
@@ -108,7 +111,7 @@ export async function runBatch(
     return stats;
   };
 
-  const keys = await Promise.all(uniqueTexts.map((t) => deps.cache.key(t)));
+  const keys = await Promise.all(uniqueTexts.map((t) => deps.cache.key(t, namesIn(deps.names, t))));
   let cached: Array<CacheEntry | undefined>;
   try {
     cached = await deps.cache.getMany(keys);
@@ -137,7 +140,7 @@ export async function runBatch(
     let reason: keyof typeof MISSING_REASON = "complete";
     try {
       for await (const ev of deps.provider.translate(
-        { texts: missTexts, targetLang: deps.targetLang, page: req.page },
+        { texts: missTexts, targetLang: deps.targetLang, page: req.page, names: namesIn(deps.names, missTexts.join("\n")) },
         signal,
       )) {
         if (ev.kind === "end") {
