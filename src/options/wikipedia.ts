@@ -33,6 +33,12 @@ export function namesFromArticle(html: string): Name[] {
   return [...seen].map(([source, target]) => ({ source, target }));
 }
 
+/** Whether an article is the work's: one title holds the other, ignoring a "(漫画)" qualifier. */
+function namesWork(article: string, work: string): boolean {
+  const name = article.replace(/\s*[(（][^)）]*[)）]$/, "");
+  return name.length > 1 && (work.includes(name) || name.includes(work));
+}
+
 async function api(host: string, params: Record<string, string>): Promise<any> {
   const url = `https://${host}/w/api.php?${new URLSearchParams({ ...params, format: "json", formatversion: "2", origin: "*" })}`;
   // Wikimedia asks scripts to say who they are; this names the extension, nothing about the user.
@@ -65,8 +71,10 @@ export async function fetchWikipediaNames(title: string, targetLang: string): Pr
   const ja = await api("ja.wikipedia.org", { action: "query", prop: "langlinks", lllang: "zh", titles: title, redirects: "1" });
   let zh: string | undefined = ja.query?.pages?.[0]?.langlinks?.[0]?.title;
   if (!zh) {
-    // Not the article's exact title: take the best search hit.
-    const hit = (await api("ja.wikipedia.org", { action: "query", list: "search", srsearch: title, srlimit: "1" })).query?.search?.[0]?.title;
+    // Not the article's exact title: take the first search hit that names the work. Search matches
+    // article text too, so a top hit can be anything (a voice actor's page, listing roles).
+    const hits: { title: string }[] = (await api("ja.wikipedia.org", { action: "query", list: "search", srsearch: title, srlimit: "5" })).query?.search ?? [];
+    const hit = hits.map((h) => h.title).find((h) => namesWork(h, title));
     if (!hit) return null;
     zh = (await api("ja.wikipedia.org", { action: "query", prop: "langlinks", lllang: "zh", titles: hit, redirects: "1" })).query?.pages?.[0]?.langlinks?.[0]?.title;
     if (!zh) return null;

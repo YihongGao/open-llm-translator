@@ -173,15 +173,23 @@ export function toCsv(names: readonly Name[]): string {
 }
 
 /**
- * Takes in names fetched from Wikipedia: new ones are added, Wikipedia's are updated, learned ones
- * give way. A typed name stays as typed, with Wikipedia's rendering kept beside it for restoring.
+ * Takes in names fetched from Wikipedia: they replace the previous lookup's, and learned ones give
+ * way. A typed name stays as typed, with Wikipedia's rendering kept beside it for restoring.
+ * `added` counts names the work did not have at all.
  */
 export function mergeWikipedia(work: Work, names: readonly Name[], url: string, fetchedAt: number): { work: Work; added: number } {
-  const bySource = new Map(work.entries.map((e) => [e.source, e]));
+  const kept = work.entries.flatMap((e): NameEntry[] => {
+    if (e.from === "wiki") return [];
+    if (e.wiki === undefined) return [e];
+    const { wiki: _, ...typed } = e;
+    return [typed];
+  });
+  const had = new Set(work.entries.map((e) => e.source));
+  const bySource = new Map(kept.map((e) => [e.source, e]));
   let added = 0;
   for (const { source, target } of names) {
     const old = bySource.get(source);
-    if (!old) added++;
+    if (!had.has(source)) added++;
     bySource.set(
       source,
       old?.from === "user" && old.target !== target ? { source, target: old.target, from: "user", wiki: target } : { source, target, from: "wiki" },
@@ -190,14 +198,29 @@ export function mergeWikipedia(work: Work, names: readonly Name[], url: string, 
   return { work: { ...work, entries: [...bySource.values()], wiki: { url, fetchedAt } }, added };
 }
 
+/** "第3話", "第一話", "第１２巻", "1話", "＃１": where a chapter starts. */
+const CHAPTER = /第\s*[0-9０-９一二三四五六七八九十百千]+\s*[話话回章巻卷集]|[0-9０-９]+\s*[話话]|[#＃]\s*[0-9０-９]+/;
+/** Between the parts of a page title: site name, author, chapter ("|", " - ", " / "). */
+const PART = /\s*[|｜–—]\s*|\s+[-/／]\s+/;
+/** A bracketed tag: "[1話]", "【第1話】", "【出張掲載】". */
+const TAG = /[[【［][^\]】］]*[\]】］]/g;
+const LEADING_TAGS = /^(?:[[【［][^\]】］]*[\]】］]\s*)+/;
+
 /**
- * A work's title guessed from a page title, for a new glossary: the part before the site name or
- * the chapter ("葬送のフリーレン 第3話 | サンデーうぇぶり" → "葬送のフリーレン"). The user can edit it.
+ * A work's title guessed from a page title, for a new glossary. Sites put the chapter before or
+ * after the work, and the site and author after it ("第1話 冒険の終わり / 葬送のフリーレン - 山田鐘人 |
+ * サンデーうぇぶり" → "葬送のフリーレン"), so the work is the first part left once chapters and tags
+ * are taken out. A title that is all tag ("【推しの子】") stays. The user can edit it.
  */
 export function workTitleOf(pageTitle: string): string {
-  const title = pageTitle.trim();
-  const end = title.search(/\s*(?:[|｜–—]|\s-\s|第\s*[0-9０-９一二三四五六七八九十百]+\s*[話话回章巻卷集])/);
-  return (end > 0 ? title.slice(0, end) : title).trim();
+  for (const part of pageTitle.split(PART)) {
+    const text = part.replace(TAG, (tag) => (CHAPTER.test(tag) ? " " : tag));
+    const cut = text.search(CHAPTER);
+    const work = (cut < 0 ? text : text.slice(0, cut)).trim();
+    const title = work.replace(LEADING_TAGS, "") || work;
+    if (title) return title;
+  }
+  return pageTitle.trim();
 }
 
 /** Most learned names a work keeps waiting for review; later ones are dropped until some are reviewed. */

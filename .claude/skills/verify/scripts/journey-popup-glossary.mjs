@@ -55,6 +55,19 @@ try {
   check("…scrolled into view", await options.evaluate(() => document.getElementById("glossaryCard").getBoundingClientRect().top < innerHeight));
   await options.close();
 
+  // 1b. A manga site that puts the chapter first: the work is the title's middle part.
+  const fixtureTitle = await page.title();
+  await page.evaluate(() => (document.title = "第1話 冒険の終わり/第2話 僧侶の嘘 / 葬送のフリーレン - 山田鐘人/アベツカサ | サンデーうぇぶり"));
+  ({ popup } = await row());
+  options = await follow(popup);
+  const chapterFirst = {
+    title: await options.locator('.gl-form [data-key="|form-title"]').inputValue(),
+    includes: await options.locator('.gl-form [data-key="|form-includes"]').inputValue(),
+  };
+  check("a chapter-first page title gives the work, not the chapter, as title and match", chapterFirst.title === "葬送のフリーレン" && chapterFirst.includes === "葬送のフリーレン", chapterFirst);
+  await options.close();
+  await page.evaluate((t) => (document.title = t), fixtureTitle);
+
   // 2. A glossary for the page's work: the row names it, counts it, and flags learned names.
   await run.sw.evaluate((g) => chrome.storage.local.set({ glossary: g }), [
     {
