@@ -20,14 +20,11 @@ const RENDERING = /^[一-鿿・·]{1,20}$/;
 
 /** "譯名（原名" pairs from an article's parsed HTML, first one per original. */
 export function namesFromArticle(html: string): Name[] {
-  // Block ends become line breaks; inline tags (links, bold) go, so "菲伦（フェルン，Fern" stays on one line.
-  // The result is only matched against the name patterns, never used as HTML; stray "<" and ">"
-  // left by nested or broken tags become spaces too.
-  const text = html
-    .replace(/<(?:\/(?:p|li|dd|dt|h\d|td|th|div)|br\s*\/?)>/g, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/[<>]/g, " ")
-    .replace(/&#?\w+;/g, " ");
+  // Parsed, not regex-stripped. Block ends become line breaks; inline elements (links, bold) only
+  // give their text, so "菲伦（フェルン，Fern" stays on one line. Nothing parsed is put on the page.
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const el of doc.body.querySelectorAll("p, li, dd, dt, h1, h2, h3, h4, h5, h6, td, th, div, br")) el.after("\n");
+  const text = doc.body.textContent ?? "";
   const seen = new Map<string, string>();
   for (const m of text.matchAll(PAIR)) {
     const [target, source] = [m[1]!.trim(), m[2]!];

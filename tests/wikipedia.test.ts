@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { mergeWikipedia, type Work } from "../src/shared/glossary";
 import { namesFromArticle } from "../src/options/wikipedia";
