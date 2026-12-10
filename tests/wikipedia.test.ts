@@ -25,6 +25,13 @@ describe("namesFromArticle", () => {
   });
 });
 
+describe("namesFromArticle on broken markup", () => {
+  it("leaves no angle bracket from nested tags in a name", () => {
+    const names = namesFromArticle("<dt>欣梅<<b>b>爾（ヒンメル，Himmel）</dt><dt>海塔（ハイ<scr<script>ipt>ター，Heiter）</dt>");
+    expect(names.every((n) => !/[<>]/.test(n.source + n.target))).toBe(true);
+  });
+});
+
 describe("mergeWikipedia", () => {
   const work: Work = {
     id: "w",
