@@ -11,6 +11,7 @@ import {
 } from "../shared/i18n";
 import type { TestConnectionResult } from "../shared/messages";
 import { PRIVACY_URL, keySecurityDocUrl, siteUrl } from "../shared/site";
+import { mountGlossaryCard, relocalizeGlossaryCard } from "./glossary-card";
 import {
   PROVIDERS,
   clearApiKey,
@@ -132,6 +133,7 @@ function fillGeneratedText(): void {
 function relocalize(): void {
   localize();
   fillGeneratedText();
+  relocalizeGlossaryCard();
 }
 
 fillGeneratedText();
@@ -217,7 +219,9 @@ function applyStored(s: Settings): void {
   showStoredKeys(s);
 }
 
-void loadSettings().then(applyStored);
+void loadSettings()
+  .then(applyStored)
+  .then(() => mountGlossaryCard($("glossary"), () => targetLang.value));
 
 // A change made elsewhere (the toolbar menu, another options tab) shows up here without a reload.
 chrome.storage.onChanged.addListener((_changes, area) => {

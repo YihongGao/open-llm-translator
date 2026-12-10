@@ -691,5 +691,191 @@
   },
   "optionsImageModelHint": {
     "message": "Right-click an image, or the page, to translate images. Image translation supports Claude only and uses the Anthropic API key. The image you see, or a screenshot of it, is sent to Anthropic."
+  },
+  "glossarySection": {
+    "message": "Name glossary"
+  },
+  "glossaryHint": {
+    "message": "Names in a work are translated as listed here. Names you type come first, then Wikipedia's; names learned while translating are used only where neither has one."
+  },
+  "glossarySearch": {
+    "message": "Search names (original or translation)"
+  },
+  "glossaryAddWork": {
+    "message": "Add work"
+  },
+  "glossaryEmpty": {
+    "message": "No glossaries yet. Add a work to start one."
+  },
+  "glossaryNoMatch": {
+    "message": "No names match."
+  },
+  "glossaryCount": {
+    "message": "$count$ names",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "$count$ new names",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "Applies to"
+  },
+  "glossaryTitleRule": {
+    "message": "title contains “$text$”",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "every page"
+  },
+  "glossaryEditWork": {
+    "message": "Edit"
+  },
+  "glossaryDeleteWork": {
+    "message": "Delete work"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "Delete the glossary for “$title$”?",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "$count$ new names were learned while translating. They are used as the model wrote them until you confirm them.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "Review"
+  },
+  "glossaryReviewHide": {
+    "message": "Hide"
+  },
+  "glossaryConfirm": {
+    "message": "Confirm"
+  },
+  "glossaryConfirmAll": {
+    "message": "Confirm all"
+  },
+  "glossaryDelete": {
+    "message": "Delete"
+  },
+  "glossaryDeleteAll": {
+    "message": "Delete all"
+  },
+  "glossaryDeleteName": {
+    "message": "Delete $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "Original"
+  },
+  "glossaryColTarget": {
+    "message": "Translation"
+  },
+  "glossaryColFrom": {
+    "message": "Source"
+  },
+  "glossaryFromUser": {
+    "message": "Yours"
+  },
+  "glossaryFromWiki": {
+    "message": "Wikipedia"
+  },
+  "glossaryFromAuto": {
+    "message": "Learned"
+  },
+  "glossaryWikiWas": {
+    "message": "Wikipedia: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "Restore"
+  },
+  "glossarySeen": {
+    "message": "Seen on: $page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "Add"
+  },
+  "glossaryBulk": {
+    "message": "Bulk edit"
+  },
+  "glossaryBulkHint": {
+    "message": "One name per line: original=translation. You can paste from a spreadsheet."
+  },
+  "glossaryApply": {
+    "message": "Apply"
+  },
+  "glossaryCancel": {
+    "message": "Cancel"
+  },
+  "glossaryImportCsv": {
+    "message": "Import CSV"
+  },
+  "glossaryExportCsv": {
+    "message": "Export CSV"
+  },
+  "glossaryImported": {
+    "message": "Imported $count$ names.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "Work"
+  },
+  "glossarySites": {
+    "message": "Sites"
+  },
+  "glossarySitesHint": {
+    "message": "One per line, e.g. https://www.example.com"
+  },
+  "glossaryTitleIncludes": {
+    "message": "Page title contains"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "Leave empty for every page of these sites."
+  },
+  "glossaryLang": {
+    "message": "Language"
+  },
+  "glossarySave": {
+    "message": "Save"
+  },
+  "glossaryNeedSite": {
+    "message": "Add at least one site."
   }
 }

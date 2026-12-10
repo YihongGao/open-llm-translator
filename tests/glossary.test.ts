@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { namesIn, originOf, promptNames, workFor, type Work } from "../src/shared/glossary";
+import { addNames, confirmName, formatBulk, namesIn, originOf, parseBulk, parseCsv, promptNames, removeName, renameSource, replaceConfirmed, revertName, setName, toCsv, workFor, type Work } from "../src/shared/glossary";
 
 const work = (over: Partial<Work> = {}): Work => ({
   id: "w1",
@@ -74,5 +74,64 @@ describe("originOf", () => {
     expect(originOf("https://www.sunday-webry.com/episode/1?x=2")).toBe("https://www.sunday-webry.com");
     expect(originOf(undefined)).toBe("");
     expect(originOf("not a url")).toBe("");
+  });
+});
+
+describe("edits", () => {
+  const base = work({
+    entries: [
+      { source: "ヒンメル", target: "欣梅爾", from: "wiki" },
+      { source: "ザイン", target: "贊恩", from: "auto", seen: "第3話" },
+    ],
+  });
+
+  it("a typed change to Wikipedia's name keeps Wikipedia's, restorable, and typing it back makes it Wikipedia's again", () => {
+    const changed = setName(base, "ヒンメル", "辛美爾");
+    expect(changed.entries[0]).toEqual({ source: "ヒンメル", target: "辛美爾", from: "user", wiki: "欣梅爾" });
+    expect(revertName(changed, "ヒンメル").entries[0]).toEqual({ source: "ヒンメル", target: "欣梅爾", from: "wiki" });
+    expect(setName(changed, "ヒンメル", "欣梅爾").entries[0]).toEqual({ source: "ヒンメル", target: "欣梅爾", from: "wiki" });
+  });
+
+  it("adds a new name as typed, keeps one entry per source, and ignores empty input", () => {
+    const added = setName(base, " アイゼン ", "艾冉");
+    expect(added.entries.at(-1)).toEqual({ source: "アイゼン", target: "艾冉", from: "user" });
+    expect(setName(added, "アイゼン", "艾森").entries.filter((e) => e.source === "アイゼン")).toHaveLength(1);
+    expect(setName(base, "", "x")).toBe(base);
+    expect(setName(base, "x", " ")).toBe(base);
+  });
+
+  it("confirming a learned name makes it the user's; renaming keeps sources unique", () => {
+    expect(confirmName(base, "ザイン").entries[1]).toEqual({ source: "ザイン", target: "贊恩", from: "user" });
+    expect(renameSource(base, "ザイン", "ヒンメル")).toBe(base);
+    expect(renameSource(base, "ザイン", "ザイン様").entries[1]!.source).toBe("ザイン様");
+    expect(removeName(base, "ザイン").entries).toHaveLength(1);
+  });
+
+  it("bulk edit replaces the confirmed names and leaves learned ones alone, unless it lists them", () => {
+    const next = replaceConfirmed(base, [{ source: "フリーレン", target: "芙莉蓮" }]);
+    expect(next.entries.map((e) => [e.source, e.from])).toEqual([["ザイン", "auto"], ["フリーレン", "user"]]);
+    const listed = replaceConfirmed(base, [{ source: "ヒンメル", target: "欣梅爾" }, { source: "ザイン", target: "贊因" }]);
+    expect(listed.entries).toEqual([{ source: "ヒンメル", target: "欣梅爾", from: "wiki" }, { source: "ザイン", target: "贊因", from: "user" }]);
+  });
+
+  it("import adds and overwrites through setName", () => {
+    expect(addNames(base, [{ source: "ヒンメル", target: "欣梅爾" }, { source: "フェルン", target: "費倫" }]).entries.map((e) => e.from)).toEqual(["wiki", "auto", "user"]);
+  });
+});
+
+describe("text formats", () => {
+  it("bulk lines take =, → or a tab (a spreadsheet paste), and skip the rest", () => {
+    expect(parseBulk("フリーレン=芙莉蓮\nヒンメル → 欣梅爾\r\nフェルン\t費倫\n\nno separator")).toEqual([
+      { source: "フリーレン", target: "芙莉蓮" },
+      { source: "ヒンメル", target: "欣梅爾" },
+      { source: "フェルン", target: "費倫" },
+    ]);
+    expect(parseBulk(formatBulk([{ source: "a", target: "b" }, { source: "c", target: "d" }]))).toEqual([{ source: "a", target: "b" }, { source: "c", target: "d" }]);
+  });
+
+  it("CSV round-trips quotes, commas and line breaks, and skips a header and a BOM", () => {
+    const names = [{ source: 'A "B", C', target: "甲\n乙" }, { source: "フリーレン", target: "芙莉蓮" }];
+    expect(parseCsv(toCsv(names))).toEqual(names);
+    expect(parseCsv("﻿原文,譯名,備註\nヒンメル,欣梅爾,勇者\n,空\n")).toEqual([{ source: "ヒンメル", target: "欣梅爾" }]);
   });
 });

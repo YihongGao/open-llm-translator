@@ -642,5 +642,191 @@
   },
   "optionsImageModelHint": {
     "message": "画像または画面を右クリックして翻訳します。画像翻訳は Claude のみ対応で、Anthropic の API キーを使います。見えている画像、またはそのスクリーンショットが Anthropic に送信されます。"
+  },
+  "glossarySection": {
+    "message": "名前の対訳表"
+  },
+  "glossaryHint": {
+    "message": "作品の人名・地名はここの訳で翻訳されます。手入力した訳が最優先、次に Wikipedia の訳です。翻訳中に覚えた名前は、そのどちらにもないときだけ使われます。"
+  },
+  "glossarySearch": {
+    "message": "名前を検索（原文または訳）"
+  },
+  "glossaryAddWork": {
+    "message": "作品を追加"
+  },
+  "glossaryEmpty": {
+    "message": "対訳表はまだありません。作品を追加してください。"
+  },
+  "glossaryNoMatch": {
+    "message": "一致する名前はありません。"
+  },
+  "glossaryCount": {
+    "message": "$count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "新しい名前 $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "適用先"
+  },
+  "glossaryTitleRule": {
+    "message": "タイトルに「$text$」",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "すべてのページ"
+  },
+  "glossaryEditWork": {
+    "message": "編集"
+  },
+  "glossaryDeleteWork": {
+    "message": "作品を削除"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "「$title$」の対訳表を削除しますか？",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "翻訳中に新しい名前を $count$ 件覚えました。確定するまではモデルの訳のまま使われます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "確認する"
+  },
+  "glossaryReviewHide": {
+    "message": "閉じる"
+  },
+  "glossaryConfirm": {
+    "message": "確定"
+  },
+  "glossaryConfirmAll": {
+    "message": "すべて確定"
+  },
+  "glossaryDelete": {
+    "message": "削除"
+  },
+  "glossaryDeleteAll": {
+    "message": "すべて削除"
+  },
+  "glossaryDeleteName": {
+    "message": "$name$ を削除",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "原文"
+  },
+  "glossaryColTarget": {
+    "message": "訳"
+  },
+  "glossaryColFrom": {
+    "message": "出典"
+  },
+  "glossaryFromUser": {
+    "message": "手入力"
+  },
+  "glossaryFromWiki": {
+    "message": "Wikipedia"
+  },
+  "glossaryFromAuto": {
+    "message": "自動"
+  },
+  "glossaryWikiWas": {
+    "message": "Wikipedia：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "元に戻す"
+  },
+  "glossarySeen": {
+    "message": "出現：$page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "追加"
+  },
+  "glossaryBulk": {
+    "message": "一括編集"
+  },
+  "glossaryBulkHint": {
+    "message": "1 行に 1 件「原文=訳」。表計算ソフトから貼り付けられます。"
+  },
+  "glossaryApply": {
+    "message": "適用"
+  },
+  "glossaryCancel": {
+    "message": "キャンセル"
+  },
+  "glossaryImportCsv": {
+    "message": "CSV を読み込む"
+  },
+  "glossaryExportCsv": {
+    "message": "CSV に書き出す"
+  },
+  "glossaryImported": {
+    "message": "$count$ 件を読み込みました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "作品名"
+  },
+  "glossarySites": {
+    "message": "サイト"
+  },
+  "glossarySitesHint": {
+    "message": "1 行に 1 つ（例：https://www.example.com）"
+  },
+  "glossaryTitleIncludes": {
+    "message": "ページタイトルに含む語"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "空欄ならこれらのサイトのすべてのページに使います。"
+  },
+  "glossaryLang": {
+    "message": "言語"
+  },
+  "glossarySave": {
+    "message": "保存"
+  },
+  "glossaryNeedSite": {
+    "message": "サイトを 1 つ以上入力してください。"
   }
 }

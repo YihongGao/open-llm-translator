@@ -75,7 +75,8 @@ Overlays are never removed for leaving the viewport (`position()` clips them), s
 | `src/content/index.ts` | Viewport scheduling, batching, rendering, SPA rescans |
 | `src/background/translator.ts` | Per-batch pipeline; guarantees every segment gets a translation or an error |
 | `src/background/protocol.ts` | Prompt and streaming-output parser |
-| `src/shared/glossary.ts` | Name glossary: the stored works, which one applies to a page, the names that go into a prompt |
+| `src/shared/glossary.ts` | Name glossary: the stored works, which one applies to a page, the names that go into a prompt; edits (typed names keep Wikipedia's for restoring) and the bulk-edit and CSV formats |
+| `src/options/glossary-card.ts` | The options page's glossary card: works, their names, the review strip for learned names, bulk edit, CSV import and export; writes storage on every edit |
 | `src/background/providers/` | `TranslationProvider` interface and the three implementations; `registry.ts` picks one by model id |
 | `src/background/cache-warmup.ts` | Lets one Anthropic request per prompt prefix write the prompt cache before others fan out |
 | `src/popup/popup.ts` | Toolbar menu |

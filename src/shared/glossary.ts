@@ -77,3 +77,95 @@ export function originOf(url: string | undefined): string {
     return "";
   }
 }
+
+// Edits. Each returns a new work and keeps at most one entry per source.
+
+/** Sets a name as the user typed it. A Wikipedia entry changed this way keeps Wikipedia's rendering; typed back, it is Wikipedia's again. */
+export function setName(work: Work, source: string, target: string): Work {
+  [source, target] = [source.trim(), target.trim()];
+  if (!source || !target) return work;
+  const old = work.entries.find((e) => e.source === source);
+  const wiki = old?.from === "wiki" ? old.target : old?.wiki;
+  const entry: NameEntry = wiki === target ? { source, target, from: "wiki" } : { source, target, from: "user", ...(wiki ? { wiki } : {}) };
+  return { ...work, entries: old ? work.entries.map((e) => (e === old ? entry : e)) : [...work.entries, entry] };
+}
+
+/** Renames an entry's source, keeping the rest of it; no-op where the new source is taken. */
+export function renameSource(work: Work, from: string, to: string): Work {
+  to = to.trim();
+  if (!to || to === from || work.entries.some((e) => e.source === to)) return work;
+  return { ...work, entries: work.entries.map((e) => (e.source === from ? { ...e, source: to } : e)) };
+}
+
+export function removeName(work: Work, source: string): Work {
+  return { ...work, entries: work.entries.filter((e) => e.source !== source) };
+}
+
+/** A learned name the user accepts becomes theirs. */
+export function confirmName(work: Work, source: string): Work {
+  return { ...work, entries: work.entries.map((e) => (e.source === source && e.from === "auto" ? { source: e.source, target: e.target, from: "user" } : e)) };
+}
+
+export function revertName(work: Work, source: string): Work {
+  return { ...work, entries: work.entries.map((e) => (e.source === source && e.wiki ? { source: e.source, target: e.wiki, from: "wiki" } : e)) };
+}
+
+/**
+ * Replaces the confirmed names (typed and Wikipedia's) with `names`, as bulk edit does: names left
+ * out are removed, changed ones go through setName. Learned names are not part of bulk edit and stay.
+ */
+export function replaceConfirmed(work: Work, names: readonly Name[]): Work {
+  const keep = new Set(names.map((n) => n.source));
+  let next: Work = { ...work, entries: work.entries.filter((e) => e.from === "auto" ? !keep.has(e.source) : keep.has(e.source)) };
+  for (const n of names) next = setName(next, n.source, n.target);
+  return next;
+}
+
+/** Adds names (an import) through setName; existing names are overwritten. */
+export function addNames(work: Work, names: readonly Name[]): Work {
+  return names.reduce((w, n) => setName(w, n.source, n.target), work);
+}
+
+// Text formats. Bulk edit: one "original=translation" per line. CSV: original,translation[,note].
+
+/** Lines of "a=b", "a→b" or "a<TAB>b" (a spreadsheet paste); lines without one are skipped. */
+export function parseBulk(text: string): Name[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const m = /^(.+?)\s*(?:=|→|\t)\s*(.+)$/.exec(line.trim());
+    return m ? [{ source: m[1]!.trim(), target: m[2]!.trim() }] : [];
+  });
+}
+
+export function formatBulk(names: readonly Name[]): string {
+  return names.map((n) => `${n.source}=${n.target}`).join("\n");
+}
+
+/** RFC 4180 rows; a first row reading source/target (or 原文/譯名) is a header and skipped. */
+export function parseCsv(text: string): Name[] {
+  const rows: string[][] = [];
+  let [row, field, quoted] = [[] as string[], "", false];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') (field += '"'), i++;
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") row.push(field), (field = "");
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field), rows.push(row), ([row, field] = [[], ""]);
+    } else field += c;
+  }
+  if (field || row.length) row.push(field), rows.push(row);
+  const header = /^(source|original|原文)$/i.test(rows[0]?.[0]?.replace(/^﻿/, "").trim() ?? "");
+  return rows.slice(header ? 1 : 0).flatMap((r) => {
+    const [source, target] = [r[0]?.replace(/^﻿/, "").trim() ?? "", r[1]?.trim() ?? ""];
+    return source && target ? [{ source, target }] : [];
+  });
+}
+
+export function toCsv(names: readonly Name[]): string {
+  const cell = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  return ["source,target", ...names.map((n) => `${cell(n.source)},${cell(n.target)}`)].join("\r\n") + "\r\n";
+}

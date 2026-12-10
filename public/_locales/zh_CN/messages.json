@@ -642,5 +642,191 @@
   },
   "optionsImageModelHint": {
     "message": "在图片或页面上右键即可翻译。图片翻译只支持 Claude，使用 Anthropic 的 API key，并会将你看到的图片或其截图发送给 Anthropic。"
+  },
+  "glossarySection": {
+    "message": "名称对照表"
+  },
+  "glossaryHint": {
+    "message": "作品中的人名、地名会按这里的译名翻译。你填写的优先，其次是维基百科的；翻译时自动记下的，只在前两者都没有时使用。"
+  },
+  "glossarySearch": {
+    "message": "搜索名称（原文或译名）"
+  },
+  "glossaryAddWork": {
+    "message": "新增作品"
+  },
+  "glossaryEmpty": {
+    "message": "还没有对照表。新增作品即可开始。"
+  },
+  "glossaryNoMatch": {
+    "message": "没有符合的名称。"
+  },
+  "glossaryCount": {
+    "message": "$count$ 条",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "$count$ 个新名称",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "适用于"
+  },
+  "glossaryTitleRule": {
+    "message": "标题含「$text$」",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "所有页面"
+  },
+  "glossaryEditWork": {
+    "message": "编辑"
+  },
+  "glossaryDeleteWork": {
+    "message": "删除作品"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "要删除「$title$」的对照表吗？",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "翻译时记下 $count$ 个新名称，还没确认，目前按模型的译法使用。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "查看"
+  },
+  "glossaryReviewHide": {
+    "message": "收起"
+  },
+  "glossaryConfirm": {
+    "message": "确认"
+  },
+  "glossaryConfirmAll": {
+    "message": "全部确认"
+  },
+  "glossaryDelete": {
+    "message": "删除"
+  },
+  "glossaryDeleteAll": {
+    "message": "全部删除"
+  },
+  "glossaryDeleteName": {
+    "message": "删除 $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "原文"
+  },
+  "glossaryColTarget": {
+    "message": "译名"
+  },
+  "glossaryColFrom": {
+    "message": "来源"
+  },
+  "glossaryFromUser": {
+    "message": "自填"
+  },
+  "glossaryFromWiki": {
+    "message": "维基"
+  },
+  "glossaryFromAuto": {
+    "message": "自动"
+  },
+  "glossaryWikiWas": {
+    "message": "维基：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "还原"
+  },
+  "glossarySeen": {
+    "message": "出现于：$page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "添加"
+  },
+  "glossaryBulk": {
+    "message": "批量编辑"
+  },
+  "glossaryBulkHint": {
+    "message": "一行一条「原文=译名」，可直接从电子表格粘贴。"
+  },
+  "glossaryApply": {
+    "message": "应用"
+  },
+  "glossaryCancel": {
+    "message": "取消"
+  },
+  "glossaryImportCsv": {
+    "message": "导入 CSV"
+  },
+  "glossaryExportCsv": {
+    "message": "导出 CSV"
+  },
+  "glossaryImported": {
+    "message": "已导入 $count$ 条。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "作品"
+  },
+  "glossarySites": {
+    "message": "网站"
+  },
+  "glossarySitesHint": {
+    "message": "一行一个，例如 https://www.example.com"
+  },
+  "glossaryTitleIncludes": {
+    "message": "页面标题包含"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "留空则用于这些网站的所有页面。"
+  },
+  "glossaryLang": {
+    "message": "语言"
+  },
+  "glossarySave": {
+    "message": "保存"
+  },
+  "glossaryNeedSite": {
+    "message": "请至少填写一个网站。"
   }
 }
