@@ -117,6 +117,7 @@ export class GeminiProvider implements TranslationProvider {
         cacheWriteTokens: 0,
       },
       servedModel: final.model ?? servedModel,
+      learned: parser.learned,
     };
   }
 }

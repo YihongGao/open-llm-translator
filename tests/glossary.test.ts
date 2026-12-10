@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNames, confirmName, formatBulk, namesIn, originOf, parseBulk, parseCsv, promptNames, removeName, renameSource, replaceConfirmed, revertName, setName, toCsv, workFor, workTitleOf, type Work } from "../src/shared/glossary";
+import { addNames, confirmName, formatBulk, namesIn, originOf, parseBulk, parseCsv, promptNames, removeName, renameSource, replaceConfirmed, revertName, setName, toCsv, learnNames, MAX_LEARNED, workFor, workTitleOf, type Work } from "../src/shared/glossary";
 
 const work = (over: Partial<Work> = {}): Work => ({
   id: "w1",
@@ -38,8 +38,8 @@ describe("promptNames", () => {
         { source: "アイゼン", target: "艾森", from: "user", wiki: "艾冉" },
       ],
     });
-    expect(promptNames(w).map((n) => n.source)).toEqual(["アイゼン", "ヒンメル", "ザイン"]);
-    expect(promptNames(w)[0]).toEqual({ source: "アイゼン", target: "艾森" });
+    expect(promptNames(w)!.map((n) => n.source)).toEqual(["アイゼン", "ヒンメル", "ザイン"]);
+    expect(promptNames(w)![0]).toEqual({ source: "アイゼン", target: "艾森" });
   });
 
   it("keeps each name to one line of at most 40 characters, without invisible characters, and drops empty ones", () => {
@@ -51,14 +51,14 @@ describe("promptNames", () => {
         { source: "空", target: "  ", from: "user" },
       ],
     });
-    const names = promptNames(w);
+    const names = promptNames(w)!;
     expect(names[0]).toEqual({ source: "ヒン メル", target: "欣梅爾" });
     expect([...names[1]!.source]).toHaveLength(40);
     expect(names).toHaveLength(2);
   });
 
-  it("is empty without a work", () => {
-    expect(promptNames(undefined)).toEqual([]);
+  it("is null without a work: no names block, and nothing asked for or learned", () => {
+    expect(promptNames(undefined)).toBeNull();
   });
 });
 
@@ -144,5 +144,35 @@ describe("workTitleOf", () => {
     expect(workTitleOf("進撃の巨人 第１２巻")).toBe("進撃の巨人");
     expect(workTitleOf("Re:ゼロから始める異世界生活")).toBe("Re:ゼロから始める異世界生活");
     expect(workTitleOf("| leading bar")).toBe("| leading bar");
+  });
+});
+
+describe("learnNames", () => {
+  const base = work({
+    entries: [
+      { source: "ヒンメル", target: "欣梅爾", from: "wiki" },
+      { source: "ザイン", target: "贊恩", from: "auto", seen: "第1話" },
+    ],
+  });
+  it("adds new names as learned ones with the page they were seen on, skipping known, unchanged and empty ones", () => {
+    const next = learnNames(
+      base,
+      [
+        { source: "ヒンメル", target: "辛美爾" },
+        { source: "ザイン", target: "賽因" },
+        { source: "聖都", target: "聖都" },
+        { source: "  ", target: "x" },
+        { source: "シュタルク", target: "修塔爾克" },
+        { source: "シュタルク", target: "休塔爾克" },
+      ],
+      "第3話",
+    );
+    expect(next!.entries.slice(2)).toEqual([{ source: "シュタルク", target: "修塔爾克", from: "auto", seen: "第3話" }]);
+    expect(learnNames(base, [{ source: "ヒンメル", target: "x" }], "p")).toBeNull();
+  });
+  it("keeps at most MAX_LEARNED names waiting for review", () => {
+    const many = Array.from({ length: MAX_LEARNED + 5 }, (_, i) => ({ source: `名${i}`, target: `譯${i}` }));
+    const next = learnNames(base, many, "p")!;
+    expect(next.entries.filter((e) => e.from === "auto")).toHaveLength(MAX_LEARNED);
   });
 });

@@ -55,10 +55,12 @@ export function workFor(works: readonly Work[], origin: string, title: string, t
 const MAX_NAME_CHARS = 40;
 const ORDER: Record<EntryFrom, number> = { user: 0, wiki: 1, auto: 2 };
 
-/** A work's names fit for a prompt: single-line, capped, the trusted ones first. */
-export function promptNames(work: Work | undefined): Name[] {
-  const clean = (s: string) => [...normalizeText(s)].slice(0, MAX_NAME_CHARS).join("");
-  return [...(work?.entries ?? [])]
+const clean = (s: string) => [...normalizeText(s)].slice(0, MAX_NAME_CHARS).join("");
+
+/** A work's names fit for a prompt: single-line, capped, the trusted ones first. Null for no work (see buildUserMessage). */
+export function promptNames(work: Work | undefined): Name[] | null {
+  if (!work) return null;
+  return [...work.entries]
     .sort((a, b) => ORDER[a.from] - ORDER[b.from])
     .map((e) => ({ source: clean(e.source), target: clean(e.target) }))
     .filter((n) => n.source && n.target);
@@ -196,4 +198,46 @@ export function workTitleOf(pageTitle: string): string {
   const title = pageTitle.trim();
   const end = title.search(/\s*(?:[|｜–—]|\s-\s|第\s*[0-9０-９一二三四五六七八九十百]+\s*[話话回章巻卷集])/);
   return (end > 0 ? title.slice(0, end) : title).trim();
+}
+
+/** Most learned names a work keeps waiting for review; later ones are dropped until some are reviewed. */
+export const MAX_LEARNED = 200;
+
+/**
+ * Adds names a model reported translating as learned ones, to be reviewed, noting the page they
+ * were seen on. Names the work already has, and names left as they were, are skipped. Null when
+ * nothing is new.
+ */
+export function learnNames(work: Work, names: readonly Name[], seen: string): Work | null {
+  const known = new Set(work.entries.map((e) => e.source));
+  let room = MAX_LEARNED - work.entries.filter((e) => e.from === "auto").length;
+  const added: NameEntry[] = [];
+  for (const n of names) {
+    const [source, target] = [clean(n.source), clean(n.target)];
+    if (room <= 0 || !source || !target || source === target || known.has(source)) continue;
+    known.add(source);
+    room--;
+    added.push({ source, target, from: "auto", seen: clean(seen) });
+  }
+  return added.length ? { ...work, entries: [...work.entries, ...added] } : null;
+}
+
+let learning: Promise<unknown> = Promise.resolve();
+
+/**
+ * Stores learned names in a work (see learnNames). Batches and images finish concurrently, so the
+ * read-modify-write runs one at a time; a work deleted meanwhile is left alone.
+ */
+export function rememberLearned(workId: string, names: readonly Name[], seen: string): Promise<void> {
+  if (!names.length) return Promise.resolve();
+  const run = learning
+    .then(async () => {
+      const works = await loadGlossary();
+      const work = works.find((w) => w.id === workId);
+      const next = work && learnNames(work, names, seen);
+      if (next) await saveGlossary(works.map((w) => (w.id === workId ? next : w)));
+    })
+    .catch(() => {}); // a failed write loses these names, nothing else
+  learning = run;
+  return run;
 }

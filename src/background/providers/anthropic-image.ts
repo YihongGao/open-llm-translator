@@ -19,14 +19,14 @@ export interface ImageInput {
 export type ImageEvent =
   | { kind: "region"; /** Pixels of the sent image. */ box: [number, number, number, number]; text: string; sitsOn: Surface | null }
   /** Always the last event. */
-  | { kind: "end"; reason: "complete" | "max_tokens" | "refusal"; usage: TokenUsage; servedModel: string };
+  | { kind: "end"; reason: "complete" | "max_tokens" | "refusal"; usage: TokenUsage; servedModel: string; /** See ProviderEvent. */ learned: Name[] };
 
 export async function* streamImageRegions(
   apiKey: string,
   model: string,
   image: ImageInput,
   targetLang: string,
-  names: readonly Name[],
+  names: readonly Name[] | null,
   signal: AbortSignal,
 ): AsyncGenerator<ImageEvent> {
   // Same direct-browser setup as AnthropicProvider: the key is the user's own.
@@ -69,5 +69,6 @@ export async function* streamImageRegions(
       cacheWriteTokens: final.usage.cache_creation_input_tokens ?? 0,
     },
     servedModel: final.model,
+    learned: parser.learned,
   };
 }

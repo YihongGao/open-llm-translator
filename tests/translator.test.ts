@@ -35,7 +35,7 @@ const req = (texts: string[]): TranslateRequest => ({
   segments: texts.map((text, i) => ({ id: `s${i}`, text })),
 });
 
-async function run(r: TranslateRequest, provider: TranslationProvider, cache = memoryCache(), names: Name[] = []) {
+async function run(r: TranslateRequest, provider: TranslationProvider, cache = memoryCache(), names: Name[] | null = null) {
   const events: TranslateEvent[] = [];
   const stats = await runBatch(
     r,
@@ -57,7 +57,7 @@ async function run(r: TranslateRequest, provider: TranslationProvider, cache = m
 
 const upper = (r: ProviderRequest): ProviderEvent[] => [
   ...r.texts.map((t, index) => ({ kind: "segment" as const, index, text: t.toUpperCase() })),
-  { kind: "end", reason: "complete", servedModel: MODEL, fallback: false },
+  { kind: "end", learned: [], reason: "complete", servedModel: MODEL, fallback: false },
 ];
 
 describe("runBatch", () => {
@@ -76,7 +76,7 @@ describe("runBatch", () => {
   it("serves cache hits with their recorded model and writes misses back with the served model", async () => {
     const provider = new FakeProvider((r) => [
       ...r.texts.map((t, index) => ({ kind: "segment" as const, index, text: t.toUpperCase() })),
-      { kind: "end", reason: "complete", servedModel: "claude-sonnet-5", fallback: true },
+      { kind: "end", learned: [], reason: "complete", servedModel: "claude-sonnet-5", fallback: true },
     ]);
     const { events, cache } = await run(
       req(["docs", "blog"]),
@@ -118,6 +118,7 @@ describe("runBatch", () => {
       ...r.texts.map((t, index) => ({ kind: "segment" as const, index, text: t })),
       {
         kind: "end",
+        learned: [],
         reason: "complete",
         usage: { inputTokens: 100, outputTokens: 40, cacheReadTokens: 0, cacheWriteTokens: 0 },
         servedModel: MODEL,
@@ -150,7 +151,7 @@ describe("runBatch", () => {
   it("reports segments the model skipped, with the stop reason", async () => {
     const provider = new FakeProvider(() => [
       { kind: "segment", index: 0, text: "A" },
-      { kind: "end", reason: "max_tokens", servedModel: MODEL, fallback: false },
+      { kind: "end", learned: [], reason: "max_tokens", servedModel: MODEL, fallback: false },
     ]);
     const { events } = await run(req(["a", "b"]), provider);
     expect(events).toContainEqual({
@@ -197,7 +198,7 @@ describe("runBatch", () => {
         targetLang: "zh-TW",
         model: MODEL,
         uiLanguage: "ja",
-        names: [],
+        names: null,
         emit: (e) => events.push(e),
         describeError: () => ({ message: "x", settings: false }),
         isAbort: () => false,
@@ -246,5 +247,29 @@ describe("runBatch", () => {
       controller.signal,
     );
     expect(events).toEqual([]);
+  });
+});
+
+describe("runBatch: learned names", () => {
+  it("asks only for a page in a work, and keeps the reported names that occur in the texts sent", async () => {
+    const answer = (r: ProviderRequest): ProviderEvent[] => [
+      ...r.texts.map((_, index) => ({ kind: "segment" as const, index, text: "譯" })),
+      {
+        kind: "end",
+        reason: "complete",
+        learned: [
+          { source: "ザイン", target: "贊恩" },
+          { source: "フリーレン", target: "芙莉蓮" }, // only in the page title
+        ],
+      },
+    ];
+    const outside = new FakeProvider(answer);
+    await run(req(["ザインだ"]), outside);
+    expect(outside.calls[0]!.names).toBeNull();
+
+    const inWork = new FakeProvider(answer);
+    const { stats } = await run(req(["ザインだ", "雨"]), inWork, memoryCache(), []);
+    expect(inWork.calls[0]!.names).toEqual([]);
+    expect(stats!.learned).toEqual([{ source: "ザイン", target: "贊恩" }]);
   });
 });

@@ -63,6 +63,7 @@ export class AnthropicProvider implements TranslationProvider {
         cacheWriteTokens: final.usage.cache_creation_input_tokens ?? 0,
       },
       servedModel: final.model,
+      learned: parser.learned,
       // The documented served-by signal: a fallback_message entry in usage.iterations.
       fallback: (final.usage.iterations ?? []).some((it) => it.type === "fallback_message"),
     };

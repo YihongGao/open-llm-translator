@@ -115,6 +115,7 @@ export class OpenAIProvider implements TranslationProvider {
         cacheWriteTokens: written,
       },
       servedModel: final.model,
+      learned: parser.learned,
     };
   }
 }

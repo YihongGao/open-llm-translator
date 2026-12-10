@@ -73,10 +73,10 @@ describe("withWarmup", () => {
     const inner: TranslationProvider = {
       async *translate(req: ProviderRequest): AsyncGenerator<ProviderEvent> {
         req.onResponseStart?.();
-        yield { kind: "end", reason: "complete" };
+        yield { kind: "end", learned: [], reason: "complete" };
       },
     };
-    const req = { texts: ["a"], targetLang: "zh-TW", page: { title: "", url: "" }, names: [] };
+    const req = { texts: ["a"], targetLang: "zh-TW", page: { title: "", url: "" }, names: null };
     for await (const _ of withWarmup(inner, gate, "k").translate(req, new AbortController().signal));
     let sent = false;
     void gate.acquire("k").then(() => (sent = true));

@@ -7,8 +7,8 @@ export interface ProviderRequest {
   texts: readonly string[];
   targetLang: string;
   page: PageContext;
-  /** The work's names that occur in `texts`, as they should be translated. */
-  names: readonly Name[];
+  /** Null for a page in no work; else the work's names that occur in `texts` (see buildUserMessage). */
+  names: readonly Name[] | null;
   /** Called once when the API response starts streaming. */
   onResponseStart?: () => void;
 }
@@ -24,6 +24,8 @@ export type ProviderEvent =
       servedModel?: string;
       /** A fallback model took over after the requested one declined. */
       fallback?: boolean;
+      /** Names the model reported translating (only asked for when `names` is not null). */
+      learned: Name[];
     };
 
 export interface TokenUsage {
