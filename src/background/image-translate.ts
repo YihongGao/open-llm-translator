@@ -13,7 +13,7 @@ import { setUiLanguage, t } from "../shared/i18n";
 import { loadSettings, resolveImageModel, type Settings } from "../shared/settings";
 import { ensureContentScript, getTabState } from "../shared/tab-control";
 import { withSlot } from "./concurrency";
-import { bubbleBackground, coverFor, cropFor, isVertical, pickFill, sentSize, toImageFractions, toImagePoint } from "./image-geometry";
+import { cropFor, isVertical, pickFill, regionPlacer, sentSize, toImageFractions, toImagePoint, type Placed } from "./image-geometry";
 import { estimateCostUsd } from "./pricing";
 import { describeAnthropicError, isAbort } from "./providers/anthropic";
 import { streamImageRegions, type ImageInput } from "./providers/anthropic-image";
@@ -144,27 +144,31 @@ async function translateOne(
   const stop = new AbortController();
   let count = 0;
   let declined = false;
+  const placer = regionPlacer<{ text: string }>(sent.rgba, sent.size);
+  const show = async ({ region: { text }, box, background, cover, more }: Placed<{ text: string }>) => {
+    const region: ImageRegion = {
+      box: toImageFractions(cover.text, sent.size, shows, image, 0),
+      cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
+      text,
+      ...pickFill(background),
+      vertical: isVertical(box, settings.targetLang),
+      lang: settings.targetLang,
+      bubble: cover.bubble,
+      more: more.map((m) => ({ cover: m.cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)), fill: pickFill(m.background).fill })),
+    };
+    count++;
+    // The tab closed or navigated away: stop paying for output nobody sees.
+    if (!(await tell(tabId, { type: "llmt-image-region", jobId, region }))) stop.abort();
+  };
   try {
     await withSlot(async () => {
       const started = Date.now();
       for await (const ev of streamImageRegions(settings.anthropicApiKey, model, sent.input, settings.targetLang, stop.signal)) {
         if (ev.kind === "region") {
-          const background = bubbleBackground(sent.rgba, sent.size, ev.box);
-          const cover = coverFor(sent.rgba, sent.size, ev.box, background, ev.sitsOn);
-          const region: ImageRegion = {
-            box: toImageFractions(cover.text, sent.size, shows, image, 0),
-            cover: cover.shape.map((p) => toImagePoint(p, sent.size, shows, image)),
-            text: ev.text,
-            ...pickFill(background),
-            vertical: isVertical(ev.box, settings.targetLang),
-            lang: settings.targetLang,
-            bubble: cover.bubble,
-          };
-          count++;
-          // The tab closed or navigated away: stop paying for output nobody sees.
-          if (!(await tell(tabId, { type: "llmt-image-region", jobId, region }))) stop.abort();
+          for (const p of placer.add({ text: ev.text }, ev.box, ev.sitsOn)) await show(p);
           continue;
         }
+        for (const p of placer.end()) await show(p);
         let line = `[llmt] image ${logId}: ${count} regions, ${Date.now() - started} ms, tokens in/out ${ev.usage.inputTokens}/${ev.usage.outputTokens}`;
         const cost = estimateCostUsd(ev.servedModel, ev.usage);
         if (cost !== undefined) line += `, ≈ $${cost.toFixed(4)}`;

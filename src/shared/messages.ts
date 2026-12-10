@@ -177,6 +177,8 @@ export interface ImageRegion {
   lang: string;
   /** Inside a closed bubble: the cover hides the original. Otherwise text on open artwork: the cover blurs it, so the artwork still shows. */
   bubble: boolean;
+  /** Other bubbles the text also fills (the model boxed two bubbles as one region): covered solid, without text. */
+  more: { cover: [x: number, y: number][]; fill: string }[];
 }
 
 /** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */

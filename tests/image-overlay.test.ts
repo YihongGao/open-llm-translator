@@ -56,6 +56,7 @@ const region = (over: Partial<ImageRegion> = {}): ImageRegion => ({
   vertical: false,
   lang: "zh-TW",
   bubble: true,
+  more: [],
   ...over,
 });
 
@@ -307,6 +308,21 @@ describe("regions", () => {
     expect(patch.style.background).toContain("255");
     expect(patch.style.clipPath.replace(/\s/g, "")).toBe("polygon(0%0%,100%50%,0%100%)");
     expect(patch.compareDocumentPosition(regions()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("paints a region's other bubbles solid in their own colour, under the text, with no text of their own", async () => {
+    // The user's report, 2026-12-09: two bubbles boxed as one region, a face between them, blurred whole.
+    const { jobId } = await started();
+    const more = [{ cover: [[0.6, 0.6], [0.9, 0.6], [0.9, 0.9], [0.6, 0.9]] as [number, number][], fill: "rgb(250, 250, 240)" }];
+    handleImageMessage({ type: "llmt-image-region", jobId, region: region({ bubble: false, more }) }, () => {});
+    const patches = [...layer()!.querySelectorAll<HTMLElement>(".patch")];
+    expect(patches).toHaveLength(2);
+    const other = patches.find((p) => p.style.left === "60%")!;
+    for (const [v, want] of [[other.style.top, 60], [other.style.width, 30], [other.style.height, 30]] as const) expect(parseFloat(v)).toBeCloseTo(want);
+    expect(other.classList.contains("open")).toBe(false);
+    expect(other.style.background.replace(/\s/g, "")).toBe("rgb(250,250,240)");
+    expect(regions()).toHaveLength(1);
+    expect(other.compareDocumentPosition(regions()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("on open artwork, tints and blurs the picture under the text instead of hiding it", async () => {
