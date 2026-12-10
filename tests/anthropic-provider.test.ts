@@ -54,7 +54,7 @@ afterAll(() => {
 async function collect(provider: AnthropicProvider, texts: string[]): Promise<ProviderEvent[]> {
   const events: ProviderEvent[] = [];
   for await (const ev of provider.translate(
-    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io" } },
+    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io" }, names: null },
     new AbortController().signal,
   ))
     events.push(ev);
@@ -72,6 +72,7 @@ describe("AnthropicProvider", () => {
       { kind: "segment", index: 1, text: "Kubernetes 部落格" },
       {
         kind: "end",
+        learned: [],
         reason: "complete",
         usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 },
         servedModel: "claude-sonnet-5-5",
@@ -102,6 +103,7 @@ describe("AnthropicProvider", () => {
       { kind: "segment", index: 0, text: "好" },
       {
         kind: "end",
+        learned: [],
         reason: "refusal",
         usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 },
         servedModel: "claude-haiku-5-5",

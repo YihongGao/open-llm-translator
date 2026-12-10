@@ -57,7 +57,7 @@ const image: ImageInput = { base64: "AAAA", mediaType: "image/jpeg", width: 800,
 
 async function collect(model: string): Promise<ImageEvent[]> {
   const events: ImageEvent[] = [];
-  for await (const ev of streamImageRegions("sk-test", model, image, "zh-TW", new AbortController().signal)) events.push(ev);
+  for await (const ev of streamImageRegions("sk-test", model, image, "zh-TW", null, new AbortController().signal)) events.push(ev);
   return events;
 }
 
@@ -73,6 +73,7 @@ describe("streamImageRegions", () => {
       { kind: "region", box: [5, 5, 50, 50], text: "再見", sitsOn: null },
       {
         kind: "end",
+        learned: [],
         reason: "complete",
         usage: { inputTokens: 2500, outputTokens: 80, cacheReadTokens: 0, cacheWriteTokens: 0 },
         servedModel: "claude-sonnet-5-5",

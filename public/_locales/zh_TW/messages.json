@@ -642,5 +642,244 @@
   },
   "optionsImageModelHint": {
     "message": "在圖片或頁面上按右鍵即可翻譯。圖片翻譯只支援 Claude，使用 Anthropic 的 API key，並會將你看到的圖片或其截圖傳送給 Anthropic。"
+  },
+  "glossarySection": {
+    "message": "名稱對照表"
+  },
+  "glossaryHint": {
+    "message": "作品中的人名、地名會照這裡的譯名翻譯。你填寫的優先，其次是維基百科的；翻譯時自動記下的，只在前兩者都沒有時使用。"
+  },
+  "glossarySearch": {
+    "message": "搜尋名稱（原文或譯名）"
+  },
+  "glossaryAddWork": {
+    "message": "新增作品"
+  },
+  "glossaryEmpty": {
+    "message": "還沒有對照表。新增作品即可開始。"
+  },
+  "glossaryNoMatch": {
+    "message": "沒有符合的名稱。"
+  },
+  "glossaryCount": {
+    "message": "$count$ 筆",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "$count$ 個新名稱",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "套用於"
+  },
+  "glossaryTitleRule": {
+    "message": "標題含「$text$」",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "所有頁面"
+  },
+  "glossaryEditWork": {
+    "message": "編輯"
+  },
+  "glossaryDeleteWork": {
+    "message": "刪除作品"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "要刪除「$title$」的對照表嗎？",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "翻譯時記下 $count$ 個新名稱，還沒確認，目前照模型的譯法使用。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "檢視"
+  },
+  "glossaryReviewHide": {
+    "message": "收起"
+  },
+  "glossaryConfirm": {
+    "message": "確認"
+  },
+  "glossaryConfirmAll": {
+    "message": "全部確認"
+  },
+  "glossaryDelete": {
+    "message": "刪除"
+  },
+  "glossaryDeleteAll": {
+    "message": "全部刪除"
+  },
+  "glossaryDeleteName": {
+    "message": "刪除 $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "原文"
+  },
+  "glossaryColTarget": {
+    "message": "譯名"
+  },
+  "glossaryColFrom": {
+    "message": "來源"
+  },
+  "glossaryFromUser": {
+    "message": "自填"
+  },
+  "glossaryFromWiki": {
+    "message": "維基"
+  },
+  "glossaryFromAuto": {
+    "message": "自動"
+  },
+  "glossaryWikiWas": {
+    "message": "維基：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "還原"
+  },
+  "glossarySeen": {
+    "message": "出現於：$page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "新增"
+  },
+  "glossaryBulk": {
+    "message": "批次編輯"
+  },
+  "glossaryBulkHint": {
+    "message": "一行一筆「原文=譯名」，可直接從試算表貼上。"
+  },
+  "glossaryApply": {
+    "message": "套用"
+  },
+  "glossaryCancel": {
+    "message": "取消"
+  },
+  "glossaryImportCsv": {
+    "message": "匯入 CSV"
+  },
+  "glossaryExportCsv": {
+    "message": "匯出 CSV"
+  },
+  "glossaryImported": {
+    "message": "已匯入 $count$ 筆。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "作品"
+  },
+  "glossarySites": {
+    "message": "網站"
+  },
+  "glossarySitesHint": {
+    "message": "一行一個，例如 https://www.example.com"
+  },
+  "glossaryTitleIncludes": {
+    "message": "頁面標題包含"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "留空則用於這些網站的所有頁面。"
+  },
+  "glossaryLang": {
+    "message": "語言"
+  },
+  "glossarySave": {
+    "message": "儲存"
+  },
+  "glossaryNeedSite": {
+    "message": "請至少填寫一個網站。"
+  },
+  "glossaryWikiUpdate": {
+    "message": "從維基百科更新"
+  },
+  "glossaryWikiBusy": {
+    "message": "正在讀取維基百科…"
+  },
+  "glossaryWikiSource": {
+    "message": "維基百科來源（$date$）：",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "已從維基百科讀取 $count$ 筆（新增 $added$ 筆）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "找不到列有這部作品名稱的維基百科條目。用原文標題（如 葬送のフリーレン）最準確。"
+  },
+  "glossaryWikiDenied": {
+    "message": "讀取維基百科需要你的授權，但未獲授權。"
+  },
+  "glossaryWikiFailed": {
+    "message": "無法讀取維基百科：$error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupGlossaryFor": {
+    "message": "名稱對照表：$title$（$count$ 筆）",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "＋ 為這部作品建立名稱對照表"
   }
 }

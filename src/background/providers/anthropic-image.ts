@@ -3,6 +3,7 @@
 // interface is text-only). Errors go through describeAnthropicError.
 
 import Anthropic from "@anthropic-ai/sdk";
+import type { Name } from "../../shared/glossary";
 import { RegionLineParser, buildImagePrompt, type Surface } from "../image-protocol";
 import { MODELS_WITH_FALLBACK, FALLBACK_BETA } from "./anthropic";
 import type { TokenUsage } from "./types";
@@ -18,13 +19,14 @@ export interface ImageInput {
 export type ImageEvent =
   | { kind: "region"; /** Pixels of the sent image. */ box: [number, number, number, number]; text: string; sitsOn: Surface | null }
   /** Always the last event. */
-  | { kind: "end"; reason: "complete" | "max_tokens" | "refusal"; usage: TokenUsage; servedModel: string };
+  | { kind: "end"; reason: "complete" | "max_tokens" | "refusal"; usage: TokenUsage; servedModel: string; /** See ProviderEvent. */ learned: Name[] };
 
 export async function* streamImageRegions(
   apiKey: string,
   model: string,
   image: ImageInput,
   targetLang: string,
+  names: readonly Name[] | null,
   signal: AbortSignal,
 ): AsyncGenerator<ImageEvent> {
   // Same direct-browser setup as AnthropicProvider: the key is the user's own.
@@ -40,7 +42,7 @@ export async function* streamImageRegions(
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.base64 } },
-            { type: "text", text: buildImagePrompt(targetLang, image.width, image.height) },
+            { type: "text", text: buildImagePrompt(targetLang, image.width, image.height, names) },
           ],
         },
       ],
@@ -67,5 +69,6 @@ export async function* streamImageRegions(
       cacheWriteTokens: final.usage.cache_creation_input_tokens ?? 0,
     },
     servedModel: final.model,
+    learned: parser.learned,
   };
 }

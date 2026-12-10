@@ -45,7 +45,7 @@ beforeEach(() => {
 async function collect(provider: TranslationProvider, texts: string[]): Promise<ProviderEvent[]> {
   const events: ProviderEvent[] = [];
   for await (const ev of provider.translate(
-    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io/docs/" } },
+    { texts, targetLang: "zh-TW", page: { title: "K8s", url: "https://kubernetes.io/docs/" }, names: null },
     new AbortController().signal,
   ))
     events.push(ev);
@@ -117,6 +117,7 @@ describe("OpenAIProvider", () => {
       { kind: "segment", index: 1, text: "Kubernetes 部落格" },
       {
         kind: "end",
+        learned: [],
         reason: "complete",
         usage: { inputTokens: 100, outputTokens: 40, cacheReadTokens: 500, cacheWriteTokens: 100 },
         servedModel: "gpt-6-luna-2026-10-01",
@@ -209,6 +210,7 @@ describe("GeminiProvider", () => {
       { kind: "segment", index: 1, text: "Kubernetes 部落格" },
       {
         kind: "end",
+        learned: [],
         reason: "complete",
         usage: { inputTokens: 300, outputTokens: 42, cacheReadTokens: 500, cacheWriteTokens: 0 },
         servedModel: "gemini-4-hydrogen",

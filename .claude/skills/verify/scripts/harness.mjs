@@ -81,6 +81,12 @@ export const MOCK_IMAGE_REGIONS = [
   { box: [0.55, 0.6, 0.75, 0.9], text: `${MOCK_PREFIX}所以，我想找你商量一件事。` },
 ];
 
+/** Names the mock reports translating when asked (see anthropicStream). "Node" occurs in article.html; "Phantom" nowhere. */
+export const MOCK_LEARNED = [
+  { source: "Node", target: "節點君" },
+  { source: "Phantom", target: "幻影" },
+];
+
 /** The size the prompt states for the image ("this 422×600 image"). */
 export const imageSizeOf = (body) => {
   const m = /this (\d+)×(\d+) image/.exec(userText(body));
@@ -97,6 +103,9 @@ function anthropicStream(body, mode) {
           `[${i + 1}] ${[r.box[0] * size.width, r.box[1] * size.height, r.box[2] * size.width, r.box[3] * size.height].map(Math.round).join(",")} | ${r.text}\n`,
       )
     : [...text.matchAll(/^\[(\d+)\] (.*)$/gm)].map((m) => `[${m[1]}] ${answer(m[2])}\n`);
+  // A page in a glossary work asks for "[name]" lines: report each MOCK_LEARNED name, as a model
+  // would, whether or not it is in the text (the extension keeps text names only to those in it).
+  if (text.includes('"[name] original → translation"')) lines.push(...MOCK_LEARNED.map((n) => `[name] ${n.source} → ${n.target}\n`));
   return (
     sse("message_start", {
       message: {

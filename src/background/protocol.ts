@@ -5,6 +5,7 @@
 // while the response streams, so translations appear on the page one by one
 // rather than after the whole batch finishes.
 
+import type { Name } from "../shared/glossary";
 import type { PageContext } from "../shared/messages";
 import { languageName } from "../shared/settings";
 import { normalizeText, stripInvisible } from "../shared/text";
@@ -65,7 +66,38 @@ export function buildSystemPrompt(targetLang: string): string {
 /** Longest page title included in the prompt (code points). */
 export const MAX_TITLE_CHARS = 200;
 
-export function buildUserMessage(texts: readonly string[], page: PageContext, targetLang: string): string {
+/**
+ * A work's names as the model should write them. In the user message, not the system prompt, which
+ * must stay byte-identical to be cached. Measured 2026-12-10 (7 works, 10 names each): with this
+ * block Haiku and Sonnet used the official name every time, without it 14-33% of the time.
+ */
+export function namesBlock(names: readonly Name[]): string {
+  return ["<names>", "Official renderings of names in this work. Use them exactly:", ...names.map((n) => `${n.source} → ${n.target}`), "</names>"].join("\n");
+}
+
+/**
+ * Asks for the names the model had to translate itself, so the user can review them (they land in
+ * the glossary as learned names). Only for a page that belongs to a work.
+ */
+export function learnInstruction(where: "segment" | "region"): string {
+  return `After the last ${where}, add a line "[name] original → translation" for each name of a character, person, place, group, technique or invented thing ${where === "region" ? "on this page" : "in these segments"} whose translation differs from the original and is not in <names>. Write no such line if there are none.`;
+}
+
+const NAME_LINE = /^\s*\[name\]\s*(.+?)\s*(?:→|->|=)\s*(.+?)\s*$/i;
+
+/** A "[name] original → translation" line, or null. */
+export function parseNameLine(line: string): Name | null {
+  const m = NAME_LINE.exec(line);
+  if (!m) return null;
+  const [source, target] = [stripInvisible(m[1]!).trim(), stripInvisible(m[2]!).trim()];
+  return source && target ? { source, target } : null;
+}
+
+/**
+ * `names` is null for a page in no work in the glossary. For a page in one, it holds the work's
+ * names found in `texts` (maybe none), and the model is also asked for the names it translated.
+ */
+export function buildUserMessage(texts: readonly string[], page: PageContext, targetLang: string, names: readonly Name[] | null = null): string {
   const lines = texts.map((t, i) => `[${i + 1}] ${toSingleLine(t)}`);
   // The content script already caps the title; repeated here because the
   // request comes from a page-controlled context.
@@ -74,10 +106,12 @@ export function buildUserMessage(texts: readonly string[], page: PageContext, ta
     `Page title: ${title}`,
     `Page URL: ${pageUrlForPrompt(page.url)}`,
     "",
+    ...(names?.length ? [namesBlock(names), ""] : []),
     "<segments>",
     ...lines,
     "</segments>",
     "",
+    ...(names ? [learnInstruction("segment")] : []),
     // The system prompt alone lost to page context: Japanese requests from a
     // Chinese-titled /zh-tw/ page came back in Chinese (Haiku 5.5, 5 of 5).
     `Translate every segment into ${languageName(targetLang)}.`,
@@ -121,6 +155,8 @@ export class SegmentLineParser {
   private buffer = "";
   private current: { index: number; parts: string[] } | null = null;
   private readonly seen = new Set<number>();
+  /** "[name]" lines read so far (see learnInstruction). */
+  readonly learned: Name[] = [];
 
   constructor(private readonly count: number) {}
 
@@ -156,6 +192,12 @@ export class SegmentLineParser {
   }
 
   private consumeLine(line: string, out: ParsedSegment[]): void {
+    const name = parseNameLine(line);
+    if (name) {
+      this.flushCurrent(out);
+      this.learned.push(name);
+      return;
+    }
     const m = MARKER.exec(line);
     if (m) {
       this.flushCurrent(out);

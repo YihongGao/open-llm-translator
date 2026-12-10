@@ -93,13 +93,17 @@ Stable handles:
   - Inputs and selects: `#model`, `#anthropicApiKey`, `#openaiApiKey`, `#geminiApiKey`, `#targetLang`, `#imageModel` (Anthropic models only)
   - Buttons (in the API keys card): role button `儲存` (saves typed keys only), role button `測試連線` (tests with the typed, unsaved key if any; never writes storage), and one per provider named `清除 Anthropic API key` / `清除 OpenAI API key` / `清除 Gemini API key` (disabled when no key is stored; click opens a `confirm` dialog, so register `page.once("dialog", ...)` first). Journey: `journey-options-clear-key.mjs`
   - Status: `#status`; `#modelNote`, `#targetLangNote` and `#imageModelNote` are the inline "Saved." notes (model, target language and image model save on change)
-  - Layout (three cards, `#version`, `.actions` row in the API keys card, dark mode, 480px): `journey-options-layout.mjs`
+  - Layout (four cards, `#version`, `.actions` row in the API keys card, dark mode, 480px): `journey-options-layout.mjs`
 - Fixture: `fixtures/article.html`, served at `run.fixture()`. Element ids are the probes:
   - `title`, `intro`, `link-only`, `li-1`, `li-2`: should translate.
   - `btn`, `code`, `no-translate`: must not translate.
   - `far`: below the fold.
   - Add fixtures as new files in `fixtures/`, never edit a probe another journey relies on.
 - Image translation: fixtures `fixtures/manga.html` (`#page`), `fixtures/manga-spread.html` (`#a`, `#b` under a transparent cover, `#icon`) and `fixtures/manga-canvas.html` (`#c` canvas, stacked `#bg-low`/`#bg-blob` divs; started from the popup's `#images` button), overlay `llmt-image-layer` (open shadow root: `.region`, `.chip`, `.status`), mock regions `MOCK_IMAGE_REGIONS`, request helpers `hasImage` / `imageSizeOf`. The right-click is reached through the service worker's `globalThis.llmtTranslateImage(tabId, target)` debug hook (`target` is `{ kind: "src", srcUrl }` or `{ kind: "visible" }`). See [features/image-translation.md](features/image-translation.md).
+
+- Options page, name glossary card (`#glossaryCard`): `#glossarySearch`, role button `＋ 新增作品`; each work is a `.work` with a `.work-head` button (`aria-expanded`); its names are `.cell-input` fields keyed `data-key="<workId>|<source>|source|target"`, the add row `data-key="<workId>|new-source"` / `new-target`; learned names sit in `.review` behind role button `檢視`; role buttons `批次編輯` (`.bulk-text`), `匯入 CSV` (file chooser), `匯出 CSV` (download). `journey-options-glossary.mjs` edits every way and checks storage; its Wikipedia step serves the API from a fixture with `ctx.route` (the E2E build's `<all_urls>` grants the optional permission without a prompt).
+- Popup, glossary row (`#work`, `#workLink`, `#workNew` badge): names the page's work or offers to start one; opens `options.html#glossary=<id>` or `#glossary-new=<origin>|<title>` in a new tab. `journey-popup-glossary.mjs`.
+- Name glossary: stored under `glossary` in `chrome.storage.local` (write it from `run.sw` after launch: its `match.origins` needs the fixture server's origin). `journey-name-glossary.mjs` checks that the names reach the page-text and image prompts on matching pages only. It also checks learning: on a page in a work the Anthropic mock answers each request with a `[name]` line per `MOCK_LEARNED` entry (`harness.mjs`), and the journey reads the learned names back from storage.
 
 The keyboard shortcuts (`Alt+A`, `Alt+S`) cannot be driven: Chromium handles extension commands in browser UI, and CDP key events never reach it. Drive the popup instead, and report the shortcut path as not verified. The `chrome.commands.onCommand` handler reaches the same `toggleTab()` as the popup.
 

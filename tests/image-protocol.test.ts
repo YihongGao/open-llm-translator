@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { RegionLineParser, buildImagePrompt } from "../src/background/image-protocol";
+import { MAX_IMAGE_NAMES, RegionLineParser, buildImagePrompt } from "../src/background/image-protocol";
+import { learnInstruction } from "../src/background/protocol";
 
 function parseAll(chunks: string[], opts?: { truncated?: boolean }) {
   const p = new RegionLineParser();
@@ -7,6 +8,22 @@ function parseAll(chunks: string[], opts?: { truncated?: boolean }) {
 }
 
 describe("buildImagePrompt", () => {
+  it("lists the work's names, at most MAX_IMAGE_NAMES of them, and nothing without them", () => {
+    const names = Array.from({ length: MAX_IMAGE_NAMES + 5 }, (_, i) => ({ source: `名${i}`, target: `譯${i}` }));
+    const p = buildImagePrompt("zh-TW", 10, 10, names);
+    expect(p).toContain("名0 → 譯0");
+    expect(p).toContain(`名${MAX_IMAGE_NAMES - 1} → `);
+    expect(p).not.toContain(`名${MAX_IMAGE_NAMES} → `);
+    expect(buildImagePrompt("zh-TW", 10, 10)).not.toContain("<names>");
+  });
+
+  it("asks for the names the model translated only for a page in a work", () => {
+    expect(buildImagePrompt("zh-TW", 10, 10)).not.toContain("[name]");
+    const p = buildImagePrompt("zh-TW", 10, 10, []);
+    expect(p).not.toContain("Official renderings");
+    expect(p).toContain(learnInstruction("region"));
+  });
+
   it("asks whether each region's text sits in a bubble or on the artwork", () => {
     expect(buildImagePrompt("en", 10, 10)).toMatch(/"bubble"[^.]*"art"/);
   });
@@ -77,6 +94,16 @@ describe("RegionLineParser", () => {
   it("counts a dropped line toward the order, so a repeated list is still caught", () => {
     const out = parseAll(["[1] 0,0,10,10 | a\n[2] 0,0,10,10 |\n[1] 0,0,10,10 | again\n"]);
     expect(out.map((r) => r.text)).toEqual(["a"]);
+  });
+
+  it("collects [name] lines, also after a repeated list stopped the regions", () => {
+    const p = new RegionLineParser();
+    const out = [...p.push("[1] 0,0,10,10 | a\n[name] ヒンメル → 欣梅爾\n[1] 0,0,10,10 | again\n[name] ザイン → 贊恩\n"), ...p.end()];
+    expect(out.map((r) => r.text)).toEqual(["a"]);
+    expect(p.learned).toEqual([
+      { source: "ヒンメル", target: "欣梅爾" },
+      { source: "ザイン", target: "贊恩" },
+    ]);
   });
 
   it("allows gaps in the numbering", () => {

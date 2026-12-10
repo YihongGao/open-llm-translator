@@ -94,6 +94,7 @@ Translates the text of the current web page with a large language model chosen b
 | Host permission `https://api.anthropic.com/*` | Sends the text to translate to the Anthropic API with the user's own API key, only when the user has selected a Claude model. |
 | Host permission `https://api.openai.com/*` | Sends the text to translate to the OpenAI API with the user's own API key, only when the user has selected a GPT model. |
 | Host permission `https://generativelanguage.googleapis.com/*` | Sends the text to translate to the Google Gemini API with the user's own API key, only when the user has selected a Gemini model. |
+| Optional host permissions `https://ja.wikipedia.org/*`, `https://zh.wikipedia.org/*` | Requested only when the user clicks "Update from Wikipedia" on a name glossary in the settings page. The extension then looks up the work's title on Wikipedia's public API and reads the official Chinese renderings of its character names, so translations use them. Never requested otherwise; no user data other than the work title is sent. |
 
 **Are you using remote code?**：No, I am not using remote code.（所有 JS 都打包在 zip 裡，`npm run package` 會檢查 `eval`、`new Function`、`importScripts` 與遠端 `import()`）
 
