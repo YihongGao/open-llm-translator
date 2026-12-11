@@ -17,6 +17,7 @@ Right-clicking an image and choosing 翻譯這張圖片, or right-clicking the p
 - `img-not-found` a url the page no longer has, an image with less than 64 CSS px visible on a side, and an image inside an iframe each show a toast that says why.
 
 - `img-continuous` Alt+I or the popup button 漫畫翻譯 turns continuous mode on for the tab (again to turn it off). The button is a switch (`role="switch"`, `aria-checked` from the tab state's `images`) that shows the mode on, filled, while it is on. A pill at the bottom right (漫畫翻譯已開啟, with ✕) shows it. The pictures on screen are translated; after each page turn, once the pictures sit still for 400 ms, the newly on-screen ones (at least 90% visible) are translated with no key press. Translated pictures keep their overlay when they leave the screen, so going back costs no request. A missing key turns the mode off with the toast. Pictures taller than the screen are skipped. Fixture `manga-viewer.html`, journey `journey-image-continuous.mjs`; count requests with `run.calls.filter((c) => hasImage(c.body))`.
+- `img-site-test-page` the landing site's test page `site/manga/` (built by `scripts/build-site.mjs`, picture copied from `fixtures/manga.png`), which the store's reviewer instructions link to: the picture fits a 1366x657 viewport so continuous mode does not skip it, and 漫畫翻譯 translates it. Journey `journey-site-manga.mjs` builds the site and serves `dist-site/` itself.
 
 ## How to get to it (user POV)
 

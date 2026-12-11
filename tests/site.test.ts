@@ -12,6 +12,8 @@ const LANG_PAGES = { "zh-Hant-TW": "zh-tw/index.html", en: "en/index.html" } as 
 const GUIDE_PAGES = { "zh-Hant-TW": "zh-tw/gemini/index.html", en: "en/gemini/index.html" } as const;
 const PAGES = ["index.html", ...Object.values(LANG_PAGES), ...Object.values(GUIDE_PAGES)];
 const PRIVACY = "privacy/index.html";
+// The image translation test page that the store's reviewer instructions link to.
+const MANGA = "manga/index.html";
 
 const read = (page: string) => readFileSync(posix.join("dist-site", page), "utf8");
 const attrs = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1] ?? "");
@@ -52,7 +54,7 @@ describe("landing page build", () => {
     execFileSync(process.execPath, ["scripts/build-site.mjs"]);
   });
 
-  it.each([...PAGES, PRIVACY])("%s ships every local file it references", (page) => {
+  it.each([...PAGES, PRIVACY, MANGA])("%s ships every local file it references", (page) => {
     const html = read(page);
     const refs = [...attrs(html, /\b(?:href|src)="([^"#][^"]*)"/g), ...attrs(html, /\bfrom "(\.[^"]+)"/g)].filter(
       (r) => !/^(?:https?:|mailto:)/.test(r),
