@@ -2,13 +2,6 @@
 
 Developer Dashboard 各欄位要填的內容。理由類欄位用英文寫，給審查人員看；商店說明用繁中，給使用者看。
 
-送審前檢查：
-
-- [ ] `npm run package` 通過，上傳 `release/open-llm-translator-<version>.zip`
-- [ ] `public/manifest.json` 的 `version` 比上一次上傳的高
-- [ ] `docs/privacy-policy.md` 已合併進 `main`，Pages 已部署，隱私權政策網址（見下）能在瀏覽器開啟，`<contact email>` 已替換
-- [ ] 測試用 API key 已建立，放在有花費上限的 workspace（見「Test instructions」）
-
 ---
 
 ## Store listing
@@ -61,9 +54,9 @@ Developer Dashboard 各欄位要填的內容。理由類欄位用英文寫，給
 YouTube 與 Gemini 是 Google LLC 的商標，Claude 是 Anthropic PBC 的商標，OpenAI 與 GPT 是 OpenAI 的商標。本擴充功能與這些公司無關，也未經它們認可。
 ```
 
-**Category**：Tools（或 Productivity）
+**Category**：Tools
 
-**Language**：因為 manifest 的 `default_locale` 是 `en`，Dashboard 的預設語言要設成 English，並提供英文的 Detailed description（下方這份中文要翻成英文）。再另外加 Chinese (Traditional)、Chinese (Simplified) 與 Japanese 的在地化說明（沒補的語言顯示英文說明）。介面語言（en / ja / zh_CN / zh_TW）跟著瀏覽器，其他語言一律顯示英文。
+**Language**：預設 English（manifest 的 `default_locale` 是 `en`），另有 Chinese (Traditional)、Chinese (Simplified) 與 Japanese 的在地化說明。
 
 **Graphic assets**
 
@@ -96,7 +89,7 @@ Translates the text of the current web page with a large language model chosen b
 | Host permission `https://generativelanguage.googleapis.com/*` | Sends the text to translate to the Google Gemini API with the user's own API key, only when the user has selected a Gemini model. |
 | Optional host permissions `https://ja.wikipedia.org/*`, `https://zh.wikipedia.org/*` | Requested only when the user clicks "Update from Wikipedia" on a name glossary in the settings page. The extension then looks up the work's title on Wikipedia's public API and reads the official Chinese renderings of its character names, so translations use them. Never requested otherwise; no user data other than the work title is sent. |
 
-**Are you using remote code?**：No, I am not using remote code.（所有 JS 都打包在 zip 裡，`npm run package` 會檢查 `eval`、`new Function`、`importScripts` 與遠端 `import()`）
+**Are you using remote code?**：No, I am not using remote code.
 
 **Data usage — What user data do you plan to collect?**
 
@@ -106,13 +99,11 @@ Translates the text of the current web page with a large language model chosen b
 | Health information | 否 | |
 | Financial and payment information | 否 | |
 | Authentication information | **是** | 使用者的 LLM API key（只存在本機，只送到對應服務商） |
-| Personal communications | **是** | 見下方說明 |
+| Personal communications | **是** | 在 webmail 或聊天頁面上翻譯時，送出的文字可能包含私人訊息 |
 | Location | 否 | |
-| Web history | **是** | 送出所翻譯頁面的網域與路徑，保守起見申報 |
+| Web history | **是** | 送出所翻譯頁面的網域與路徑 |
 | User activity | 否 | |
 | Website content | **是** | 要翻譯的段落文字與頁面標題；YouTube 上開啟雙語字幕時，還有影片字幕文字 |
-
-說明：使用者在 webmail 或聊天頁面上按翻譯時，送出的文字可能包含私人訊息，所以「Personal communications」也勾選。多申報不會被罰，少申報才會被審查挑出來。
 
 **Certifications**：三項全部勾選
 
@@ -126,37 +117,22 @@ Translates the text of the current web page with a large language model chosen b
 https://yihonggao.github.io/open-llm-translator/privacy/
 ```
 
-這個頁面由 `scripts/build-site.mjs` 從 `docs/privacy-policy.md` 產生，`pages.yml` 在政策檔合併進 `main` 後部署；要改政策只改 Markdown。不用 github.com 的 blob 網址，因為 github.com 對非瀏覽器的請求會回 503/429，商店的爬蟲打不開。
-
 ---
 
 ## Test instructions
-
-測試用 key 的建議做法：在 Anthropic Console 為審查開一個獨立 workspace，設定低的月花費上限，在該 workspace 建 key。過審後不要 revoke，之後每次送審都會再用到。
 
 Username：留空
 
 Password：測試用 API key
 
-Additional instructions：
+Additional instructions（500 字元內）：
 
 ```
-This extension needs the user's own LLM API key. A test key for Anthropic with a small spend limit is in the Password field.
-
-The UI follows the browser's language: English, Japanese, Simplified or Traditional Chinese, and English for any other language. The steps below use the English labels; the Traditional Chinese labels are in parentheses.
-
-1. Right-click the toolbar icon and choose "Options" (選項).
-2. In "Model", keep the default "Claude Haiku 5.5". Set "Target language" to "繁體中文（台灣）" (a fresh install starts on the browser's language, English here, and an English page is not translated into English).
-3. Paste the key into "Anthropic API key", click "Save" (儲存), then "Test connection" (測試連線). A sample translation appears next to the buttons.
-4. Open an English article, for example https://kubernetes.io/docs/concepts/overview/
-5. Click the toolbar icon and press "Translate this page" (翻譯此頁), or press Alt+A (Option+A on macOS).
-   Traditional Chinese translations appear below each paragraph as they stream in.
-6. The popup button now reads "Show original" (顯示原文). Press it, or the shortcut, to hide the translations.
-7. To test YouTube subtitles, open https://www.youtube.com/watch?v=arj7oStGLkU (a TED talk with English subtitles).
-8. Click the toolbar icon and switch on "Bilingual subtitles" (雙語字幕), or press Alt+S (Option+S on macOS).
-   The English subtitles and their Traditional Chinese translation appear at the bottom of the player.
-
-9. To test image translation, open any page with a comic or manga image, right-click the image and choose "Translate this image" (翻譯這張圖片), or right-click the page and choose "Translate images on screen" (翻譯畫面上的圖片), or press Alt+I, or turn on "Manga translation" (漫畫翻譯) in the toolbar menu, then turn the page; press Alt+I again to stop. Translations are drawn over the speech bubbles; the chip at the image's top-right corner switches between the original and the translation. It uses the Anthropic key from step 3 (the image model is under "Image translation model" in the options).
-
-Without an API key, the popup shows "No API key set for Anthropic (Claude)." (尚未設定 Anthropic（Claude） 的 API key。), and the page shows the same notice with an "Open settings" (開啟設定) button.
+An Anthropic test API key is in Password.
+1. Right-click the toolbar icon > Options.
+2. Keep Claude Haiku 5.5. Set Target language to 繁體中文（台灣）.
+3. Paste the key into Anthropic API key. Click Save, then Test connection.
+4. Open https://kubernetes.io/docs/concepts/overview/, press Alt+A (Option+A on Mac): translations under paragraphs.
+5. Open https://youtu.be/arj7oStGLkU, press Alt+S: bilingual subtitles.
+6. On a manga page, press Alt+I: translations cover the bubbles.
 ```
