@@ -4,7 +4,9 @@
 // stylesheet the extension ships. lang.d.ts only types lang.js for the tests.
 // privacy/index.html is rendered from docs/privacy-policy.md, the single
 // source of the policy text, because the Chrome Web Store's crawler cannot
-// reach github.com blob pages.
+// reach github.com blob pages. manga/ is a test page for image translation,
+// linked from the store's reviewer instructions; its picture is the verify
+// skill's own synthetic comic page, copied rather than kept twice.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { renderMarkdown } from "./markdown.mjs";
 
@@ -64,4 +66,5 @@ mkdirSync(`${OUT}/icons`);
 cpSync("public/icons/icon-32.png", `${OUT}/icons/icon-32.png`);
 mkdirSync(`${OUT}/privacy`);
 writeFileSync(`${OUT}/privacy/index.html`, privacyPage(readFileSync("docs/privacy-policy.md", "utf8")));
+cpSync(".claude/skills/verify/fixtures/manga.png", `${OUT}/manga/page.png`);
 console.log(`built ${OUT}/`);

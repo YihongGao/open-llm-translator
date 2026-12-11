@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Image translation test page — Open LLM Translator</title>
+<link rel="icon" href="../icons/icon-32.png">
+<style>
+  body { margin: 0; background: #f3f5f3; color: #16191a; font: 15px/1.5 system-ui, sans-serif; }
+  p { max-width: 46rem; margin: 0 auto; padding: 10px 16px; text-align: center; }
+  a { color: #1a6342; }
+  kbd { font: .9em ui-monospace, monospace; padding: 0 .3em; border: 1px solid #cfd4cf; border-radius: 3px; background: #fff; }
+  /* Continuous mode skips a picture taller than the screen, so the page always fits the viewport's height. */
+  img { display: block; margin: 0 auto 16px; height: min(calc(100vh - 96px), 1280px); width: auto; max-width: 100%; object-fit: contain; box-shadow: 0 1px 4px #0003; }
+</style>
+</head>
+<body>
+<p>A test page for <a href="../">Open LLM Translator</a>'s image translation: a comic page drawn for testing, with Japanese speech bubbles. Press <kbd>Alt+I</kbd> (<kbd>Option+I</kbd> on macOS), or right-click the picture and choose “Translate this image”.</p>
+<img id="page" src="page.png" width="900" height="1280" alt="A test comic page: two panels with four Japanese speech bubbles">
+</body>
+</html>

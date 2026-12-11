@@ -12,6 +12,7 @@ on:
       - scripts/build-site.mjs
       - scripts/markdown.mjs
       - docs/privacy-policy.md
+      - .claude/skills/verify/fixtures/manga.png
       - .github/workflows/pages.yml
   workflow_dispatch:
 
