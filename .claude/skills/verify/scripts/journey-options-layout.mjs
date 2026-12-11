@@ -101,8 +101,8 @@ try {
   await opt.waitForSelector("#shortcutList li");
   const rows = await shortcutRows();
   check(
-    "[zh-TW] the shortcuts row lists both commands with their current keys",
-    JSON.stringify(rows) === JSON.stringify([["切換此頁翻譯", wantKeys["toggle-translation"] || "未設定"], ["切換 YouTube 雙語字幕", wantKeys["toggle-subtitles"] || "未設定"]]),
+    "[zh-TW] the shortcuts row lists every command with its current key",
+    JSON.stringify(rows) === JSON.stringify([["切換此頁翻譯", wantKeys["toggle-translation"] || "未設定"], ["切換 YouTube 雙語字幕", wantKeys["toggle-subtitles"] || "未設定"], ["開啟或關閉漫畫翻譯", wantKeys["translate-images"] || "未設定"]]),
     { rows, wantKeys },
   );
   const [shortcutsTab] = await Promise.all([run.ctx.waitForEvent("page"), opt.click("#changeShortcuts")]);
