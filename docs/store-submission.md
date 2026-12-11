@@ -47,7 +47,7 @@ Developer Dashboard 各欄位要填的內容。理由類欄位用英文寫，給
 在圖片上按右鍵，選「翻譯這張圖片」（例如漫畫頁）；若閱讀器擋掉右鍵選單，改按快捷鍵 Alt+I，或在工具列選單開啟「漫畫翻譯」（每翻一頁自動翻譯，再按一次關閉；canvas 與 CSS 背景圖畫的頁面也能翻）：Claude 讀出每個對話框的文字，譯文直接畫在對話框上，可一鍵切回原圖。需要 Anthropic API key；會將圖片或其截圖傳送給 Anthropic。
 
 【名稱對照表】
-為一部作品記下人名、地名的譯名，網頁和圖片裡的名稱每次都譯得一樣。目標語言是中文時，可從維基百科讀入官方譯名（按下時才請求讀取維基百科的權限）；翻譯時遇到的新名稱會自動記下，等您確認。
+為一部作品記下人名、地名的譯名，網頁和圖片裡的名稱每次都譯得一樣。目標語言是中文或英文時，可從維基百科讀入官方譯名（按下時才請求讀取維基百科的權限）；翻譯時遇到的新名稱會自動記下，等您確認。
 
 【使用方式】
 點工具列圖示開啟選單，按「翻譯此頁」；或直接按快捷鍵 Alt+A（macOS 為 Option+A）。
@@ -88,7 +88,7 @@ Turn on bilingual subtitles on a YouTube video: the original and the translation
 Right-click an image, such as a manga page, and choose "Translate this image". If the viewer blocks the right-click menu, press Alt+I instead, or turn on "Manga translation" in the toolbar menu: it translates each page you turn to, until you turn it off. Pages drawn on a canvas or as CSS background images work too. Claude reads the text in each speech bubble and the translation is drawn over it, with one click back to the original. Needs an Anthropic API key; the image, or a screenshot of it, is sent to Anthropic.
 
 [Name glossary]
-Keep a list of a work's character and place names, so they are translated the same way every time, in pages and in images. With a Chinese target it can fill the list from Wikipedia's official renderings (permission to read Wikipedia is asked only when you click). New names met while translating are noted for you to confirm.
+Keep a list of a work's character and place names, so they are translated the same way every time, in pages and in images. With a Chinese or English target it can fill the list from Wikipedia's official names (permission to read Wikipedia is asked only when you click). New names met while translating are noted for you to confirm.
 
 [How to use]
 Click the toolbar icon and press "Translate this page", or press Alt+A (Option+A on macOS).
@@ -144,10 +144,10 @@ Translates the text of the current web page with a large language model chosen b
 | `contextMenus` | Adds two entries to the right-click menu: "Translate this image" on images, and "Translate images on screen" on pages (some comic viewers cover images with transparent layers and cancel right-clicks on them, so the image entry cannot appear there). Choosing one, pressing the Alt+I shortcut or clicking the same item in the toolbar menu is the user's request to translate those images (the shortcut and the button give the same activeTab grant, for sites that cancel right-clicks, and turn on a mode that repeats this for each page the user turns to in that tab until the user turns it off or leaves the page): the extension then reads the image from the page, or takes a screenshot of the visible part of the tab (allowed by activeTab, which the click, the shortcut or the toolbar menu grants), sends it to the Anthropic API with the user's own key, and draws the returned translations over the image. The entries do nothing until the user chooses one. It shows no install warning. |
 | `storage` | Stores the user's settings (selected model, target language, interface language) and the API keys the user enters, in chrome.storage.local only (never synced). Access is restricted to extension pages with setAccessLevel(TRUSTED_CONTEXTS). |
 
-**Host permission justification**（Dashboard 只有這一格，涵蓋 `host_permissions` 與 `optional_host_permissions`）
+**Host permission justification**（Dashboard 上的「要求網站存取權限的理由」，只有這一格，涵蓋 `host_permissions` 與 `optional_host_permissions`，1000 字元內）
 
 ```
-Sends the text to translate to the provider the user selected, with the user's own API key, only when the user starts a translation: https://api.anthropic.com/* for Claude models and for image translation, https://api.openai.com/* for GPT models, https://generativelanguage.googleapis.com/* for Gemini models. The optional host permissions https://ja.wikipedia.org/* and https://zh.wikipedia.org/* are requested only when the user clicks "Update from Wikipedia" on a name glossary in the settings page. The extension then looks up the work's title on Wikipedia's public API and reads the official Chinese renderings of its character names, so translations use them. No user data other than the work title is sent to Wikipedia.
+Page translation calls exactly one of these LLM APIs, with the user's own API key, to translate the text the user asked to translate: api.anthropic.com when a Claude model is selected, api.openai.com when a GPT model is selected, and generativelanguage.googleapis.com when a Gemini model is selected. Image translation, which the user starts on an image, always uses api.anthropic.com. The optional host permissions ja.wikipedia.org, zh.wikipedia.org and en.wikipedia.org are requested only when the user clicks "Update from Wikipedia" on a name glossary in the settings page, and only Japanese plus the glossary's target language (Chinese or English); the extension then sends the work's title to Wikipedia's public API and reads the official names of its characters in that language. No other hosts are requested, and no content scripts run on any site by default.
 ```
 
 **Are you using remote code?**：No, I am not using remote code.

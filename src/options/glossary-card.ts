@@ -25,7 +25,7 @@ import {
 } from "../shared/glossary";
 import { t, type MessageKey } from "../shared/i18n";
 import { TARGET_LANGUAGES } from "../shared/settings";
-import { WIKIPEDIA_ORIGINS, fetchWikipediaNames, hasWikipediaNames } from "./wikipedia";
+import { fetchWikipediaNames, hasWikipediaNames, wikipediaOrigins } from "./wikipedia";
 
 type Child = Node | string | null | false;
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -363,12 +363,12 @@ function namesTable(work: Work, entries: NameEntry[]): HTMLElement {
 
 const fetching = new Set<string>();
 
-/** Where the Wikipedia names came from, and the button that reads them (Chinese targets only). */
+/** Where the Wikipedia names came from, and the button that reads them (Chinese and English targets). */
 function wikipediaControls(work: Work): Child[] {
   if (!hasWikipediaNames(work.targetLang)) return [];
   const update = async () => {
     // Asked on the click, so the user grants Wikipedia only if they use it.
-    if (!(await chrome.permissions.request({ origins: WIKIPEDIA_ORIGINS }))) return flash(work.id, t("glossaryWikiDenied"));
+    if (!(await chrome.permissions.request({ origins: wikipediaOrigins(work.targetLang) }))) return flash(work.id, t("glossaryWikiDenied"));
     fetching.add(work.id);
     render();
     try {

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeWikipedia, type Work } from "../src/shared/glossary";
-import { fetchWikipediaNames, namesFromArticle } from "../src/options/wikipedia";
+import { readFileSync } from "node:fs";
+import { fetchWikipediaNames, hasWikipediaNames, namesFromArticle, namesFromEnglishArticle, wikipediaOrigins } from "../src/options/wikipedia";
 
 // The shape of zh.wikipedia.org's parsed HTML for 葬送的芙莉蓮 (variant zh-tw), 2026-12-10, trimmed.
 const ARTICLE = `
@@ -49,6 +50,53 @@ describe("namesFromArticle", () => {
       { source: "リファ", target: "梨花" },
       { source: "リュウ", target: "劉" },
     ]);
+  });
+});
+
+// en.wikipedia.org's {{nihongo}} markup, as its character lists render it on 2026-12-11, trimmed:
+// List of Frieren characters, List of Jujutsu Kaisen characters, List of Spy × Family characters,
+// List of Demon Slayer: Kimetsu no Yaiba characters.
+const nihongo = (ja: string, romaji: string) =>
+  `<span style="font-weight: normal"> (<span title="Japanese-language text"><span lang="ja">${ja}</span></span>, <span title="Hepburn transliteration"><i lang="ja-Latn">${romaji}</i></span>)</span><sup class="reference"><a href="#n">[a]</a></sup>`;
+const EN_ARTICLE = `
+<dl><dt>Frieren${nihongo("フリーレン", "Furīren")}</dt>
+<dd>She earned the feared moniker "Frieren the Slayer"${nihongo("葬送のフリーレン", "Sōsō no Furīren")} long ago.</dd>
+<dt>Himmel${nihongo("ヒンメル", "Hinmeru")}</dt>
+<dt>Yuji Itadori${nihongo("虎杖 悠仁", "Itadori Yūji")}</dt>
+<dt>Kei Ai${nihongo("愛 恵", "Ai Kei")}</dt>
+<dt>Loid Forger${nihongo("ロイド・フォージャー", "Roido Fōjā")} / <b>Twilight</b>${nihongo("黄昏", "Tasogare")}</dt></dl>
+<p>The Demon Slayer Corps${nihongo("鬼殺隊", "Kisatsutai")} are an organization.</p>
+<dl><dt>Himmel the Hero${nihongo("ヒンメル", "Hinmeru")}</dt></dl>`;
+
+describe("namesFromEnglishArticle", () => {
+  it("reads each entry's name for its Japanese original, a full name's parts, and an alias, but no name mid-sentence", () => {
+    expect(namesFromEnglishArticle(EN_ARTICLE)).toEqual([
+      { source: "フリーレン", target: "Frieren" },
+      { source: "ヒンメル", target: "Himmel" },
+      { source: "虎杖悠仁", target: "Yuji Itadori" },
+      { source: "虎杖", target: "Itadori" },
+      { source: "悠仁", target: "Yuji" },
+      { source: "愛恵", target: "Kei Ai" },
+      { source: "ロイド・フォージャー", target: "Loid Forger" },
+      { source: "ロイド", target: "Loid" },
+      { source: "フォージャー", target: "Forger" },
+      { source: "黄昏", target: "Twilight" },
+      { source: "鬼殺隊", target: "Demon Slayer Corps" },
+    ]);
+  });
+});
+
+describe("Wikipedia's hosts", () => {
+  it("are asked per target language: Japanese to find the work, and the target's own", () => {
+    expect(wikipediaOrigins("zh-TW")).toEqual(["https://ja.wikipedia.org/*", "https://zh.wikipedia.org/*"]);
+    expect(wikipediaOrigins("en")).toEqual(["https://ja.wikipedia.org/*", "https://en.wikipedia.org/*"]);
+  });
+
+  it("are all optional host permissions in the manifest, or Chrome refuses the request", () => {
+    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
+    for (const lang of ["zh-TW", "zh-CN", "en", "ja", "ko"].filter(hasWikipediaNames)) {
+      expect(manifest.optional_host_permissions).toEqual(expect.arrayContaining(wikipediaOrigins(lang)));
+    }
   });
 });
 
@@ -113,7 +161,7 @@ describe("mergeWikipedia", () => {
 
 describe("fetchWikipediaNames", () => {
   // Answers the API calls the lookup makes, by the query each one sends.
-  function stubWikipedia(answers: { exact?: string; search: string[]; langlink?: Record<string, string> }) {
+  function stubWikipedia(answers: { exact?: string; search: string[]; langlink?: Record<string, string>; lists?: string[] }) {
     const asked: URLSearchParams[] = [];
     vi.stubGlobal("chrome", { runtime: { getManifest: () => ({ version: "0" }) } });
     vi.stubGlobal("fetch", async (url: string) => {
@@ -125,8 +173,8 @@ describe("fetchWikipediaNames", () => {
           const zh = q.get("titles") === "葬送のフリーレン" ? answers.exact : answers.langlink?.[q.get("titles")!];
           return { query: { pages: [{ langlinks: zh ? [{ title: zh }] : [] }] } };
         }
-        if (q.get("action") === "parse") return { parse: { text: ARTICLE } };
-        return { query: { pages: [] } };
+        if (q.get("action") === "parse") return { parse: { text: new URL(url).host === "en.wikipedia.org" ? EN_ARTICLE : ARTICLE } };
+        return { query: { pages: q.get("titles")!.split("|").map((title) => (answers.lists?.includes(title) ? { title } : { title, missing: true })) } };
       })();
       return new Response(JSON.stringify(body));
     });
@@ -145,6 +193,24 @@ describe("fetchWikipediaNames", () => {
     const found = await fetchWikipediaNames("薬屋のひとりごと～猫猫の後宮謎解き手帳～", "zh-TW");
     expect(found?.url).toBe(`https://zh.wikipedia.org/zh-tw/${encodeURIComponent("藥師少女的獨語")}`);
     expect(found?.names.length).toBeGreaterThan(0);
+  });
+
+  it("reads English names from the English article and its character list, for an English target", async () => {
+    const asked = stubWikipedia({ exact: "Frieren", search: [], lists: ["List of Frieren characters"] });
+    const found = await fetchWikipediaNames("葬送のフリーレン", "en");
+    expect(asked.find((q) => q.get("prop") === "langlinks")?.get("lllang")).toBe("en");
+    expect(asked.filter((q) => q.get("action") === "parse").map((q) => [q.get("page"), q.get("variant")])).toEqual([
+      ["Frieren", null],
+      ["List of Frieren characters", null],
+    ]);
+    expect(found?.url).toBe("https://en.wikipedia.org/wiki/Frieren");
+    expect(found?.names).toContainEqual({ source: "ヒンメル", target: "Himmel" });
+  });
+
+  it("looks for nothing for a target language with no Wikipedia names", async () => {
+    const asked = stubWikipedia({ exact: "x", search: [] });
+    expect(await fetchWikipediaNames("葬送のフリーレン", "ja")).toBeNull();
+    expect(asked).toEqual([]);
   });
 
   it("takes the article with the work's exact title without searching", async () => {

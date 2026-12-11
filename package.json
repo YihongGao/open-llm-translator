@@ -1,6 +1,6 @@
 {
   "name": "open-llm-translator",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Chrome extension: bilingual (immersive-style) page translation powered by LLMs",
   "license": "Apache-2.0",
