@@ -12,9 +12,18 @@ export const WIKIPEDIA_ORIGINS = ["https://ja.wikipedia.org/*", "https://zh.wiki
 const VARIANT: Record<string, string> = { "zh-TW": "zh-tw", "zh-CN": "zh-cn" };
 export const hasWikipediaNames = (targetLang: string) => targetLang in VARIANT;
 
-/** An original name: katakana (with ・ and ＝ between parts), the names a model transliterates its own way. */
-const ORIGINAL = "[ァ-ヿ・＝=]{2,30}";
-const PAIR = new RegExp(String.raw`(?:^|\n)\s*([^\s（(，。、：:\n]{1,20})\s*[（(](${ORIGINAL})[，、,）)／/\s]`, "g");
+/**
+ * An original name, written as articles give it after the rendering:
+ * - with katakana, the part a model transliterates its own way, kanji around it or not
+ *   (ヒンメル, 愛月イムリ; 讓驅魔師免於墮落, 2026-12-11);
+ * - kanji with its katakana reading next to it, the reading marking it as a name, and a title
+ *   after it ("梨花妃（梨花（リファ）妃"; 藥師少女的獨語, 2026-12-11). Both the kanji and the
+ *   reading become names, since a page may write either.
+ * Plain kanji is left out: without a reading, "譯名（原文" there is as often a term as a name.
+ */
+const WITH_KANA = "(?=[一-鿿々]*[ァ-ヿ])[一-鿿々ァ-ヿ・＝=]{2,30}";
+const WITH_READING = "([一-鿿々]{1,10})[（(]([ァ-ヿ・＝=]{2,30})[）)]([一-鿿]{0,2})";
+const PAIR = new RegExp(String.raw`(?:^|\n)\s*([^\s（(，。、：:\n]{1,20})\s*[（(](?:(${WITH_KANA})|${WITH_READING})[，、,）)／/\s]`, "g");
 /** A Chinese rendering: CJK only (with the name-part dots), no kana, Latin or digits. */
 const RENDERING = /^[一-鿿・·]{1,20}$/;
 
@@ -26,9 +35,19 @@ export function namesFromArticle(html: string): Name[] {
   for (const el of doc.body.querySelectorAll("p, li, dd, dt, h1, h2, h3, h4, h5, h6, td, th, div, br")) el.after("\n");
   const text = doc.body.textContent ?? "";
   const seen = new Map<string, string>();
-  for (const m of text.matchAll(PAIR)) {
-    const [target, source] = [m[1]!.trim(), m[2]!];
-    if (RENDERING.test(target) && !seen.has(source)) seen.set(source, target);
+  const add = (source: string, target: string) => void (seen.has(source) || seen.set(source, target));
+  for (const [, rendering, withKana, kanji, reading, title = ""] of text.matchAll(PAIR)) {
+    if (withKana) {
+      if (RENDERING.test(rendering!.trim())) add(withKana, rendering!.trim());
+      continue;
+    }
+    const target = rendering!.trim().slice(0, rendering!.trim().length - title.length);
+    // A kanji name renders character for character; a longer "rendering" is a sentence that opens
+    // like one ("本名虞淵（虞淵（グエン））").
+    if (!RENDERING.test(target) || Math.abs(target.length - kanji!.length) > 1) continue;
+    // A short reading ("シン") is also part of other words ("シンプル"), where it would be taken for the name.
+    if (reading!.length >= 3) add(reading!, target);
+    if (kanji !== target) add(kanji!, target);
   }
   return [...seen].map(([source, target]) => ({ source, target }));
 }

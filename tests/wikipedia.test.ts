@@ -24,6 +24,32 @@ describe("namesFromArticle", () => {
       { source: "アイゼン", target: "艾冉" },
     ]);
   });
+
+  // 讓驅魔師免於墮落 (zh-tw), 2026-12-11, trimmed: a name of kanji and katakana.
+  it("reads an original that mixes kanji and katakana, and skips one that is all kanji", () => {
+    const html = "<dl><dt>神父（神父，聲：齊藤壯馬）</dt><dd>本作主人公。</dd></dl><dl><dt>愛月音莉（愛月イムリ，聲：高橋李依）</dt></dl>";
+    expect(namesFromArticle(html)).toEqual([{ source: "愛月イムリ", target: "愛月音莉" }]);
+  });
+
+  // 藥師少女的獨語 (zh-tw), 2026-12-11, trimmed: kanji names with their katakana readings.
+  it("reads a kanji name by its reading too, and drops a title after it", () => {
+    const html = `
+<dl><dt>貓貓（猫猫（マオマオ），聲：悠木碧（電視動畫版））</dt>
+<dt>壬氏（壬氏（ジンシ），聲：大塚剛央）</dt>
+<dt>梨花妃（梨花（リファ）妃，聲：石川由依）</dt>
+<dt>劉醫官（劉（リュウ）医官）</dt>
+<dt>杏（杏（シン），聲：木下紗華）</dt>
+<dt>醫官（医官，聲：鹿糠光明）</dt>
+<dt>靜（靜（しずか））</dt></dl>
+<dl><dd>本名虞淵（虞淵（グエン）），負責診治後宮成員的中年男性宦官。</dd></dl>`;
+    expect(namesFromArticle(html)).toEqual([
+      { source: "マオマオ", target: "貓貓" },
+      { source: "猫猫", target: "貓貓" },
+      { source: "ジンシ", target: "壬氏" },
+      { source: "リファ", target: "梨花" },
+      { source: "リュウ", target: "劉" },
+    ]);
+  });
 });
 
 describe("namesFromArticle on broken markup", () => {
