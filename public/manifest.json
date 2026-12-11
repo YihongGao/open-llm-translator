@@ -17,7 +17,7 @@
     "https://api.openai.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
-  "optional_host_permissions": ["https://ja.wikipedia.org/*", "https://zh.wikipedia.org/*"],
+  "optional_host_permissions": ["https://ja.wikipedia.org/*", "https://zh.wikipedia.org/*", "https://en.wikipedia.org/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

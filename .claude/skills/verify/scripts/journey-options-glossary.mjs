@@ -191,6 +191,41 @@ try {
   g = await run.sw.evaluate(async () => (await chrome.storage.local.get("glossary")).glossary);
   const after = Object.fromEntries(g[0].entries.map((e) => [e.source, e.from]));
   check("updating again drops Wikipedia's names the article no longer has, and keeps the rest", after["フェルン"] === "wiki" && !("ザイン" in after) && !("シュタルク" in after), after);
+  await run.ctx.unroute(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/);
+
+  // 9a-4. An English target reads English Wikipedia: the work's article and "List of … characters".
+  const enHits = [];
+  await run.ctx.route(/^https:\/\/(ja|zh|en)\.wikipedia\.org\/w\/api\.php/, (route) => {
+    const u = new URL(route.request().url());
+    const p = Object.fromEntries(u.searchParams);
+    enHits.push(`${u.host} ${p.action} ${p.lllang ?? ""} ${p.titles ?? p.page ?? ""}`);
+    const nihongo = (ja, romaji) => ` (<span title="Japanese-language text"><span lang="ja">${ja}</span></span>, <i lang="ja-Latn">${romaji}</i>)`;
+    const body = u.host.startsWith("ja") ? { query: { pages: [{ title: p.titles, langlinks: p.lllang === "en" ? [{ lang: "en", title: "Frieren" }] : [] }] } }
+      : p.action === "query" ? { query: { pages: p.titles.split("|").map((t) => (t === "List of Frieren characters" ? { title: t } : { title: t, missing: true })) } }
+      : { parse: { text: p.page === "Frieren" ? `<dl><dt>Frieren<span>${nihongo("フリーレン", "Furīren")}</span></dt></dl>` : `<dl><dt>Himmel<span>${nihongo("ヒンメル", "Hinmeru")}</span></dt><dt>Fern<span>${nihongo("フェルン", "Ferun")}</span></dt></dl>` } };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await card.getByRole("button", { name: "＋ 新增作品" }).click();
+  const enForm = card.locator(".gl-form");
+  await enForm.locator('[data-key="|form-title"]').fill("葬送のフリーレン (EN)");
+  await enForm.locator('[data-key="|form-origins"]').fill("www.example.org");
+  await enForm.locator('[data-key="|form-lang"]').selectOption("en");
+  await enForm.getByRole("button", { name: "儲存" }).click();
+  g = await waitStored((g) => g.some((w) => w.targetLang === "en"), "English work");
+  const enWork = card.locator(".work", { hasText: "葬送のフリーレン (EN)" });
+  await enWork.getByRole("button", { name: "從維基百科更新" }).click();
+  g = await waitStored((g) => g.find((w) => w.targetLang === "en")?.wiki, "English wikipedia merged");
+  const en = g.find((w) => w.targetLang === "en");
+  const enNames = Object.fromEntries(en.entries.map((e) => [e.source, `${e.target}|${e.from}`]));
+  check("從維基百科更新 on an English work asks Japanese Wikipedia for the English article, then reads it and its character list", enHits.some((h) => h.includes("ja.wikipedia.org query en")) && enHits.some((h) => h.includes("en.wikipedia.org parse  Frieren")) && enHits.some((h) => h.includes("en.wikipedia.org parse  List of Frieren characters")) && !enHits.some((h) => h.startsWith("zh.")), enHits);
+  check("…and stores the English names as Wikipedia's", enNames["フリーレン"] === "Frieren|wiki" && enNames["ヒンメル"] === "Himmel|wiki" && enNames["フェルン"] === "Fern|wiki", enNames);
+  check("…linking the English article", (await enWork.locator(".wiki-src a").getAttribute("href")) === "https://en.wikipedia.org/wiki/Frieren", await enWork.locator(".wiki-src").innerText().catch(() => null));
+  await run.screenshot(page, "04c-wikipedia-en.png", { fullPage: true });
+  await enWork.getByRole("button", { name: "編輯", exact: true }).click();
+  page.once("dialog", (d) => void d.accept());
+  await card.getByRole("button", { name: "刪除作品" }).click();
+  g = await waitStored((g) => !g.some((w) => w.targetLang === "en"), "English work deleted");
+  await run.ctx.unroute(/^https:\/\/(ja|zh|en)\.wikipedia\.org\/w\/api\.php/);
 
   // 9b. Narrow and dark: the open card fits a 480px window.
   if ((await card.locator(".work-head").first().getAttribute("aria-expanded")) !== "true") await card.locator(".work-head").first().click();
