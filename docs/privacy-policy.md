@@ -32,7 +32,7 @@ Depending on the model you selected, the data goes to exactly one of these provi
 
 How the provider stores or uses this data is governed by your agreement with that provider under your API key, not by this extension. Nothing is sent from pages where you have not started a translation.
 
-Only when you click "Update from Wikipedia" on a name glossary in the extension's settings, the extension asks for your permission to read `ja.wikipedia.org` and `zh.wikipedia.org` (Chrome asks once), then sends the glossary's work title to Wikipedia, run by the Wikimedia Foundation (https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), to find the work's articles, and reads the character names from them. Nothing else is sent, and no API key is involved.
+Only when you click "Update from Wikipedia" on a name glossary in the extension's settings, the extension asks for your permission to read `ja.wikipedia.org` and, for the glossary's target language, `zh.wikipedia.org` or `en.wikipedia.org` (Chrome asks once for each), then sends the glossary's work title to Wikipedia, run by the Wikimedia Foundation (https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), to find the work's articles, and reads the character names from them. Nothing else is sent, and no API key is involved.
 
 ## What is stored on your device
 
@@ -89,7 +89,7 @@ Open LLM Translator（以下稱「本擴充功能」）用大型語言模型（L
 
 依您選的 model，資料只會送到以下其中一家（圖片一律送到 Anthropic）：Anthropic（`api.anthropic.com`）、OpenAI（`api.openai.com`）、Google（`generativelanguage.googleapis.com`）。服務商如何保存與使用這些資料，依您和該服務商之間的 API 條款而定。沒有開始翻譯的頁面，不會送出任何資料。
 
-只有在您於設定頁的名稱對照表按「從維基百科更新」時，本擴充功能才會請求讀取 `ja.wikipedia.org` 與 `zh.wikipedia.org` 的權限（Chrome 只會詢問一次），再把該對照表的作品名稱送到由 Wikimedia 基金會營運的維基百科（https://foundation.wikimedia.org/wiki/Policy:Privacy_policy），以找到該作品的條目並讀出其中的角色名稱。不會送出其他資料，也不涉及 API key。
+只有在您於設定頁的名稱對照表按「從維基百科更新」時，本擴充功能才會請求讀取 `ja.wikipedia.org`，以及依對照表的目標語言讀取 `zh.wikipedia.org` 或 `en.wikipedia.org` 的權限（Chrome 對每個網站只會詢問一次），再把該對照表的作品名稱送到由 Wikimedia 基金會營運的維基百科（https://foundation.wikimedia.org/wiki/Policy:Privacy_policy），以找到該作品的條目並讀出其中的角色名稱。不會送出其他資料，也不涉及 API key。
 
 ## 存在您電腦上的資料
 

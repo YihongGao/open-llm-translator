@@ -8,6 +8,7 @@ import {
   parseUiLanguage,
   setUiLanguage,
   t,
+  type MessageKey,
 } from "../shared/i18n";
 import type { TestConnectionResult } from "../shared/messages";
 import { PRIVACY_URL, keySecurityDocUrl, siteUrl } from "../shared/site";
@@ -70,17 +71,22 @@ const keyInputs = PROVIDERS.map((p) => {
 
 for (const l of TARGET_LANGUAGES) targetLang.add(new Option(l.label, l.tag));
 
-const SHORTCUT_COMMANDS = [
-  { name: "toggle-translation", label: "cmdTogglePage" },
-  { name: "toggle-subtitles", label: "cmdToggleSubtitles" },
-] as const;
 const shortcutList = $<HTMLUListElement>("shortcutList");
 
-/** Lists each command with the key Chrome has bound to it now; the user changes them on chrome://extensions/shortcuts. */
+/**
+ * Lists every command in the manifest with the key Chrome has bound to it now; the user changes
+ * them on chrome://extensions/shortcuts. Each label is the message its manifest description names
+ * ("__MSG_cmdTogglePage__"), read through t() so it follows the UI language setting. The packaged
+ * manifest.json is read as written: getManifest() gives the descriptions already localized to the
+ * browser's language, and the commands in another order.
+ */
 async function renderShortcuts(): Promise<void> {
   const commands = await chrome.commands.getAll();
+  const manifest: chrome.runtime.Manifest = await (await fetch(chrome.runtime.getURL("manifest.json"))).json();
+  const declared = Object.entries(manifest.commands ?? {});
   shortcutList.replaceChildren(
-    ...SHORTCUT_COMMANDS.map(({ name, label }) => {
+    ...declared.map(([name, { description = "" }]) => {
+      const label = description.replace(/^__MSG_(\w+)__$/, "$1") as MessageKey;
       const key = commands.find((c) => c.name === name)?.shortcut;
       const kbd = document.createElement("kbd");
       kbd.textContent = key || t("optionsShortcutNotSet");
