@@ -157,6 +157,41 @@ try {
   check("…and says what it read, and where from", (await card.innerText()).includes("已從維基百科讀取 4 筆（新增 1 筆）") && (await card.locator(".wiki-src a").getAttribute("href")) === "https://zh.wikipedia.org/zh-tw/%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%93%AE", await card.locator(".wiki-src").innerText().catch(() => null));
   await run.screenshot(page, "04b-wikipedia.png", { fullPage: true });
 
+  // 9a-2. No article titled as the work, and the search's only hit is a voice actor's page (whose
+  // role list once filled a glossary): nothing is taken.
+  await run.ctx.unroute(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/);
+  const asked = [];
+  await run.ctx.route(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/, (route) => {
+    const p = Object.fromEntries(new URL(route.request().url()).searchParams);
+    asked.push(p.action);
+    const body = p.list === "search" ? { query: { search: [{ title: "中村悠一" }] } }
+      : p.titles === "中村悠一" ? { query: { pages: [{ title: "中村悠一", langlinks: [{ lang: "zh", title: "中村悠一" }] }] } }
+      : p.prop === "langlinks" ? { query: { pages: [{ title: p.titles }] } }
+      : { parse: { text: "<dl><dt>魔法少年賈修（ツァオロン，役）</dt></dl>" } };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  });
+  const before = JSON.stringify(g[0].entries);
+  await card.getByRole("button", { name: "從維基百科更新" }).click();
+  await card.getByText("找不到列有這部作品名稱的維基百科條目", { exact: false }).waitFor();
+  g = await run.sw.evaluate(async () => (await chrome.storage.local.get("glossary")).glossary);
+  check("a search hit that is not the work is not read, and the glossary is unchanged", !asked.includes("parse") && JSON.stringify(g[0].entries) === before, asked);
+
+  // 9a-3. Updating again from an article with fewer names drops Wikipedia's names it no longer has.
+  await run.ctx.unroute(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/);
+  await run.ctx.route(/^https:\/\/(ja|zh)\.wikipedia\.org\/w\/api\.php/, (route) => {
+    const u = new URL(route.request().url());
+    const p = Object.fromEntries(u.searchParams);
+    const body = u.host.startsWith("ja") ? { query: { pages: [{ title: p.titles, langlinks: [{ lang: "zh", title: "葬送的芙莉蓮" }] }] } }
+      : p.action === "query" ? { query: { pages: p.titles.split("|").map((t) => ({ title: t, missing: true })) } }
+      : { parse: { text: "<dl><dt>費倫（フェルン，Fern）</dt></dl>" } };
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await card.getByRole("button", { name: "從維基百科更新" }).click();
+  await card.getByText("已從維基百科讀取 1 筆", { exact: false }).waitFor();
+  g = await run.sw.evaluate(async () => (await chrome.storage.local.get("glossary")).glossary);
+  const after = Object.fromEntries(g[0].entries.map((e) => [e.source, e.from]));
+  check("updating again drops Wikipedia's names the article no longer has, and keeps the rest", after["フェルン"] === "wiki" && !("ザイン" in after) && !("シュタルク" in after), after);
+
   // 9b. Narrow and dark: the open card fits a 480px window.
   if ((await card.locator(".work-head").first().getAttribute("aria-expanded")) !== "true") await card.locator(".work-head").first().click();
   await card.getByRole("button", { name: "批次編輯" }).click();

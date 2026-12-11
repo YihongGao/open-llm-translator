@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeWikipedia, type Work } from "../src/shared/glossary";
-import { namesFromArticle } from "../src/options/wikipedia";
+import { fetchWikipediaNames, namesFromArticle } from "../src/options/wikipedia";
 
 // The shape of zh.wikipedia.org's parsed HTML for 葬送的芙莉蓮 (variant zh-tw), 2026-12-10, trimmed.
 const ARTICLE = `
@@ -22,6 +22,32 @@ describe("namesFromArticle", () => {
       { source: "ヒンメル", target: "欣梅爾" },
       { source: "ハイター", target: "海塔" },
       { source: "アイゼン", target: "艾冉" },
+    ]);
+  });
+
+  // 讓驅魔師免於墮落 (zh-tw), 2026-12-11, trimmed: a name of kanji and katakana.
+  it("reads an original that mixes kanji and katakana, and skips one that is all kanji", () => {
+    const html = "<dl><dt>神父（神父，聲：齊藤壯馬）</dt><dd>本作主人公。</dd></dl><dl><dt>愛月音莉（愛月イムリ，聲：高橋李依）</dt></dl>";
+    expect(namesFromArticle(html)).toEqual([{ source: "愛月イムリ", target: "愛月音莉" }]);
+  });
+
+  // 藥師少女的獨語 (zh-tw), 2026-12-11, trimmed: kanji names with their katakana readings.
+  it("reads a kanji name by its reading too, and drops a title after it", () => {
+    const html = `
+<dl><dt>貓貓（猫猫（マオマオ），聲：悠木碧（電視動畫版））</dt>
+<dt>壬氏（壬氏（ジンシ），聲：大塚剛央）</dt>
+<dt>梨花妃（梨花（リファ）妃，聲：石川由依）</dt>
+<dt>劉醫官（劉（リュウ）医官）</dt>
+<dt>杏（杏（シン），聲：木下紗華）</dt>
+<dt>醫官（医官，聲：鹿糠光明）</dt>
+<dt>靜（靜（しずか））</dt></dl>
+<dl><dd>本名虞淵（虞淵（グエン）），負責診治後宮成員的中年男性宦官。</dd></dl>`;
+    expect(namesFromArticle(html)).toEqual([
+      { source: "マオマオ", target: "貓貓" },
+      { source: "猫猫", target: "貓貓" },
+      { source: "ジンシ", target: "壬氏" },
+      { source: "リファ", target: "梨花" },
+      { source: "リュウ", target: "劉" },
     ]);
   });
 });
@@ -64,5 +90,66 @@ describe("mergeWikipedia", () => {
       { source: "シュタルク", target: "修塔爾克", from: "wiki" },
     ]);
     expect(next.wiki).toEqual({ url: "https://zh.wikipedia.org/zh-tw/x", fetchedAt: 1 });
+  });
+
+  it("drops Wikipedia's names that the new article no longer has, keeping typed and learned ones", () => {
+    const stale: Work = {
+      ...work,
+      entries: [
+        { source: "ツァオロン", target: "魔法少年賈修", from: "wiki" },
+        { source: "ヒンメル", target: "辛美爾", from: "user", wiki: "魔法少年賈修" },
+        { source: "アイゼン", target: "艾森", from: "auto" },
+      ],
+    };
+    const { work: next, added } = mergeWikipedia(stale, [{ source: "フェルン", target: "菲倫" }], "https://zh.wikipedia.org/zh-tw/y", 2);
+    expect(added).toBe(1);
+    expect(next.entries).toEqual([
+      { source: "ヒンメル", target: "辛美爾", from: "user" },
+      { source: "アイゼン", target: "艾森", from: "auto" },
+      { source: "フェルン", target: "菲倫", from: "wiki" },
+    ]);
+  });
+});
+
+describe("fetchWikipediaNames", () => {
+  // Answers the API calls the lookup makes, by the query each one sends.
+  function stubWikipedia(answers: { exact?: string; search: string[]; langlink?: Record<string, string> }) {
+    const asked: URLSearchParams[] = [];
+    vi.stubGlobal("chrome", { runtime: { getManifest: () => ({ version: "0" }) } });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const q = new URL(url).searchParams;
+      asked.push(q);
+      const body = (() => {
+        if (q.get("list") === "search") return { query: { search: answers.search.map((title) => ({ title })) } };
+        if (q.get("prop") === "langlinks") {
+          const zh = q.get("titles") === "葬送のフリーレン" ? answers.exact : answers.langlink?.[q.get("titles")!];
+          return { query: { pages: [{ langlinks: zh ? [{ title: zh }] : [] }] } };
+        }
+        if (q.get("action") === "parse") return { parse: { text: ARTICLE } };
+        return { query: { pages: [] } };
+      })();
+      return new Response(JSON.stringify(body));
+    });
+    return asked;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes no search hit that is not the work", async () => {
+    const asked = stubWikipedia({ search: ["中村悠一"], langlink: { 中村悠一: "中村悠一" } });
+    expect(await fetchWikipediaNames("天狼の剣", "zh-TW")).toBeNull();
+    expect(asked.some((q) => q.get("action") === "parse")).toBe(false);
+  });
+
+  it("takes the first search hit whose title is the work's", async () => {
+    stubWikipedia({ search: ["中村悠一", "薬屋のひとりごと"], langlink: { 薬屋のひとりごと: "藥師少女的獨語" } });
+    const found = await fetchWikipediaNames("薬屋のひとりごと～猫猫の後宮謎解き手帳～", "zh-TW");
+    expect(found?.url).toBe(`https://zh.wikipedia.org/zh-tw/${encodeURIComponent("藥師少女的獨語")}`);
+    expect(found?.names.length).toBeGreaterThan(0);
+  });
+
+  it("takes the article with the work's exact title without searching", async () => {
+    const asked = stubWikipedia({ exact: "葬送的芙莉蓮", search: [] });
+    expect((await fetchWikipediaNames("葬送のフリーレン", "zh-TW"))?.names.length).toBeGreaterThan(0);
+    expect(asked.some((q) => q.get("list") === "search")).toBe(false);
   });
 });
