@@ -7,6 +7,10 @@
     "message": "Toggle translation on this page",
     "description": "Keyboard command description"
   },
+  "cmdTranslateImages": {
+    "message": "Turn manga translation on or off",
+    "description": "Keyboard command description"
+  },
   "cmdToggleSubtitles": {
     "message": "Toggle YouTube bilingual subtitles",
     "description": "Keyboard command description"
@@ -99,11 +103,11 @@
   "popupShowOriginal": {
     "message": "Show original"
   },
-  "popupSubsOn": {
-    "message": "Turn on bilingual subtitles"
+  "popupSubtitles": {
+    "message": "Bilingual subtitles"
   },
-  "popupSubsOff": {
-    "message": "Turn off bilingual subtitles"
+  "popupTranslateImages": {
+    "message": "Manga translation"
   },
   "popupWithShortcut": {
     "message": "$label$ ($shortcut$)",
@@ -581,5 +585,350 @@
   "linkPrivacy": {
     "message": "Privacy policy",
     "description": "Link to the privacy policy page"
+  },
+  "menuTranslateImage": {
+    "message": "Translate this image"
+  },
+  "menuTranslateVisibleImages": {
+    "message": "Translate images on screen"
+  },
+  "imageStatusTranslating": {
+    "message": "Translating…"
+  },
+  "imageStatusDone": {
+    "message": "$count$ text regions translated",
+    "description": "Chip on a translated image; count is the number of text regions",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageStatusPartial": {
+    "message": "$count$ text regions translated (visible part only)",
+    "description": "Like imageStatusDone, when only the visible part of the image was translated",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageStatusNone": {
+    "message": "No text found"
+  },
+  "imageStatusFailed": {
+    "message": "Failed",
+    "description": "Chip on an image whose translation failed; the reason is in a notice"
+  },
+  "imageShowOriginal": {
+    "message": "Show original",
+    "description": "Chip button: hide the translation boxes"
+  },
+  "imageShowTranslation": {
+    "message": "Show translation",
+    "description": "Chip button: show the translation boxes again"
+  },
+  "imageRemove": {
+    "message": "Remove translation",
+    "description": "Chip button: remove the translation from this image"
+  },
+  "imageAutoOn": {
+    "message": "Manga translation is on",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "Manga translation is on · $shortcut$ to stop",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "Stop manga translation",
+    "description": "Indicator button: turn continuous image translation off"
+  },
+  "toastImageFailed": {
+    "message": "Can't translate this image: $message$",
+    "description": "Notice when image translation cannot run or fails; message is the reason",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageErrNeedAnthropicKey": {
+    "message": "Image translation needs an Anthropic (Claude) API key"
+  },
+  "imageErrIframe": {
+    "message": "Images inside an iframe are not supported yet"
+  },
+  "imageErrNotFound": {
+    "message": "Can't find this image on the page"
+  },
+  "imageErrNotVisible": {
+    "message": "Too little of the image is visible. Scroll so more of it is on screen, then try again"
+  },
+  "imageErrNoneOnScreen": {
+    "message": "No translatable image on screen"
+  },
+  "imageErrCapture": {
+    "message": "Couldn't capture the page: $message$",
+    "description": "message is the browser's error",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageErrDeclined": {
+    "message": "The model declined to translate this image"
+  },
+  "optionsImageModel": {
+    "message": "Image translation model",
+    "description": "Options page label for the model used to translate images"
+  },
+  "optionsImageModelHint": {
+    "message": "Right-click an image, or the page, to translate images. Image translation supports Claude only and uses the Anthropic API key. The image you see, or a screenshot of it, is sent to Anthropic."
+  },
+  "glossarySection": {
+    "message": "Name glossary"
+  },
+  "glossaryHint": {
+    "message": "Names in a work are translated as listed here. Names you type come first, then Wikipedia's; names learned while translating are used only where neither has one."
+  },
+  "glossarySearch": {
+    "message": "Search names (original or translation)"
+  },
+  "glossaryAddWork": {
+    "message": "Add work"
+  },
+  "glossaryEmpty": {
+    "message": "No glossaries yet. Add a work to start one."
+  },
+  "glossaryNoMatch": {
+    "message": "No names match."
+  },
+  "glossaryCount": {
+    "message": "$count$ names",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "$count$ new names",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "Applies to"
+  },
+  "glossaryTitleRule": {
+    "message": "title contains “$text$”",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "every page"
+  },
+  "glossaryEditWork": {
+    "message": "Edit"
+  },
+  "glossaryDeleteWork": {
+    "message": "Delete work"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "Delete the glossary for “$title$”?",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "$count$ new names were learned while translating. They are used as the model wrote them until you confirm them.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "Review"
+  },
+  "glossaryReviewHide": {
+    "message": "Hide"
+  },
+  "glossaryConfirm": {
+    "message": "Confirm"
+  },
+  "glossaryConfirmAll": {
+    "message": "Confirm all"
+  },
+  "glossaryDelete": {
+    "message": "Delete"
+  },
+  "glossaryDeleteAll": {
+    "message": "Delete all"
+  },
+  "glossaryDeleteName": {
+    "message": "Delete $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "Original"
+  },
+  "glossaryColTarget": {
+    "message": "Translation"
+  },
+  "glossaryColFrom": {
+    "message": "Source"
+  },
+  "glossaryFromUser": {
+    "message": "Yours"
+  },
+  "glossaryFromWiki": {
+    "message": "Wikipedia"
+  },
+  "glossaryFromAuto": {
+    "message": "Learned"
+  },
+  "glossaryWikiWas": {
+    "message": "Wikipedia: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "Restore"
+  },
+  "glossarySeen": {
+    "message": "Seen on: $page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "Add"
+  },
+  "glossaryBulk": {
+    "message": "Bulk edit"
+  },
+  "glossaryBulkHint": {
+    "message": "One name per line: original=translation. You can paste from a spreadsheet."
+  },
+  "glossaryApply": {
+    "message": "Apply"
+  },
+  "glossaryCancel": {
+    "message": "Cancel"
+  },
+  "glossaryImportCsv": {
+    "message": "Import CSV"
+  },
+  "glossaryExportCsv": {
+    "message": "Export CSV"
+  },
+  "glossaryImported": {
+    "message": "Imported $count$ names.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "Work"
+  },
+  "glossarySites": {
+    "message": "Sites"
+  },
+  "glossarySitesHint": {
+    "message": "One per line, e.g. https://www.example.com"
+  },
+  "glossaryTitleIncludes": {
+    "message": "Page title contains"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "Leave empty for every page of these sites."
+  },
+  "glossaryLang": {
+    "message": "Language"
+  },
+  "glossarySave": {
+    "message": "Save"
+  },
+  "glossaryNeedSite": {
+    "message": "Add at least one site."
+  },
+  "glossaryWikiUpdate": {
+    "message": "Update from Wikipedia"
+  },
+  "glossaryWikiBusy": {
+    "message": "Reading Wikipedia…"
+  },
+  "glossaryWikiSource": {
+    "message": "From Wikipedia, $date$:",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "Read $count$ names from Wikipedia ($added$ new).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "Found no Wikipedia article with names for this work. The original title works best, e.g. 葬送のフリーレン."
+  },
+  "glossaryWikiDenied": {
+    "message": "Reading Wikipedia needs your permission; it was not given."
+  },
+  "glossaryWikiFailed": {
+    "message": "Could not read Wikipedia: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupGlossaryFor": {
+    "message": "Names: $title$ ($count$)",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "+ Name glossary for this work"
   }
 }

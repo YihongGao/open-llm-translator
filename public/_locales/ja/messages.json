@@ -5,6 +5,9 @@
   "cmdTogglePage": {
     "message": "このページの翻訳を切り替え"
   },
+  "cmdTranslateImages": {
+    "message": "漫画翻訳をオン・オフ"
+  },
   "cmdToggleSubtitles": {
     "message": "YouTube の対訳字幕を切り替え"
   },
@@ -91,11 +94,11 @@
   "popupShowOriginal": {
     "message": "原文を表示"
   },
-  "popupSubsOn": {
-    "message": "対訳字幕をオンにする"
+  "popupSubtitles": {
+    "message": "対訳字幕"
   },
-  "popupSubsOff": {
-    "message": "対訳字幕をオフにする"
+  "popupTranslateImages": {
+    "message": "漫画翻訳"
   },
   "popupWithShortcut": {
     "message": "$label$（$shortcut$）",
@@ -542,5 +545,341 @@
   },
   "linkPrivacy": {
     "message": "プライバシーポリシー"
+  },
+  "menuTranslateImage": {
+    "message": "この画像を翻訳"
+  },
+  "menuTranslateVisibleImages": {
+    "message": "画面上の画像を翻訳"
+  },
+  "imageStatusTranslating": {
+    "message": "翻訳中…"
+  },
+  "imageStatusDone": {
+    "message": "$count$ 件のテキストを翻訳",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageStatusPartial": {
+    "message": "$count$ 件のテキストを翻訳（見えている部分のみ）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageStatusNone": {
+    "message": "テキストが見つかりません"
+  },
+  "imageStatusFailed": {
+    "message": "失敗しました"
+  },
+  "imageShowOriginal": {
+    "message": "原文を表示"
+  },
+  "imageShowTranslation": {
+    "message": "翻訳を表示"
+  },
+  "imageRemove": {
+    "message": "翻訳を削除"
+  },
+  "imageAutoOn": {
+    "message": "漫画翻訳オン",
+    "description": "Indicator on the page while continuous image translation is on, when no shortcut is set"
+  },
+  "imageAutoOnWithShortcut": {
+    "message": "漫画翻訳オン・$shortcut$ で停止",
+    "description": "Indicator on the page while continuous image translation is on; shortcut is the key that turns it off",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageAutoStop": {
+    "message": "漫画翻訳を停止",
+    "description": "Indicator button: turn continuous image translation off"
+  },
+  "toastImageFailed": {
+    "message": "この画像を翻訳できません：$message$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageErrNeedAnthropicKey": {
+    "message": "画像の翻訳には Anthropic（Claude）の API キーが必要です"
+  },
+  "imageErrIframe": {
+    "message": "iframe 内の画像にはまだ対応していません"
+  },
+  "imageErrNotFound": {
+    "message": "ページ上でこの画像が見つかりません"
+  },
+  "imageErrNotVisible": {
+    "message": "画像がほとんど見えていません。もっと画面に収まるようスクロールして、もう一度お試しください"
+  },
+  "imageErrNoneOnScreen": {
+    "message": "画面上に翻訳できる画像がありません"
+  },
+  "imageErrCapture": {
+    "message": "ページを取得できませんでした：$message$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "imageErrDeclined": {
+    "message": "モデルがこの画像の翻訳を拒否しました"
+  },
+  "optionsImageModel": {
+    "message": "画像翻訳のモデル"
+  },
+  "optionsImageModelHint": {
+    "message": "画像または画面を右クリックして翻訳します。画像翻訳は Claude のみ対応で、Anthropic の API キーを使います。見えている画像、またはそのスクリーンショットが Anthropic に送信されます。"
+  },
+  "glossarySection": {
+    "message": "名前の対訳表"
+  },
+  "glossaryHint": {
+    "message": "作品の人名・地名はここの訳で翻訳されます。手入力した訳が最優先、次に Wikipedia の訳です。翻訳中に覚えた名前は、そのどちらにもないときだけ使われます。"
+  },
+  "glossarySearch": {
+    "message": "名前を検索（原文または訳）"
+  },
+  "glossaryAddWork": {
+    "message": "作品を追加"
+  },
+  "glossaryEmpty": {
+    "message": "対訳表はまだありません。作品を追加してください。"
+  },
+  "glossaryNoMatch": {
+    "message": "一致する名前はありません。"
+  },
+  "glossaryCount": {
+    "message": "$count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryNewBadge": {
+    "message": "新しい名前 $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAppliesTo": {
+    "message": "適用先"
+  },
+  "glossaryTitleRule": {
+    "message": "タイトルに「$text$」",
+    "placeholders": {
+      "text": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAnyTitle": {
+    "message": "すべてのページ"
+  },
+  "glossaryEditWork": {
+    "message": "編集"
+  },
+  "glossaryDeleteWork": {
+    "message": "作品を削除"
+  },
+  "glossaryConfirmDeleteWork": {
+    "message": "「$title$」の対訳表を削除しますか？",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReviewText": {
+    "message": "翻訳中に新しい名前を $count$ 件覚えました。確定するまではモデルの訳のまま使われます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryReview": {
+    "message": "確認する"
+  },
+  "glossaryReviewHide": {
+    "message": "閉じる"
+  },
+  "glossaryConfirm": {
+    "message": "確定"
+  },
+  "glossaryConfirmAll": {
+    "message": "すべて確定"
+  },
+  "glossaryDelete": {
+    "message": "削除"
+  },
+  "glossaryDeleteAll": {
+    "message": "すべて削除"
+  },
+  "glossaryDeleteName": {
+    "message": "$name$ を削除",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryColSource": {
+    "message": "原文"
+  },
+  "glossaryColTarget": {
+    "message": "訳"
+  },
+  "glossaryColFrom": {
+    "message": "出典"
+  },
+  "glossaryFromUser": {
+    "message": "手入力"
+  },
+  "glossaryFromWiki": {
+    "message": "Wikipedia"
+  },
+  "glossaryFromAuto": {
+    "message": "自動"
+  },
+  "glossaryWikiWas": {
+    "message": "Wikipedia：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryRevert": {
+    "message": "元に戻す"
+  },
+  "glossarySeen": {
+    "message": "出現：$page$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryAddEntry": {
+    "message": "追加"
+  },
+  "glossaryBulk": {
+    "message": "一括編集"
+  },
+  "glossaryBulkHint": {
+    "message": "1 行に 1 件「原文=訳」。表計算ソフトから貼り付けられます。"
+  },
+  "glossaryApply": {
+    "message": "適用"
+  },
+  "glossaryCancel": {
+    "message": "キャンセル"
+  },
+  "glossaryImportCsv": {
+    "message": "CSV を読み込む"
+  },
+  "glossaryExportCsv": {
+    "message": "CSV に書き出す"
+  },
+  "glossaryImported": {
+    "message": "$count$ 件を読み込みました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWorkTitle": {
+    "message": "作品名"
+  },
+  "glossarySites": {
+    "message": "サイト"
+  },
+  "glossarySitesHint": {
+    "message": "1 行に 1 つ（例：https://www.example.com）"
+  },
+  "glossaryTitleIncludes": {
+    "message": "ページタイトルに含む語"
+  },
+  "glossaryTitleIncludesHint": {
+    "message": "空欄ならこれらのサイトのすべてのページに使います。"
+  },
+  "glossaryLang": {
+    "message": "言語"
+  },
+  "glossarySave": {
+    "message": "保存"
+  },
+  "glossaryNeedSite": {
+    "message": "サイトを 1 つ以上入力してください。"
+  },
+  "glossaryWikiUpdate": {
+    "message": "Wikipedia から更新"
+  },
+  "glossaryWikiBusy": {
+    "message": "Wikipedia を読み込み中…"
+  },
+  "glossaryWikiSource": {
+    "message": "Wikipedia より（$date$）：",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryWikiDone": {
+    "message": "Wikipedia から $count$ 件を読み込みました（新規 $added$ 件）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "added": {
+        "content": "$2"
+      }
+    }
+  },
+  "glossaryWikiNone": {
+    "message": "この作品の名前が載った Wikipedia の記事は見つかりませんでした。原題（例：葬送のフリーレン）で探すのが確実です。"
+  },
+  "glossaryWikiDenied": {
+    "message": "Wikipedia の読み込みには許可が必要ですが、許可されませんでした。"
+  },
+  "glossaryWikiFailed": {
+    "message": "Wikipedia を読み込めませんでした：$error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupGlossaryFor": {
+    "message": "名前：$title$（$count$ 件）",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupGlossaryCreate": {
+    "message": "＋ この作品の名前の対訳表を作る"
   }
 }

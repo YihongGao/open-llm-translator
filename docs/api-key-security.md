@@ -55,6 +55,6 @@ In this repository:
 - [`src/options/options.ts`](../src/options/options.ts): key fields are write-only; a saved key is never put back into the page.
 - [`src/shared/tab-control.ts`](../src/shared/tab-control.ts): `setAccessLevel("TRUSTED_CONTEXTS")` runs before any script is injected into a page.
 - [`src/background/redact.ts`](../src/background/redact.ts): masks key-shaped text in error messages.
-- [`public/manifest.json`](../public/manifest.json): the extension has host permission only for the three provider APIs.
+- [`public/manifest.json`](../public/manifest.json): the extension has host permission only for the three provider APIs. It may also ask for `ja.wikipedia.org` and `zh.wikipedia.org`, only when you click "Update from Wikipedia" on a name glossary; those requests carry a work title, never the key.
 
 Found a way to get the key that is not listed above? Please report it privately: see [SECURITY.md](../SECURITY.md).

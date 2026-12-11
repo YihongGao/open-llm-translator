@@ -1,10 +1,11 @@
 // Persistent translation cache in IndexedDB (the service worker's in-memory
 // state is lost whenever Chrome suspends it, so a Map alone would be useless).
 //
-// Key: SHA-256(revision, origin, model, targetLang, source text). Partitioned by origin
+// Key: SHA-256(revision, origin, model, targetLang, source text, glossary names in it). Partitioned by origin
 // so one site's (possibly prompt-injected) translation is never replayed on
 // another. No eviction yet.
 
+import type { Name } from "../shared/glossary";
 import type { CacheEntry } from "./translator";
 
 const DB_NAME = "llmt";
@@ -40,8 +41,11 @@ function openDb(): Promise<IDBDatabase> {
  */
 const REVISION = 2;
 
-export async function cacheKey(origin: string, model: string, targetLang: string, text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${REVISION}\u0000${origin}\u0000${model}\u0000${targetLang}\u0000${text}`);
+/** `names`: the glossary names the text was translated with, so a changed name translates it again. */
+export async function cacheKey(origin: string, model: string, targetLang: string, text: string, names: readonly Name[] = []): Promise<string> {
+  // Nothing appended without names, so entries from before glossaries stay valid.
+  const withNames = names.length ? `\u0000${names.map((n) => `${n.source}\u0001${n.target}`).sort().join("\u0002")}` : "";
+  const bytes = new TextEncoder().encode(`${REVISION}\u0000${origin}\u0000${model}\u0000${targetLang}\u0000${text}${withNames}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }

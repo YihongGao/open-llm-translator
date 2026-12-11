@@ -100,11 +100,19 @@ export interface TabState {
   active: boolean;
   /** Bilingual subtitles are on; null where they are not offered (not YouTube). */
   subtitles: boolean | null;
+  /** Continuous image translation is on. */
+  images: boolean;
 }
 
 // content -> background: content scripts cannot call openOptionsPage() themselves.
 export interface OpenOptionsMessage {
   type: "llmt-open-options";
+}
+
+// popup -> background: translate the images on screen in a tab (the same as the shortcut).
+export interface TranslateScreenImagesMessage {
+  type: "llmt-translate-screen-images";
+  tabId: number;
 }
 
 // any page -> background (chrome.runtime.sendMessage)
@@ -114,3 +122,100 @@ export interface TestConnectionMessage {
   key?: string;
 }
 export type TestConnectionResult = { ok: true; sample: string } | { ok: false; message: string };
+
+// ---------------------------------------------------------------------------
+// Image translation (right-click on an <img>, or on the page for the images on screen). Background -> content over
+// chrome.tabs.sendMessage to the top frame; only "llmt-image-locate" and "llmt-image-auto" are answered.
+
+/** CSS px, relative to the viewport. */
+export interface ViewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * What to translate: the image a context-menu click carries, whatever images are on screen, or (continuous
+ * mode) only the mostly visible pictures that have no translation yet, leaving the other overlays alone.
+ */
+export type ImageTarget = { kind: "src"; srcUrl: string } | { kind: "visible" } | { kind: "new" };
+
+/** The image's own pixels, read in the page (JPEG, long edge capped), when the page allows it. */
+export interface OriginalImage {
+  base64: string;
+  width: number;
+  height: number;
+}
+
+export interface LocatedImage {
+  jobId: string;
+  /** The element's box and the part of it inside the viewport. */
+  image: ViewRect;
+  visible: ViewRect;
+  /** Absent: crop the screenshot instead. Present only for an image that is fully visible. */
+  original?: OriginalImage;
+}
+
+export type ImageLocateResult =
+  | { ok: true; viewport: { width: number; height: number }; images: LocatedImage[] }
+  | { ok: false; reason: "not-found" | "not-visible" | "no-images" };
+
+/** One translated text region; box in fractions (0-1) of the image element's box, already padded. */
+export interface ImageRegion {
+  /** Where the translation is laid out, in fractions of the image box. */
+  box: [x0: number, y0: number, x1: number, y1: number];
+  /** Polygon painted over the original text, in fractions of the image box: the bubble's inside. */
+  cover: [x: number, y: number][];
+  text: string;
+  /** CSS colour sampled around the text in the captured image, and a readable text colour on it. */
+  fill: string;
+  ink: string;
+  /** Lay the text out top-to-bottom (target zh/ja and the box is clearly taller than wide, measured in pixels). */
+  vertical: boolean;
+  /** The target language code ("zh-TW"): the overlay breaks lines between this language's words and picks its glyph forms. */
+  lang: string;
+  /** Inside a closed bubble: the cover hides the original. Otherwise text on open artwork: the cover blurs it, so the artwork still shows. */
+  bubble: boolean;
+  /** Other bubbles the text also fills (the model boxed two bubbles as one region): covered solid, without text. */
+  more: { cover: [x: number, y: number][]; fill: string }[];
+}
+
+/** Answer to "llmt-image-auto": whether continuous mode is on after the toggle. */
+export interface ImageAutoReply {
+  on: boolean;
+}
+
+/** Continuous mode: a content script asks the background to translate the pictures that are new on screen. */
+export interface ImageAutoScanMessage {
+  type: "llmt-image-auto-scan";
+}
+/** `started: false`: a scan for this tab is still locating and capturing; ask again later. */
+export interface ImageAutoScanReply {
+  started: boolean;
+}
+
+export type ImageMessage =
+  /**
+   * Turns continuous mode on or off for the page and answers with the new state. `shortcut` is what the user
+   * pressed (or "") so the on-page indicator can say how to stop.
+   */
+  | { type: "llmt-image-auto"; uiLanguage: UiLanguageSetting; shortcut: string }
+  /** Content scripts cannot read storage, so the UI language travels with the messages that start or end a job. */
+  | { type: "llmt-image-locate"; target: ImageTarget; uiLanguage: UiLanguageSetting }
+  /** The screenshot is taken: the overlay may show its status chip now. */
+  | { type: "llmt-image-captured"; jobId: string }
+  | { type: "llmt-image-region"; jobId: string; region: ImageRegion }
+  /**
+   * `partial`: only part of the image was visible, so only that part was translated.
+   * With an `error` and a jobId the job failed; with an empty jobId there is no
+   * job (image not found, iframe) and the content script only shows the notice.
+   */
+  | {
+      type: "llmt-image-end";
+      jobId: string;
+      count: number;
+      partial: boolean;
+      error?: { message: string; settings: boolean };
+      uiLanguage: UiLanguageSetting;
+    };

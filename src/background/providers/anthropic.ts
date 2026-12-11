@@ -6,8 +6,8 @@ import { errorText, type ErrorInfo, type ErrorSite, type ProviderEvent, type Pro
 // Server-side refusal fallback: on a safety decline the API re-runs the request
 // on a fallback model within the same call. Claude Haiku 5.5 has no server-side
 // fallback, so the parameter is only sent for the models below.
-const FALLBACK_BETA = "server-side-fallback-2026-07-01";
-const MODELS_WITH_FALLBACK = new Set(["claude-sonnet-5-5", "claude-opus-5-5"]);
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+export const MODELS_WITH_FALLBACK =new Set(["claude-sonnet-5-5", "claude-opus-5-5"]);
 
 export class AnthropicProvider implements TranslationProvider {
   private readonly client: Anthropic;
@@ -34,7 +34,7 @@ export class AnthropicProvider implements TranslationProvider {
         // Explicit breakpoint on the static prefix: every batch of every page
         // shares it, so after the first request it is read at the cache rate.
         system: [{ type: "text", text: buildSystemPrompt(req.targetLang), cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: buildUserMessage(req.texts, req.page, req.targetLang) }],
+        messages: [{ role: "user", content: buildUserMessage(req.texts, req.page, req.targetLang, req.names) }],
         ...(withFallback ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
       },
       { signal },
@@ -63,6 +63,7 @@ export class AnthropicProvider implements TranslationProvider {
         cacheWriteTokens: final.usage.cache_creation_input_tokens ?? 0,
       },
       servedModel: final.model,
+      learned: parser.learned,
       // The documented served-by signal: a fallback_message entry in usage.iterations.
       fallback: (final.usage.iterations ?? []).some((it) => it.type === "fallback_message"),
     };

@@ -176,7 +176,7 @@ describe("landing page build", () => {
       msg("popupWarnNoKeyFor", gemini),
       msg("popupWarnNoKeyFor", msg("providerLabel", "Anthropic", "Claude")),
       msg("modelOption", "Gemini 3.5 Flash-Lite", msg("modelNoteCheapFast")),
-      ...["popupSettings", "optionsSectionTranslation", "labelModel", "optionsTest", "optionsSave", "popupTranslatePage", "popupTranslateTo", "popupSubsOn"].map((k) => msg(k)),
+      ...["popupSettings", "optionsSectionTranslation", "labelModel", "optionsTest", "optionsSave", "popupTranslatePage", "popupTranslateTo", "popupSubtitles"].map((k) => msg(k)),
     ])
       expect(text, quoted).toContain(quoted);
   });

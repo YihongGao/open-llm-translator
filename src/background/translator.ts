@@ -2,6 +2,7 @@
 // Its only chrome.* use is chrome.i18n.getUILanguage through t(); everything else is injected
 // (deps) so it can be unit-tested with fakes.
 
+import { namesIn, type Name } from "../shared/glossary";
 import { t, type MessageKey, type UiLanguageSetting } from "../shared/i18n";
 import type { TranslateEvent, TranslateRequest } from "../shared/messages";
 import type { TokenUsage, TranslationProvider } from "./providers/types";
@@ -20,6 +21,8 @@ export interface BatchStats {
   /** Model that actually produced the API translations (may differ on refusal fallback). */
   servedModel?: string;
   fallback?: boolean;
+  /** Names the model reported translating that occur in the texts sent (see learnInstruction). */
+  learned: Name[];
   ms: number;
 }
 
@@ -30,7 +33,7 @@ export interface CacheEntry {
 }
 
 export interface TranslationCache {
-  key(text: string): Promise<string>;
+  key(text: string, names: readonly Name[]): Promise<string>;
   getMany(keys: readonly string[]): Promise<Array<CacheEntry | undefined>>;
   put(key: string, entry: CacheEntry): Promise<void>;
 }
@@ -41,6 +44,8 @@ export interface BatchDeps {
   targetLang: string;
   /** Model the request asks for (part of the cache key). */
   model: string;
+  /** The page's work's names (see promptNames), null for a page in no work; each text goes with those that occur in it. */
+  names: readonly Name[] | null;
   /** Language the service worker's own error text is written in; sent with every segment-error. */
   uiLanguage: UiLanguageSetting;
   emit(event: TranslateEvent): void;
@@ -87,6 +92,7 @@ export async function runBatch(
     cacheHits: 0,
     sent: 0,
     failed: 0,
+    learned: [],
     ms: 0,
   };
   const emitText = (text: string, translated: string, source: "cache" | "api", model?: string) => {
@@ -108,7 +114,7 @@ export async function runBatch(
     return stats;
   };
 
-  const keys = await Promise.all(uniqueTexts.map((t) => deps.cache.key(t)));
+  const keys = await Promise.all(uniqueTexts.map((t) => deps.cache.key(t, namesIn(deps.names ?? [], t))));
   let cached: Array<CacheEntry | undefined>;
   try {
     cached = await deps.cache.getMany(keys);
@@ -137,7 +143,7 @@ export async function runBatch(
     let reason: keyof typeof MISSING_REASON = "complete";
     try {
       for await (const ev of deps.provider.translate(
-        { texts: missTexts, targetLang: deps.targetLang, page: req.page },
+        { texts: missTexts, targetLang: deps.targetLang, page: req.page, names: deps.names && namesIn(deps.names, missTexts.join("\n")) },
         signal,
       )) {
         if (ev.kind === "end") {
@@ -145,6 +151,8 @@ export async function runBatch(
           stats.usage = ev.usage;
           stats.servedModel = ev.servedModel;
           stats.fallback = ev.fallback;
+          // Only names in the text: a model may list some it made up or took from the title.
+          stats.learned = ev.learned.filter((n) => missTexts.some((text) => text.includes(n.source)));
           continue;
         }
         results.set(ev.index, ev.text);

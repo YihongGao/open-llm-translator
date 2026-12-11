@@ -4,12 +4,17 @@
 
 import {
   PORT_NAME,
+  type ImageAutoScanMessage,
+  type ImageAutoScanReply,
+  type ImageTarget,
   type OpenOptionsMessage,
   type TestConnectionMessage,
   type TestConnectionResult,
+  type TranslateScreenImagesMessage,
   type TranslateEvent,
   type TranslateRequest,
 } from "../shared/messages";
+import { loadGlossary, promptNames, rememberLearned, workFor } from "../shared/glossary";
 import { setUiLanguage, t } from "../shared/i18n";
 import { TARGET_LANGUAGES, loadSettings, providerOf } from "../shared/settings";
 import { toggleTab } from "../shared/tab-control";
@@ -20,27 +25,12 @@ import { createProvider, isAbort, missingKeyMessage } from "./providers/registry
 import { CacheWarmupGate, withWarmup } from "./cache-warmup";
 import { estimateCostUsd } from "./pricing";
 import { redactSecrets } from "./redact";
+import { withSlot } from "./concurrency";
+import { registerImageMenu, targetForClick, translateImages } from "./image-translate";
+import { startAutoScan, toggleImageAuto } from "./image-auto";
 
 const warmupGate = new CacheWarmupGate();
 import { runBatch, type BatchStats } from "./translator";
-
-// ---------------------------------------------------------------------------
-// Concurrency: cap simultaneous API requests across all tabs.
-
-const MAX_CONCURRENT_REQUESTS = 3;
-let running = 0;
-const waiters: Array<() => void> = [];
-
-async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
-  if (running >= MAX_CONCURRENT_REQUESTS) await new Promise<void>((r) => waiters.push(r));
-  running++;
-  try {
-    return await fn();
-  } finally {
-    running--;
-    waiters.shift()?.();
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Translation over a long-lived port (one per page).
@@ -111,6 +101,9 @@ async function handleTranslate(
   const provider = setup.explicitPromptCache
     ? withWarmup(setup.provider, warmupGate, `${settings.model}\u0000${targetLang}`)
     : setup.provider;
+  // Matched on the sender's origin: the page cannot claim another site's glossary.
+  const work = workFor(await loadGlossary(), origin, req.page.title, targetLang);
+  const names = promptNames(work);
   const stats = await withSlot(() =>
     runBatch(
       req,
@@ -119,8 +112,9 @@ async function handleTranslate(
         targetLang,
         model: settings.model,
         uiLanguage: settings.uiLanguage,
+        names,
         cache: {
-          key: (text) => cacheKey(origin, settings.model, targetLang, text),
+          key: (text, textNames) => cacheKey(origin, settings.model, targetLang, text, textNames),
           getMany: cacheGetMany,
           put: cachePut,
         },
@@ -133,6 +127,7 @@ async function handleTranslate(
   );
   // Visible in chrome://extensions -> Service Worker -> Console.
   if (stats) console.info(formatBatchLog(req.batchId, settings.model, stats));
+  if (work && stats) await rememberLearned(work.id, stats.learned, req.page.title);
 }
 
 function formatBatchLog(batchId: string, requested: string, s: BatchStats): string {
@@ -197,6 +192,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
       // chrome://, the Web Store and similar pages cannot be scripted.
       if (!res.ok) console.info("[llmt] this tab cannot be translated:", describeTabOrigin(tab.url));
     });
+  } else if (command === "translate-images") {
+    // Works where right-click does not: viewers that cancel contextmenu. The shortcut grants activeTab.
+    void toggleImageAuto(tab);
   } else if (command === "toggle-subtitles") {
     // Only offered on YouTube; elsewhere the shortcut does nothing. The URL is
     // read after the shortcut granted activeTab, rather than trusting the
@@ -209,12 +207,46 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 // ---------------------------------------------------------------------------
+// Right-click "translate this image" / "translate images on screen". The click grants activeTab for the tab,
+// which allows injection and captureVisibleTab. The shortcut and the popup button reach the same handler.
+
+chrome.runtime.onInstalled.addListener(registerImageMenu);
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  const target = targetForClick(info);
+  if (target && tab) void translateImages(tab, target, info.frameId);
+});
+
+if (__LLMT_DEBUG__) {
+  // Context menus are browser UI that automation cannot click: E2E runs reach
+  // the same handler through here. Absent from release builds.
+  (globalThis as { llmtTranslateImage?: (tabId: number, target: ImageTarget) => Promise<void> }).llmtTranslateImage = async (
+    tabId,
+    target,
+  ) => translateImages(await chrome.tabs.get(tabId), target);
+}
+
+// ---------------------------------------------------------------------------
 // Options page "Test connection".
 
 chrome.runtime.onMessage.addListener(
-  (msg: TestConnectionMessage | OpenOptionsMessage, sender, sendResponse) => {
+  (msg: TestConnectionMessage | OpenOptionsMessage | TranslateScreenImagesMessage | ImageAutoScanMessage, sender, sendResponse) => {
     if (msg?.type === "llmt-open-options") {
       void chrome.runtime.openOptionsPage();
+      return false;
+    }
+    if (msg?.type === "llmt-translate-screen-images") {
+      // Only our popup: opening it granted activeTab for this tab, which captureVisibleTab needs.
+      if (!sender.url?.startsWith(chrome.runtime.getURL("popup.html")) || typeof msg.tabId !== "number") return false;
+      void chrome.tabs.get(msg.tabId).then(toggleImageAuto);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (msg?.type === "llmt-image-auto-scan") {
+      // Only our content script, in a tab: the scan is a screenshot and model calls on the user's key.
+      if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined) return false;
+      const reply: ImageAutoScanReply = { started: startAutoScan(sender.tab) };
+      sendResponse(reply);
       return false;
     }
     if (msg?.type !== "llmt-test-connection") return false;
@@ -239,6 +271,7 @@ async function testConnection(typedKey: string): Promise<TestConnectionResult> {
         texts: ["Kubernetes is an open source container orchestration engine."],
         targetLang: settings.targetLang,
         page: { title: "Connection test", url: "about:blank" },
+        names: null,
       },
       new AbortController().signal,
     )) {

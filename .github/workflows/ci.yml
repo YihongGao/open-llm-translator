@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -62,6 +62,9 @@ jobs:
       - run: npm ci
       # Not cached: Playwright's docs say restoring takes about as long as downloading.
       - run: npx playwright install --with-deps chromium
+      # The fonts Playwright installs draw CJK with no vertical metrics, so vertical text piles up on one spot.
+      # Users' systems have a CJK font that has them (Microsoft JhengHei, PingFang, Noto CJK on Linux).
+      - run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: npm run build:e2e
       - name: Run mock journeys
         run: |
@@ -77,6 +80,8 @@ jobs:
         with:
           name: verify-artifacts
           path: .verify-artifacts/
+          # The folder's name starts with a dot, which the action skips by default.
+          include-hidden-files: true
           retention-days: 14
 
   # The one check branch protection requires, so jobs can be added or renamed

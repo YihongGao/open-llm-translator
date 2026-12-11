@@ -1,4 +1,4 @@
-// Journey: options page. Three section cards, the version in the header, Save and Test connection at the
+// Journey: options page. Four section cards, the version in the header, Save and Test connection at the
 // bottom of the API keys card on one line, a dark-mode page that is not white with a readable Save
 // button, a missing-key warning, a get-key link per provider. Model and target language save on change
 // with an inline note, Test connection never writes storage and uses a typed unsaved key, and a change
@@ -49,7 +49,7 @@ try {
   await opt.waitForFunction(() => document.querySelector("#website").textContent === "官網");
 
   const headings = await opt.$$eval("h2", (els) => els.map((e) => e.textContent));
-  check("[zh-TW] section headings", JSON.stringify(headings) === JSON.stringify(["翻譯", "API key", "介面"]), headings);
+  check("[zh-TW] section headings", JSON.stringify(headings) === JSON.stringify(["翻譯", "名稱對照表", "API key", "介面"]), headings);
   const version = await opt.textContent("#version");
   check("#version reads vN", /^v\d/.test(version ?? ""), version);
 

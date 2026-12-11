@@ -16,3 +16,6 @@ dist-site/
 
 # Pages you may not redistribute, for journey-corpus.mjs on this machine only.
 .claude/skills/verify/fixtures/corpus-local/
+
+# Maintainer-only notes, kept on this machine
+*.local.md
