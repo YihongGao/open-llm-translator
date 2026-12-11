@@ -138,25 +138,14 @@ Username：留空
 
 Password：測試用 API key
 
-Additional instructions：
+Additional instructions：Dashboard 上限 500 字元。下面這份 472 字元（換行算兩個字元則 478），改動後要重算。
 
 ```
-This extension needs the user's own LLM API key. A test key for Anthropic with a small spend limit is in the Password field.
-
-The UI follows the browser's language: English, Japanese, Simplified or Traditional Chinese, and English for any other language. The steps below use the English labels; the Traditional Chinese labels are in parentheses.
-
-1. Right-click the toolbar icon and choose "Options" (選項).
-2. In "Model", keep the default "Claude Haiku 5.5". Set "Target language" to "繁體中文（台灣）" (a fresh install starts on the browser's language, English here, and an English page is not translated into English).
-3. Paste the key into "Anthropic API key", click "Save" (儲存), then "Test connection" (測試連線). A sample translation appears next to the buttons.
-4. Open an English article, for example https://kubernetes.io/docs/concepts/overview/
-5. Click the toolbar icon and press "Translate this page" (翻譯此頁), or press Alt+A (Option+A on macOS).
-   Traditional Chinese translations appear below each paragraph as they stream in.
-6. The popup button now reads "Show original" (顯示原文). Press it, or the shortcut, to hide the translations.
-7. To test YouTube subtitles, open https://www.youtube.com/watch?v=arj7oStGLkU (a TED talk with English subtitles).
-8. Click the toolbar icon and switch on "Bilingual subtitles" (雙語字幕), or press Alt+S (Option+S on macOS).
-   The English subtitles and their Traditional Chinese translation appear at the bottom of the player.
-
-9. To test image translation, open any page with a comic or manga image, right-click the image and choose "Translate this image" (翻譯這張圖片), or right-click the page and choose "Translate images on screen" (翻譯畫面上的圖片), or press Alt+I, or turn on "Manga translation" (漫畫翻譯) in the toolbar menu, then turn the page; press Alt+I again to stop. Translations are drawn over the speech bubbles; the chip at the image's top-right corner switches between the original and the translation. It uses the Anthropic key from step 3 (the image model is under "Image translation model" in the options).
-
-Without an API key, the popup shows "No API key set for Anthropic (Claude)." (尚未設定 Anthropic（Claude） 的 API key。), and the page shows the same notice with an "Open settings" (開啟設定) button.
+An Anthropic test API key is in Password.
+1. Right-click the toolbar icon > Options.
+2. Keep Claude Haiku 5.5. Set Target language to 繁體中文（台灣）.
+3. Paste the key into Anthropic API key. Click Save, then Test connection.
+4. Open https://kubernetes.io/docs/concepts/overview/, press Alt+A (Option+A on Mac): translations under paragraphs.
+5. Open https://youtu.be/arj7oStGLkU, press Alt+S: bilingual subtitles.
+6. On a manga page, press Alt+I: translations cover the bubbles.
 ```
